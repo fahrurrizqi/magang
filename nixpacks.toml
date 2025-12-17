@@ -1,0 +1,11 @@
+# Railway Deployment Configuration
+provider = "nixpacks"
+
+[build]
+buildCommand = "echo 'No build needed for PHP'"
+
+[deploy]
+startCommand = "php -S 0.0.0.0:$PORT -t ."
+
+[nixpacks]
+nixPkgs = ["php81", "php81Extensions.mysqli", "php81Extensions.pdo", "php81Extensions.mbstring"]

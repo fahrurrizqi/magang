@@ -1,0 +1,32 @@
+# Ignore local development files
+.git
+.env.local
+.DS_Store
+Thumbs.db
+node_modules/
+vendor/
+*.log
+
+# Backup files
+*.backup
+*.bak
+*_backup.sql
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+tmp/
+temp/
+cache/
+
+# Local config (will use Railway env vars)
+config.local.php

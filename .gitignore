@@ -1,0 +1,16 @@
+*.log
+.env.local
+.DS_Store
+Thumbs.db
+node_modules/
+*.backup
+*.bak
+*_backup.sql
+.vscode/
+.idea/
+*.swp
+*.swo
+tmp/
+temp/
+cache/
+config.local.php
