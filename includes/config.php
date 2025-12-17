@@ -34,39 +34,5 @@ try {
     die("Database connection error: " . $e->getMessage());
 }
 
-// Website configuration functions (existing ones remain)
-function getWebsiteTitle()
-{
-    global $conn;
-    $result = $conn->query("SELECT value FROM settings WHERE setting_key = 'website_title' LIMIT 1");
-    if ($result && $row = $result->fetch_assoc()) {
-        return $row['value'];
-    }
-    return 'TOEFL ITP Practice Test';
-}
-
-function getWebsiteLogo()
-{
-    global $conn;
-    $result = $conn->query("SELECT value FROM settings WHERE setting_key = 'website_logo' LIMIT 1");
-    if ($result && $row = $result->fetch_assoc()) {
-        return $row['value'];
-    }
-    return 'assets/images/logo.png';
-}
-
-function getFaviconHTML()
-{
-    global $conn;
-    $result = $conn->query("SELECT value FROM settings WHERE setting_key = 'favicon' LIMIT 1");
-    if ($result && $row = $result->fetch_assoc()) {
-        $favicon = $row['value'];
-        return '<link rel="icon" type="image/x-icon" href="' . htmlspecialchars($favicon) . '">';
-    }
-    return '<link rel="icon" type="image/x-icon" href="assets/images/favicon.ico">';
-}
-
-function generateTestSession()
-{
-    return 'test_' . date('Ymd_His') . '_' . substr(md5(uniqid(mt_rand(), true)), 0, 12);
-}
+// Note: Website configuration functions (getWebsiteTitle, getWebsiteLogo, etc.) 
+// are defined in settings.php to avoid redeclaration errors
