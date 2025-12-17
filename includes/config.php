@@ -21,12 +21,24 @@ if (getenv('MYSQLHOST')) {
     $db_name = 'toefl_pbt_db';
 }
 
-// Create connection
+// Create connection with explicit parameters
 try {
-    $conn = new mysqli($db_host, $db_user, $db_pass, $db_name, $db_port);
+    // Force TCP connection (not Unix socket)
+    $conn = mysqli_init();
+    if (!$conn) {
+        die("mysqli_init failed");
+    }
+
+    // Set connection timeout
+    $conn->options(MYSQLI_OPT_CONNECT_TIMEOUT, 10);
+
+    // Connect with explicit port
+    @$conn->real_connect($db_host, $db_user, $db_pass, $db_name, (int) $db_port);
 
     if ($conn->connect_error) {
-        die("Connection failed: " . $conn->connect_error);
+        // Show which environment for debugging
+        $env = getenv('MYSQLHOST') ? 'Railway' : 'Local';
+        die("Database connection failed ($env): " . $conn->connect_error . " | Host: $db_host:$db_port");
     }
 
     $conn->set_charset("utf8mb4");
