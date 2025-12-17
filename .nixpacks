@@ -1,0 +1,5 @@
+{
+  "providers": ["php"],
+  "buildCommand": "echo 'Building PHP application'",
+  "startCommand": "php -S 0.0.0.0:${PORT:-8080} -t ."
+}
