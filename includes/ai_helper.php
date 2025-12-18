@@ -69,6 +69,11 @@ function callGroqAPI($prompt, $api_key, $model, $max_tokens)
 {
     $url = "https://api.groq.com/openai/v1/chat/completions";
 
+    // Force override decommissioned model
+    if ($model === 'llama3-70b-8192') {
+        $model = 'llama-3.3-70b-versatile';
+    }
+
     $data = [
         'model' => $model ?: 'llama-3.3-70b-versatile',
         'messages' => [
