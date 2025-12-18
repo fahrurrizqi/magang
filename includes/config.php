@@ -41,6 +41,16 @@ try {
         die("Database connection failed ($env): " . $conn->connect_error . " | Host: $db_host:$db_port");
     }
 
+    // Validate database selection
+    if (empty($db_name)) {
+        // Try fallback to 'railway' (common default)
+        if ($conn->select_db('railway')) {
+            $db_name = 'railway';
+        } else {
+            die("No database selected and MYSQLDATABASE env var is empty. Available databases: " . implode(', ', array_column($conn->query('SHOW DATABASES')->fetch_all(), 0)));
+        }
+    }
+
     $conn->set_charset("utf8mb4");
 } catch (Exception $e) {
     die("Database connection error: " . $e->getMessage());
