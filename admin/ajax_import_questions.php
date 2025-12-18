@@ -1,0 +1,238 @@
+<?php
+session_start();
+require_once '../includes/config.php';
+
+// Check admin authentication
+if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
+    die(json_encode(['success' => false, 'error' => 'Unauthorized']));
+}
+
+header('Content-Type: application/json');
+
+// Get JSON input
+$input = json_decode(file_get_contents('php://input'), true);
+
+$section = $input['section'] ?? '';
+$questions = $input['questions'] ?? [];
+
+if (empty($section) || empty($questions)) {
+    die(json_encode(['success' => false, 'error' => 'Invalid input']));
+}
+
+$imported = 0;
+$failed = 0;
+$errors = [];
+
+try {
+    switch ($section) {
+        case 'structure':
+            $result = importStructureQuestions($questions);
+            break;
+        case 'reading':
+            $result = importReadingQuestions($questions);
+            break;
+        case 'listening':
+            $result = importListeningQuestions($questions);
+            break;
+        default:
+            throw new Exception('Invalid section');
+    }
+
+    $imported = $result['imported'];
+    $failed = $result['failed'];
+    $errors = $result['errors'];
+
+    echo json_encode([
+        'success' => true,
+        'imported_count' => $imported,
+        'failed_count' => $failed,
+        'errors' => $errors
+    ]);
+
+} catch (Exception $e) {
+    echo json_encode([
+        'success' => false,
+        'error' => $e->getMessage()
+    ]);
+}
+
+function importStructureQuestions($questions)
+{
+    global $conn;
+    $imported = 0;
+    $failed = 0;
+    $errors = [];
+
+    foreach ($questions as $q) {
+        // Skip if error exists
+        if (isset($q['error'])) {
+            $failed++;
+            $errors[] = $q['error'];
+            continue;
+        }
+
+        try {
+            // Auto-detect part A or B based on question text
+            $part = detectStructurePart($q['question']);
+
+            $stmt = $conn->prepare("
+                INSERT INTO soal_structure 
+                (pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, part, difficulty) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'medium')
+            ");
+
+            $stmt->bind_param(
+                "sssssss",
+                $q['question'],
+                $q['option_a'],
+                $q['option_b'],
+                $q['option_c'],
+                $q['option_d'],
+                $q['correct_answer'],
+                $part
+            );
+
+            if ($stmt->execute()) {
+                $imported++;
+            } else {
+                $failed++;
+                $errors[] = "Failed to insert: " . $stmt->error;
+            }
+
+        } catch (Exception $e) {
+            $failed++;
+            $errors[] = $e->getMessage();
+        }
+    }
+
+    return ['imported' => $imported, 'failed' => $failed, 'errors' => $errors];
+}
+
+function importReadingQuestions($questions)
+{
+    global $conn;
+    $imported = 0;
+    $failed = 0;
+    $errors = [];
+
+    // For reading, we need a passage ID
+    // For now, use a default or ask user to create passage first
+    $default_passage_id = 1; // TODO: Let user select passage
+
+    foreach ($questions as $q) {
+        if (isset($q['error'])) {
+            $failed++;
+            $errors[] = $q['error'];
+            continue;
+        }
+
+        try {
+            $stmt = $conn->prepare("
+                INSERT INTO soal_reading 
+                (id_teks, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, difficulty) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'medium')
+            ");
+
+            $stmt->bind_param(
+                "issssss",
+                $default_passage_id,
+                $q['question'],
+                $q['option_a'],
+                $q['option_b'],
+                $q['option_c'],
+                $q['option_d'],
+                $q['correct_answer']
+            );
+
+            if ($stmt->execute()) {
+                $imported++;
+            } else {
+                $failed++;
+                $errors[] = "Failed to insert: " . $stmt->error;
+            }
+
+        } catch (Exception $e) {
+            $failed++;
+            $errors[] = $e->getMessage();
+        }
+    }
+
+    return ['imported' => $imported, 'failed' => $failed, 'errors' => $errors];
+}
+
+function importListeningQuestions($questions)
+{
+    global $conn;
+    $imported = 0;
+    $failed = 0;
+    $errors = [];
+
+    // For listening, we need audio ID
+    $default_audio_id = 1; // TODO: Let user select audio
+
+    foreach ($questions as $q) {
+        if (isset($q['error'])) {
+            $failed++;
+            $errors[] = $q['error'];
+            continue;
+        }
+
+        try {
+            $stmt = $conn->prepare("
+                INSERT INTO soal_listening 
+                (id_audio, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, difficulty) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'medium')
+            ");
+
+            $stmt->bind_param(
+                "issssss",
+                $default_audio_id,
+                $q['question'],
+                $q['option_a'],
+                $q['option_b'],
+                $q['option_c'],
+                $q['option_d'],
+                $q['correct_answer']
+            );
+
+            if ($stmt->execute()) {
+                $imported++;
+            } else {
+                $failed++;
+                $errors[] = "Failed to insert: " . $stmt->error;
+            }
+
+        } catch (Exception $e) {
+            $failed++;
+            $errors[] = $e->getMessage();
+        }
+    }
+
+    return ['imported' => $imported, 'failed' => $failed, 'errors' => $errors];
+}
+
+function detectStructurePart($question)
+{
+    // Part A: Sentence completion (has blanks or incomplete sentences)
+    // Part B: Error identification (usually asks to find the error)
+
+    $question_lower = strtolower($question);
+
+    // Keywords that suggest Part B (error identification)
+    $part_b_keywords = ['underlined', 'incorrect', 'error', 'wrong', 'identify'];
+
+    foreach ($part_b_keywords as $keyword) {
+        if (strpos($question_lower, $keyword) !== false) {
+            return 'B';
+        }
+    }
+
+    // Check for blanks/incomplete sentences (Part A indicators)
+    if (strpos($question, '____') !== false || strpos($question, '...') !== false) {
+        return 'A';
+    }
+
+    // Default to Part A
+    return 'A';
+}
+?>
