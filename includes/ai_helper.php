@@ -57,6 +57,8 @@ function callAI($prompt, $config, $max_tokens = 2000)
             return callOpenAIAPI($prompt, $api_key, $model, $max_tokens);
         case 'gemini':
             return callGeminiAPI($prompt, $api_key, $model, $max_tokens);
+        case 'openrouter':
+            return callOpenRouterAPI($prompt, $api_key, $model, $max_tokens);
         default:
             throw new Exception("Unsupported AI provider: " . $provider);
     }
@@ -145,7 +147,86 @@ function callGeminiAPI($prompt, $api_key, $model, $max_tokens)
 }
 
 /**
- * Make HTTP request to API
+ * Call OpenRouter API
+ */
+function callOpenRouterAPI($prompt, $api_key, $model, $max_tokens)
+{
+    $url = "https://openrouter.ai/api/v1/chat/completions";
+
+    // OpenRouter requires a model, default to a reliable free model
+    $default_model = 'meta-llama/llama-3.1-8b-instruct:free';
+
+    $data = [
+        'model' => $model ?: $default_model,
+        'messages' => [
+            ['role' => 'user', 'content' => $prompt]
+        ],
+        'max_tokens' => $max_tokens,
+        'temperature' => 0.7
+    ];
+
+    // OpenRouter uses custom headers
+    $response = makeHttpRequestWithHeaders($url, $api_key, $data, [
+        'HTTP-Referer' => 'https://toefl-itp.app',
+        'X-Title' => 'TOEFL ITP Question Generator'
+    ]);
+
+    if (isset($response['choices'][0]['message']['content'])) {
+        return $response['choices'][0]['message']['content'];
+    }
+
+    throw new Exception("Invalid OpenRouter API response");
+}
+
+/**
+ * Make HTTP request to API with custom headers
+ */
+function makeHttpRequestWithHeaders($url, $api_key, $data, $custom_headers = [])
+{
+    $ch = curl_init($url);
+
+    $headers = ['Content-Type: application/json'];
+    if ($api_key) {
+        $headers[] = "Authorization: Bearer {$api_key}";
+    }
+
+    // Add custom headers
+    foreach ($custom_headers as $key => $value) {
+        $headers[] = "{$key}: {$value}";
+    }
+
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => json_encode($data),
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => $headers,
+        CURLOPT_TIMEOUT => 60
+    ]);
+
+    $response = curl_exec($ch);
+    $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $error = curl_error($ch);
+    curl_close($ch);
+
+    if ($error) {
+        throw new Exception("CURL Error: " . $error);
+    }
+
+    if ($http_code !== 200) {
+        error_log("API Error Response: " . $response);
+        throw new Exception("HTTP Error: " . $http_code . " - " . $response);
+    }
+
+    $decoded = json_decode($response, true);
+    if (!$decoded) {
+        throw new Exception("Failed to decode API response");
+    }
+
+    return $decoded;
+}
+
+/**
+ * Make HTTP request to API (legacy function for backward compatibility)
  */
 function makeHttpRequest($url, $api_key, $data, $use_auth_header = true)
 {
