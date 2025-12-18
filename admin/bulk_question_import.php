@@ -400,8 +400,38 @@ $website_logo = getWebsiteLogo();
         });
 
         async function paraphraseQuestions(questions, variations, difficulty) {
-            // TODO: Implement paraphrasing in next phase
-            return questions;
+            try {
+                document.getElementById('progressBar').style.width = '30%';
+                document.getElementById('progressBar').textContent = '30%';
+                document.getElementById('progressText').textContent = 'Calling AI to generate variations...';
+                
+                const response = await fetch('ajax_paraphrase_questions.php', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        questions: questions,
+                        variations: parseInt(variations),
+                        difficulty: difficulty
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById('progressBar').style.width = '60%';
+                    document.getElementById('progressBar').textContent = '60%';
+                    document.getElementById('progressText').textContent = 
+                        `Generated ${data.total_count} questions (${data.original_count} original + ${data.total_count - data.original_count} variations)`;
+                    
+                    return data.questions;
+                } else {
+                    throw new Exception(data.error || 'Paraphrase failed');
+                }
+            } catch (error) {
+                console.error('Paraphrase error:', error);
+                alert('AI Paraphrase failed: ' + (error.message || 'Unknown error') + '\n\nProceeding with original questions only.');
+                return questions; // Fallback to original
+            }
         }
 
         function showResults(data) {
