@@ -127,6 +127,10 @@ if (!$question) {
 }
 
 // Get additional data based on section
+// Initialize variables to prevent undefined variable errors
+$audio = null;
+$passage = null;
+
 if ($section == 'listening') {
     $stmt = $conn->prepare("SELECT * FROM audio_listening WHERE id_audio = ?");
     $stmt->bind_param("i", $question['id_audio']);
@@ -142,6 +146,13 @@ if ($section == 'listening') {
     $passage_result = $stmt->get_result();
     if ($passage_result->num_rows > 0) {
         $passage = $passage_result->fetch_assoc();
+    } else {
+        // Create dummy passage for missing data
+        $passage = [
+            'id_teks' => $question['id_teks'],
+            'judul' => 'Reading Passage ' . $question['id_teks'],
+            'isi_teks' => '[Reading passage content is missing from database. Please contact administrator.]'
+        ];
     }
 }
 
