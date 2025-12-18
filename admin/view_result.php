@@ -1,7 +1,13 @@
 <?php
+// Debugging: Enable error reporting (move to top)
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
+
 session_start();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
+require_once '../includes/demo_data.php';
 
 // Get website settings
 $website_title = getWebsiteTitle();
@@ -84,18 +90,6 @@ $reading_answers = safeQuery($conn, "
     ORDER BY sr.id_soal
 ");
 
-function getScoreLevel($score)
-{
-    if ($score >= 600)
-        return ['Excellent', 'success'];
-    if ($score >= 550)
-        return ['Good', 'primary'];
-    if ($score >= 500)
-        return ['Fair', 'warning'];
-    if ($score >= 450)
-        return ['Limited', 'info'];
-    return ['Weak', 'danger'];
-}
 
 $level = getScoreLevel($result['total_score']);
 ?>
