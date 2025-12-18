@@ -166,7 +166,13 @@ Target Duration: $meeting_hours hours total.
 Please generate a personalized study plan to improve the score to 550+. Specifically address the weaknesses found in the breakdown.";
 
 // 5. Call AI
-$response = callAI($provider, $api_key, $model, $system_prompt, $user_prompt);
+try {
+    $full_prompt = $system_prompt . "\n\n---\n\n" . $user_prompt;
+    $ai_response_text = callAI($full_prompt, $api_data, 3000);
+    $response = ['success' => true, 'data' => $ai_response_text];
+} catch (Exception $e) {
+    $response = ['success' => false, 'error' => $e->getMessage()];
+}
 
 if (!$response['success']) {
     echo json_encode(['success' => false, 'error' => 'AI Generation Failed: ' . $response['error']]);
