@@ -41,8 +41,22 @@ $syllabus_check->bind_param("s", $result['test_session']);
 $syllabus_check->execute();
 $syllabus_exists = $syllabus_check->get_result()->fetch_assoc();
 
+// Debugging: Enable error reporting
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
+
+function safeQuery($conn, $sql)
+{
+    $result = $conn->query($sql);
+    if (!$result) {
+        die("SQL Error: " . $conn->error . "<br>Query: " . $sql);
+    }
+    return $result;
+}
+
 // Get detailed answers for each section
-$listening_answers = $conn->query("
+$listening_answers = safeQuery($conn, "
     SELECT ju.*, sl.pertanyaan, sl.opsi_a, sl.opsi_b, sl.opsi_c, sl.opsi_d, sl.jawaban_benar, sl.id_soal,
            COALESCE(al.judul, 'Unknown Audio') as audio_title
     FROM jawaban_user ju
@@ -52,7 +66,7 @@ $listening_answers = $conn->query("
     ORDER BY sl.id_soal
 ");
 
-$structure_answers = $conn->query("
+$structure_answers = safeQuery($conn, "
     SELECT ju.*, ss.pertanyaan, ss.opsi_a, ss.opsi_b, ss.opsi_c, ss.opsi_d, ss.jawaban_benar, ss.nomor_soal, ss.part
     FROM jawaban_user ju
     JOIN soal_structure ss ON ju.id_soal = ss.id_soal
@@ -60,7 +74,7 @@ $structure_answers = $conn->query("
     ORDER BY ss.nomor_soal
 ");
 
-$reading_answers = $conn->query("
+$reading_answers = safeQuery($conn, "
     SELECT ju.*, sr.pertanyaan, sr.opsi_a, sr.opsi_b, sr.opsi_c, sr.opsi_d, sr.jawaban_benar, sr.id_soal,
            COALESCE(tb.judul, 'Unknown Passage') as passage_title
     FROM jawaban_user ju
