@@ -46,14 +46,34 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $opsi_d = trim($_POST['opsi_d']);
             $jawaban_benar = $_POST['jawaban_benar'];
 
-            // Simple insert with auto increment
-            $stmt = $conn->prepare("INSERT INTO soal_reading (id_teks, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar) VALUES (?, ?, ?, ?, ?, ?, ?)");
-            $stmt->bind_param("issssss", $id_teks, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar);
+            // Simple insert with auto increment (with auto-fix schema)
+            try {
+                $stmt = $conn->prepare("INSERT INTO soal_reading (id_teks, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar) VALUES (?, ?, ?, ?, ?, ?, ?)");
+                $stmt->bind_param("issssss", $id_teks, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar);
 
-            if ($stmt->execute()) {
-                $success = "Question added successfully with ID: " . $conn->insert_id;
-            } else {
-                $error = "Failed to add question: " . $conn->error;
+                if ($stmt->execute()) {
+                    $success = "Question added successfully with ID: " . $conn->insert_id;
+                } else {
+                    throw new Exception($conn->error, $conn->errno);
+                }
+            } catch (Exception $e) {
+                // Check for "Field doesn't have a default value" error (1364 for id_soal)
+                if ($e->getCode() == 1364 && strpos($e->getMessage(), "id_soal") !== false) {
+                    // Auto-fix: Add AUTO_INCREMENT to id_soal
+                    $conn->query("ALTER TABLE soal_reading MODIFY COLUMN id_soal INT AUTO_INCREMENT PRIMARY KEY");
+
+                    // Retry insert
+                    $stmt = $conn->prepare("INSERT INTO soal_reading (id_teks, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar) VALUES (?, ?, ?, ?, ?, ?, ?)");
+                    $stmt->bind_param("issssss", $id_teks, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar);
+
+                    if ($stmt->execute()) {
+                        $success = "Question added successfully (Schema fixed automatically)! ID: " . $conn->insert_id;
+                    } else {
+                        $error = "Failed to add question after schema fix: " . $conn->error;
+                    }
+                } else {
+                    $error = "Failed to add question: " . $e->getMessage();
+                }
             }
         }
     }
@@ -275,7 +295,8 @@ $stats = $conn->query("
                         <div class="text-end">
                             <div class="text-white-50 small">Statistics</div>
                             <div class="fw-bold"><?php echo $stats['total_passages']; ?> Passages |
-                                <?php echo $stats['total_questions']; ?> Questions</div>
+                                <?php echo $stats['total_questions']; ?> Questions
+                            </div>
                         </div>
                     </div>
                 </div>
