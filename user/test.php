@@ -4,6 +4,7 @@ ini_set('display_errors', 1);
 session_start();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
+require_once '../includes/test_helper.php';
 
 // Check if user is logged in and is student
 if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'student') {
@@ -16,7 +17,7 @@ $website_title = getWebsiteTitle();
 $website_logo = getWebsiteLogo();
 
 $section = $_GET['section'] ?? 'listening';
-$question_num = (int)($_GET['q'] ?? 1);
+$question_num = (int) ($_GET['q'] ?? 1);
 $start_new = $_GET['start'] ?? 0;
 $test_type = $_GET['type'] ?? 'exam'; // trial or exam
 
@@ -31,7 +32,7 @@ if ($start_new) {
     $_SESSION['test_start_time'] = time();
     $_SESSION['test_type'] = $test_type;
     $_SESSION['current_section'] = $section;
-    
+
     // For trial, only generate questions for the selected section
     if ($test_type == 'trial') {
         generateTrialQuestions($_SESSION['test_session'], $_SESSION['user_id'], $section);
@@ -39,7 +40,7 @@ if ($start_new) {
         // For exam, generate all sections
         generateRandomizedQuestions($_SESSION['test_session'], $_SESSION['user_id']);
     }
-    
+
     // Set section start time for timer
     $_SESSION['section_start_time'] = time();
 }
@@ -54,7 +55,7 @@ if (!isset($_SESSION['test_session'])) {
 if ($_SESSION['test_type'] == 'exam') {
     $required_sections = ['listening', 'structure', 'reading'];
     $current_section_index = array_search($section, $required_sections);
-    
+
     // Check if previous sections are completed
     for ($i = 0; $i < $current_section_index; $i++) {
         $prev_section = $required_sections[$i];
@@ -71,12 +72,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $answer = $_POST['answer'];
     $question_id = $_POST['question_id'];
     $section_type = $_POST['section'];
-    
+
     // Save answer to database
     $stmt = $conn->prepare("INSERT INTO jawaban_user (id_user, id_soal, jawaban, section, test_session, test_type) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE jawaban = VALUES(jawaban)");
     $stmt->bind_param("iissss", $_SESSION['user_id'], $question_id, $answer, $section_type, $_SESSION['test_session'], $_SESSION['test_type']);
     $stmt->execute();
-    
+
     // Determine next question or section
     if ($_SESSION['test_type'] == 'trial') {
         // For trial, stay in the same section or go to result
@@ -180,12 +181,13 @@ if ($section == 'listening') {
 }
 
 // Helper functions
-function generateTrialQuestions($test_session, $user_id, $section) {
+function generateTrialQuestions($test_session, $user_id, $section)
+{
     global $conn;
-    
+
     // Clear any existing randomized questions for this session
     $conn->query("DELETE FROM test_questions WHERE test_session = '$test_session'");
-    
+
     if ($section == 'listening') {
         // For listening, group questions by audio to maintain context
         $audio_query = $conn->query("
@@ -195,10 +197,10 @@ function generateTrialQuestions($test_session, $user_id, $section) {
             GROUP BY al.id_audio 
             ORDER BY RAND()
         ");
-        
+
         $order = 1;
         $total_questions = 0;
-        
+
         while (($audio = $audio_query->fetch_assoc()) && $total_questions < 48) {
             // Get all questions for this audio
             $stmt = $conn->prepare("
@@ -209,7 +211,7 @@ function generateTrialQuestions($test_session, $user_id, $section) {
             $stmt->bind_param("i", $audio['id_audio']);
             $stmt->execute();
             $questions_result = $stmt->get_result();
-            
+
             while (($question = $questions_result->fetch_assoc()) && $total_questions < 48) {
                 $stmt = $conn->prepare("INSERT INTO test_questions (test_session, user_id, section, question_id, question_order, test_type) VALUES (?, ?, 'listening', ?, ?, 'trial')");
                 $stmt->bind_param("siis", $test_session, $user_id, $question['id_soal'], $order);
@@ -239,12 +241,13 @@ function generateTrialQuestions($test_session, $user_id, $section) {
     }
 }
 
-function generateRandomizedQuestions($test_session, $user_id) {
+function generateRandomizedQuestions($test_session, $user_id)
+{
     global $conn;
-    
+
     // Clear any existing randomized questions for this session
     $conn->query("DELETE FROM test_questions WHERE test_session = '$test_session'");
-    
+
     // Generate randomized listening questions (48 out of available) - grouped by audio
     $audio_query = $conn->query("
         SELECT DISTINCT al.id_audio, COUNT(sl.id_soal) as question_count
@@ -253,10 +256,10 @@ function generateRandomizedQuestions($test_session, $user_id) {
         GROUP BY al.id_audio 
         ORDER BY RAND()
     ");
-    
+
     $order = 1;
     $total_questions = 0;
-    
+
     while (($audio = $audio_query->fetch_assoc()) && $total_questions < 48) {
         // Get all questions for this audio
         $stmt = $conn->prepare("
@@ -267,7 +270,7 @@ function generateRandomizedQuestions($test_session, $user_id) {
         $stmt->bind_param("i", $audio['id_audio']);
         $stmt->execute();
         $questions_result = $stmt->get_result();
-        
+
         while (($question = $questions_result->fetch_assoc()) && $total_questions < 48) {
             $stmt = $conn->prepare("INSERT INTO test_questions (test_session, user_id, section, question_id, question_order, test_type) VALUES (?, ?, 'listening', ?, ?, 'exam')");
             $stmt->bind_param("siis", $test_session, $user_id, $question['id_soal'], $order);
@@ -276,7 +279,7 @@ function generateRandomizedQuestions($test_session, $user_id) {
             $total_questions++;
         }
     }
-    
+
     // Generate randomized structure questions (40 out of available)
     $structure_questions = $conn->query("SELECT id_soal FROM soal_structure ORDER BY RAND() LIMIT 40");
     $order = 1;
@@ -286,7 +289,7 @@ function generateRandomizedQuestions($test_session, $user_id) {
         $stmt->execute();
         $order++;
     }
-    
+
     // Generate randomized reading questions (50 out of available)
     $reading_questions = $conn->query("SELECT id_soal FROM soal_reading ORDER BY RAND() LIMIT 50");
     $order = 1;
@@ -298,9 +301,10 @@ function generateRandomizedQuestions($test_session, $user_id) {
     }
 }
 
-function getRandomizedQuestion($test_session, $section, $question_num) {
+function getRandomizedQuestion($test_session, $section, $question_num)
+{
     global $conn;
-    
+
     if ($section == 'listening') {
         $stmt = $conn->prepare("
             SELECT sl.*, tq.question_id as id_soal
@@ -323,21 +327,22 @@ function getRandomizedQuestion($test_session, $section, $question_num) {
             WHERE tq.test_session = ? AND tq.section = 'reading' AND tq.question_order = ?
         ");
     }
-    
+
     $stmt->bind_param("si", $test_session, $question_num);
     $stmt->execute();
     $result = $stmt->get_result();
-    
+
     if ($result->num_rows > 0) {
         return $result->fetch_assoc();
     }
-    
+
     return null;
 }
 
-function checkSectionCompleted($test_session, $section) {
+function checkSectionCompleted($test_session, $section)
+{
     global $conn;
-    
+
     $total_questions = getTotalQuestions($section);
     $stmt = $conn->prepare("
         SELECT COUNT(*) as answered 
@@ -348,11 +353,12 @@ function checkSectionCompleted($test_session, $section) {
     $stmt->bind_param("ss", $test_session, $section);
     $stmt->execute();
     $result = $stmt->get_result()->fetch_assoc();
-    
+
     return $result['answered'] >= $total_questions;
 }
 
-function getTotalQuestions($section) {
+function getTotalQuestions($section)
+{
     return [
         'listening' => 48,
         'structure' => 40,
@@ -360,11 +366,13 @@ function getTotalQuestions($section) {
     ][$section];
 }
 
-function getCurrentAudioInfo($test_session, $section, $question_num) {
+function getCurrentAudioInfo($test_session, $section, $question_num)
+{
     global $conn;
-    
-    if ($section !== 'listening') return null;
-    
+
+    if ($section !== 'listening')
+        return null;
+
     $stmt = $conn->prepare("
         SELECT al.*, tq.question_id, tq.question_order
         FROM test_questions tq 
@@ -375,38 +383,45 @@ function getCurrentAudioInfo($test_session, $section, $question_num) {
     $stmt->bind_param("si", $test_session, $question_num);
     $stmt->execute();
     $result = $stmt->get_result();
-    
+
     if ($result->num_rows > 0) {
         return $result->fetch_assoc();
     }
-    
+
     return null;
 }
 
-function isNewAudio($test_session, $section, $question_num) {
+function isNewAudio($test_session, $section, $question_num)
+{
     global $conn;
-    
-    if ($section !== 'listening' || $question_num <= 1) return true;
-    
+
+    if ($section !== 'listening' || $question_num <= 1)
+        return true;
+
     // Get current audio ID
     $current_audio = getCurrentAudioInfo($test_session, $section, $question_num);
-    if (!$current_audio) return false;
-    
+    if (!$current_audio)
+        return false;
+
     // Get previous audio ID
     $prev_audio = getCurrentAudioInfo($test_session, $section, $question_num - 1);
-    if (!$prev_audio) return true;
-    
+    if (!$prev_audio)
+        return true;
+
     return $current_audio['id_audio'] != $prev_audio['id_audio'];
 }
 
-function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
+function getQuestionsForCurrentAudio($test_session, $section, $question_num)
+{
     global $conn;
-    
-    if ($section !== 'listening') return [];
-    
+
+    if ($section !== 'listening')
+        return [];
+
     $current_audio = getCurrentAudioInfo($test_session, $section, $question_num);
-    if (!$current_audio) return [];
-    
+    if (!$current_audio)
+        return [];
+
     $stmt = $conn->prepare("
         SELECT tq.question_order, sl.id_soal
         FROM test_questions tq 
@@ -417,17 +432,18 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
     $stmt->bind_param("si", $test_session, $current_audio['id_audio']);
     $stmt->execute();
     $result = $stmt->get_result();
-    
+
     $questions = [];
     while ($row = $result->fetch_assoc()) {
         $questions[] = $row;
     }
-    
+
     return $questions;
 }
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -435,14 +451,16 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
     <?php echo getFaviconHTML(); ?>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
     <link href="../includes/maroon-theme.css" rel="stylesheet">
-    
+
     <style>
         body {
             font-family: 'Poppins', sans-serif;
             background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
         }
+
         .timer {
             position: fixed;
             top: 20px;
@@ -459,20 +477,31 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
             text-align: center;
             border: 2px solid #5C0016;
         }
-        .timer.warning { 
-            background: linear-gradient(135deg, #A0002A, #B33A3A); 
-            color: #ffffff; 
+
+        .timer.warning {
+            background: linear-gradient(135deg, #A0002A, #B33A3A);
+            color: #ffffff;
         }
-        .timer.danger { 
-            background: linear-gradient(135deg, #B33A3A, #C44A4A); 
-            animation: pulse 1s infinite; 
+
+        .timer.danger {
+            background: linear-gradient(135deg, #B33A3A, #C44A4A);
+            animation: pulse 1s infinite;
         }
+
         @keyframes pulse {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.05); }
-            100% { transform: scale(1); }
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+
+            100% {
+                transform: scale(1);
+            }
         }
-        
+
         .question-container {
             background: #ffffff;
             border: 2px solid #800020;
@@ -482,11 +511,11 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
             margin-bottom: 2rem;
             transition: all 0.3s ease;
         }
-        
+
         .question-container:hover {
             box-shadow: 0 8px 25px rgba(128, 0, 32, 0.2);
         }
-        
+
         .progress-container {
             background: #ffffff;
             border: 2px solid #800020;
@@ -495,7 +524,7 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
             margin-bottom: 2rem;
             box-shadow: 0 5px 15px rgba(128, 0, 32, 0.1);
         }
-        
+
         .audio-container {
             background: linear-gradient(135deg, rgba(128, 0, 32, 0.05), rgba(255, 255, 255, 0.9));
             border: 2px solid #800020;
@@ -504,7 +533,7 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
             margin-bottom: 2rem;
             border-left: 6px solid #800020;
         }
-        
+
         .passage-container {
             background: linear-gradient(135deg, rgba(128, 0, 32, 0.03), rgba(255, 255, 255, 0.9));
             border: 2px solid #800020;
@@ -515,7 +544,7 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
             max-height: 400px;
             overflow-y: auto;
         }
-        
+
         .option-card {
             border: 2px solid #800020;
             border-radius: 10px;
@@ -525,52 +554,52 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
             transition: all 0.3s ease;
             background: #ffffff;
         }
-        
+
         .option-card:hover {
             border-color: #A0002A;
             background: linear-gradient(135deg, rgba(128, 0, 32, 0.05), rgba(255, 255, 255, 0.9));
             transform: translateX(5px);
         }
-        
+
         .option-card.selected {
             border-color: #800020;
             background: linear-gradient(135deg, rgba(128, 0, 32, 0.1), rgba(160, 0, 42, 0.1));
             box-shadow: 0 4px 15px rgba(128, 0, 32, 0.2);
         }
-        
+
         .btn-nav {
             border-radius: 12px;
             padding: 12px 25px;
             font-weight: 600;
             transition: all 0.3s ease;
         }
-        
+
         .btn-primary {
             background: linear-gradient(135deg, #800020, #A0002A);
             border: 2px solid #800020;
             color: #ffffff;
         }
-        
+
         .btn-primary:hover {
             background: linear-gradient(135deg, #A0002A, #B33A3A);
             color: #ffffff;
             transform: translateY(-2px);
             box-shadow: 0 8px 20px rgba(128, 0, 32, 0.3);
         }
-        
+
         .btn-secondary {
             background: linear-gradient(135deg, #ffffff, #f8f9fa);
             border: 2px solid #800020;
             color: #800020;
         }
-        
+
         .btn-secondary:hover {
             background: linear-gradient(135deg, #800020, #A0002A);
             color: #ffffff;
             transform: translateY(-2px);
             box-shadow: 0 8px 20px rgba(128, 0, 32, 0.3);
         }
-        
+
         .test-type-badge {
             padding: 0.25rem 0.75rem;
             border-radius: 15px;
@@ -578,31 +607,31 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
             margin-left: 1rem;
             font-weight: 600;
         }
-        
+
         .trial-badge {
             background: linear-gradient(135deg, #ffffff, #f8f9fa);
             border: 2px solid #800020;
             color: #800020;
         }
-        
+
         .exam-badge {
             background: linear-gradient(135deg, #800020, #A0002A);
             color: #ffffff;
             border: 2px solid #5C0016;
         }
-        
+
         .alert-sm {
             padding: 0.5rem 0.75rem;
             font-size: 0.875rem;
         }
-        
+
         .alert-info {
             background: linear-gradient(135deg, rgba(128, 0, 32, 0.05), rgba(255, 255, 255, 0.9));
             border: 2px solid #800020;
             border-radius: 12px;
             color: #800020;
         }
-        
+
         .badge {
             background: linear-gradient(135deg, #800020, #A0002A);
             color: #ffffff;
@@ -610,45 +639,51 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
             padding: 0.5rem 0.75rem;
             font-weight: 600;
         }
-        
+
         /* Navigation */
         nav.navbar {
             background: linear-gradient(135deg, #800020 0%, #A0002A 100%) !important;
             box-shadow: 0 2px 15px rgba(128, 0, 32, 0.3);
         }
-        
+
         .navbar-brand {
             color: #ffffff !important;
             font-weight: 600;
         }
-        
+
         .navbar-nav .nav-link {
             color: rgba(255, 255, 255, 0.9) !important;
             font-weight: 500;
         }
-        
+
         .navbar-text {
             color: rgba(255, 255, 255, 0.9) !important;
         }
-        
+
         /* Text Colors */
-        h1, h2, h3, h4, h5, h6 {
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6 {
             color: #800020;
         }
-        
+
         .fas {
             color: #800020;
         }
-        
+
         .text-primary {
             color: #800020 !important;
         }
-        
+
         .progress-bar {
             background: linear-gradient(135deg, #800020, #A0002A);
         }
     </style>
 </head>
+
 <body>
     <!-- Timer -->
     <div class="timer" id="timer"><?php echo gmdate('i:s', $remaining_time); ?></div>
@@ -658,7 +693,8 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
         <div class="container">
             <a class="navbar-brand" href="#">
                 <?php if (!empty($website_logo) && file_exists('../' . $website_logo)): ?>
-                    <img src="../<?php echo htmlspecialchars($website_logo); ?>" alt="Logo" style="height: 40px; margin-right: 10px;">
+                    <img src="../<?php echo htmlspecialchars($website_logo); ?>" alt="Logo"
+                        style="height: 40px; margin-right: 10px;">
                 <?php else: ?>
                     <i class="fas fa-graduation-cap me-2"></i>
                 <?php endif; ?>
@@ -684,16 +720,18 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
         <div class="progress-container">
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <h4 class="mb-0">
-                    <i class="fas fa-<?php echo $section == 'listening' ? 'headphones' : ($section == 'structure' ? 'spell-check' : 'book-open'); ?> me-2"></i>
-                    Section <?php echo array_search($section, array_keys($section_titles)) + 1; ?>: <?php echo $section_titles[$section]; ?>
+                    <i
+                        class="fas fa-<?php echo $section == 'listening' ? 'headphones' : ($section == 'structure' ? 'spell-check' : 'book-open'); ?> me-2"></i>
+                    Section <?php echo array_search($section, array_keys($section_titles)) + 1; ?>:
+                    <?php echo $section_titles[$section]; ?>
                 </h4>
                 <span class="badge bg-primary fs-6">
                     Question <?php echo $question_num; ?> of <?php echo $total_questions[$section]; ?>
                 </span>
             </div>
             <div class="progress" style="height: 10px;">
-                <div class="progress-bar" role="progressbar" 
-                     style="width: <?php echo ($question_num / $total_questions[$section]) * 100; ?>%">
+                <div class="progress-bar" role="progressbar"
+                    style="width: <?php echo ($question_num / $total_questions[$section]) * 100; ?>%">
                 </div>
             </div>
             <small class="text-muted mt-1 d-block">
@@ -725,7 +763,7 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
                     <?php if (count($audio_questions) > 1): ?>
                         <div class="text-end">
                             <small class="text-muted">Questions for this audio:</small><br>
-                            <?php 
+                            <?php
                             $current_position = 0;
                             foreach ($audio_questions as $index => $aq) {
                                 if ($aq['question_order'] == $question_num) {
@@ -740,19 +778,20 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
                         </div>
                     <?php endif; ?>
                 </div>
-                
+
                 <?php if (!empty($audio['file_path'])): ?>
                     <audio controls class="w-100 mt-2">
                         <source src="../uploads/audio/<?php echo htmlspecialchars($audio['file_path']); ?>" type="audio/mpeg">
                         Your browser does not support the audio element.
                     </audio>
                 <?php endif; ?>
-                
+
                 <?php if (count($audio_questions) > 1): ?>
                     <div class="mt-3">
                         <small class="text-muted">
                             <i class="fas fa-lightbulb me-1"></i>
-                            <strong>Tip:</strong> You can replay the audio while answering all questions related to this recording.
+                            <strong>Tip:</strong> You can replay the audio while answering all questions related to this
+                            recording.
                         </small>
                     </div>
                 <?php endif; ?>
@@ -774,7 +813,7 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
             <form method="POST" id="questionForm">
                 <input type="hidden" name="question_id" value="<?php echo $question['id_soal']; ?>">
                 <input type="hidden" name="section" value="<?php echo $section; ?>">
-                
+
                 <h5 class="mb-4">
                     <?php if ($section == 'structure' && isset($question['part']) && $question['part'] == 'B'): ?>
                         <i class="fas fa-search me-2"></i>Choose the underlined part that contains an error:
@@ -782,7 +821,7 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
                         <i class="fas fa-question-circle me-2"></i>Question <?php echo $question_num; ?>:
                     <?php endif; ?>
                 </h5>
-                
+
                 <div class="question-text mb-4">
                     <?php echo $question['pertanyaan']; ?>
                 </div>
@@ -791,8 +830,9 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
                     <?php foreach (['A', 'B', 'C', 'D'] as $option): ?>
                         <div class="option-card" onclick="selectOption('<?php echo $option; ?>')">
                             <label class="form-check-label w-100" style="cursor: pointer;">
-                                <input type="radio" name="answer" value="<?php echo $option; ?>" class="form-check-input me-2" required>
-                                <strong><?php echo $option; ?>.</strong> 
+                                <input type="radio" name="answer" value="<?php echo $option; ?>"
+                                    class="form-check-input me-2" required>
+                                <strong><?php echo $option; ?>.</strong>
                                 <?php echo htmlspecialchars($question['opsi_' . strtolower($option)]); ?>
                             </label>
                         </div>
@@ -801,20 +841,20 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
 
                 <div class="d-flex justify-content-between mt-4">
                     <?php if ($question_num > 1): ?>
-                        <a href="test.php?section=<?php echo $section; ?>&q=<?php echo $question_num - 1; ?>&type=<?php echo $test_type; ?>" 
-                           class="btn btn-secondary btn-nav">
+                        <a href="test.php?section=<?php echo $section; ?>&q=<?php echo $question_num - 1; ?>&type=<?php echo $test_type; ?>"
+                            class="btn btn-secondary btn-nav">
                             <i class="fas fa-arrow-left me-2"></i>Previous
                         </a>
                     <?php else: ?>
                         <div></div>
                     <?php endif; ?>
-                    
+
                     <button type="submit" class="btn btn-primary btn-nav">
-                        <?php 
-                        $is_last_question = ($section == 'reading' && $question_num == 50) || 
-                                          ($section == 'structure' && $question_num == 40) || 
-                                          ($section == 'listening' && $question_num == 48);
-                        
+                        <?php
+                        $is_last_question = ($section == 'reading' && $question_num == 50) ||
+                            ($section == 'structure' && $question_num == 40) ||
+                            ($section == 'listening' && $question_num == 48);
+
                         if ($test_type == 'trial' && $is_last_question): ?>
                             <i class="fas fa-flag-checkered me-2"></i>Finish Trial
                         <?php elseif ($test_type == 'exam' && $section == 'reading' && $question_num == 50): ?>
@@ -835,7 +875,7 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
         // Timer functionality with proper countdown
         let remainingTime = <?php echo $remaining_time; ?>;
         const timerElement = document.getElementById('timer');
-        
+
         function updateTimer() {
             if (remainingTime <= 0) {
                 clearInterval(timerInterval);
@@ -843,13 +883,13 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
                 document.getElementById('questionForm').submit();
                 return;
             }
-            
+
             const minutes = Math.floor(remainingTime / 60);
             const seconds = remainingTime % 60;
             const formattedTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-            
+
             timerElement.textContent = formattedTime;
-            
+
             // Change timer appearance based on remaining time
             timerElement.className = 'timer';
             if (remainingTime <= 300) { // 5 minutes
@@ -857,10 +897,10 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
             } else if (remainingTime <= 600) { // 10 minutes
                 timerElement.classList.add('warning');
             }
-            
+
             remainingTime--;
         }
-        
+
         // Update timer immediately and then every second
         updateTimer();
         const timerInterval = setInterval(updateTimer, 1000);
@@ -871,14 +911,15 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num) {
             document.querySelectorAll('.option-card').forEach(card => {
                 card.classList.remove('selected');
             });
-            
+
             // Add selected class to clicked option
             event.currentTarget.classList.add('selected');
-            
+
             // Check the radio button
             document.querySelector(`input[value="${option}"]`).checked = true;
         }
 
-            </script>
+    </script>
 </body>
+
 </html>
