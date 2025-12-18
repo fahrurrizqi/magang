@@ -41,11 +41,36 @@ if (!$result) {
     exit();
 }
 
-// Check if syllabus exists
-$syllabus_check = $conn->prepare("SELECT id FROM user_syllabus WHERE test_session = ?");
-$syllabus_check->bind_param("s", $result['test_session']);
-$syllabus_check->execute();
-$syllabus_exists = $syllabus_check->get_result()->fetch_assoc();
+// Check if syllabus exists (with auto-create table)
+try {
+    $syllabus_check = $conn->prepare("SELECT id FROM user_syllabus WHERE test_session = ?");
+    $syllabus_check->bind_param("s", $result['test_session']);
+    $syllabus_check->execute();
+    $syllabus_exists = $syllabus_check->get_result()->fetch_assoc();
+} catch (Exception $e) {
+    // Check for "Table doesn't exist" error (1146)
+    if ($conn->errno == 1146 || strpos($e->getMessage(), "doesn't exist") !== false) {
+        // Auto-create table
+        $conn->query("
+            CREATE TABLE IF NOT EXISTS user_syllabus (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                user_id INT NOT NULL,
+                test_session VARCHAR(100) NOT NULL,
+                syllabus_content TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                KEY idx_user_session (user_id, test_session)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+        ");
+
+        // Retry query
+        $syllabus_check = $conn->prepare("SELECT id FROM user_syllabus WHERE test_session = ?");
+        $syllabus_check->bind_param("s", $result['test_session']);
+        $syllabus_check->execute();
+        $syllabus_exists = $syllabus_check->get_result()->fetch_assoc();
+    } else {
+        throw $e;
+    }
+}
 
 // Debugging: Enable error reporting
 ini_set('display_errors', 1);
