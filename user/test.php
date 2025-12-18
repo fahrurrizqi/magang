@@ -262,89 +262,105 @@ function generateRandomizedQuestions($test_session, $user_id)
     global $conn;
 
     // Clear any existing randomized questions for this session
-    $conn->query("DELETE FROM test_questions WHERE test_session = '$test_session'");
+    $stmt = $conn->prepare("DELETE FROM test_questions WHERE test_session = ?");
+    $stmt->bind_param("s", $test_session);
+    $stmt->execute();
 
-    // Generate randomized listening questions (48 out of available) - grouped by audio
-    $audio_query = $conn->query("
-        SELECT DISTINCT al.id_audio, COUNT(DISTINCT sl.id_soal) as question_count
+    $global_order = 1;
+
+    // ==========================================
+    // 1. LISTENING SECTION (Target: ~50 Questions)
+    // ==========================================
+
+    // Part A: Short Conversations (30 questions, 1 per audio)
+    $part_a_query = $conn->query("
+        SELECT al.id_audio, sl.id_soal 
         FROM audio_listening al 
         JOIN soal_listening sl ON al.id_audio = sl.id_audio 
-        GROUP BY al.id_audio 
-        ORDER BY RAND()
-    ");
-
-    $order = 1;
-    $total_questions = 0;
-
-    while (($audio = $audio_query->fetch_assoc()) && $total_questions < 48) {
-        // Get all questions for this audio
-        $stmt = $conn->prepare("
-            SELECT DISTINCT id_soal FROM soal_listening 
-            WHERE id_audio = ? 
-            ORDER BY id_soal
-        ");
-        $stmt->bind_param("i", $audio['id_audio']);
-        $stmt->execute();
-        $questions_result = $stmt->get_result();
-
-        while (($question = $questions_result->fetch_assoc()) && $total_questions < 48) {
-            $stmt = $conn->prepare("INSERT INTO test_questions (test_session, user_id, section, question_id, question_order, test_type) VALUES (?, ?, 'listening', ?, ?, 'exam')");
-            $stmt->bind_param("siis", $test_session, $user_id, $question['id_soal'], $order);
-            $stmt->execute();
-            $order++;
-            $total_questions++;
-        }
-    }
-
-    // Generate randomized structure questions (40 out of available) - NO DUPLICATES
-    $structure_questions = $conn->query("
-        SELECT DISTINCT id_soal 
-        FROM soal_structure 
+        WHERE al.tipe_part = 'A' 
         ORDER BY RAND() 
-        LIMIT 40
+        LIMIT 30
     ");
-    $order = 1;
-    while ($row = $structure_questions->fetch_assoc()) {
-        $stmt = $conn->prepare("INSERT INTO test_questions (test_session, user_id, section, question_id, question_order, test_type) VALUES (?, ?, 'structure', ?, ?, 'exam')");
-        $stmt->bind_param("siis", $test_session, $user_id, $row['id_soal'], $order);
-        $stmt->execute();
-        $order++;
+
+    while ($row = $part_a_query->fetch_assoc()) {
+        insertTestQuestion($test_session, $user_id, 'listening', $row['id_soal'], $global_order);
+        $global_order++;
     }
 
-    // Generate randomized reading questions (50 out of available) - GROUPED BY PASSAGE
-    // This prevents passage switching back and forth
-    $passage_query = $conn->query("
-        SELECT DISTINCT id_teks 
-        FROM soal_reading 
-        WHERE id_teks IS NOT NULL
-        ORDER BY RAND()
+    // Part B: Longer Conversations (2 audios, ~7-8 questions)
+    $part_b_audio = $conn->query("
+        SELECT id_audio 
+        FROM audio_listening 
+        WHERE tipe_part = 'B' 
+        ORDER BY RAND() 
+        LIMIT 2
     ");
 
-    $order = 1;
-    $total_reading = 0;
-
-    while (($passage = $passage_query->fetch_assoc()) && $total_reading < 50) {
-        // Get questions for this passage
-        $stmt = $conn->prepare("
-            SELECT DISTINCT id_soal 
-            FROM soal_reading 
-            WHERE id_teks = ? 
-            ORDER BY id_soal
-            LIMIT ?
-        ");
-        $remaining = 50 - $total_reading;
-        $stmt->bind_param("ii", $passage['id_teks'], $remaining);
-        $stmt->execute();
-        $passage_questions = $stmt->get_result();
-
-        while (($question = $passage_questions->fetch_assoc()) && $total_reading < 50) {
-            $stmt = $conn->prepare("INSERT INTO test_questions (test_session, user_id, section, question_id, question_order, test_type) VALUES (?, ?, 'reading', ?, ?, 'exam')");
-            $stmt->bind_param("siis", $test_session, $user_id, $question['id_soal'], $order);
-            $stmt->execute();
-            $order++;
-            $total_reading++;
+    while ($audio = $part_b_audio->fetch_assoc()) {
+        $questions = $conn->query("SELECT id_soal FROM soal_listening WHERE id_audio = " . $audio['id_audio'] . " ORDER BY id_soal");
+        while ($q = $questions->fetch_assoc()) {
+            insertTestQuestion($test_session, $user_id, 'listening', $q['id_soal'], $global_order);
+            $global_order++;
         }
     }
+
+    // Part C: Talks/Lectures (3 audios, ~12 questions)
+    $part_c_audio = $conn->query("
+        SELECT id_audio 
+        FROM audio_listening 
+        WHERE tipe_part = 'C' 
+        ORDER BY RAND() 
+        LIMIT 3
+    ");
+
+    while ($audio = $part_c_audio->fetch_assoc()) {
+        $questions = $conn->query("SELECT id_soal FROM soal_listening WHERE id_audio = " . $audio['id_audio'] . " ORDER BY id_soal");
+        while ($q = $questions->fetch_assoc()) {
+            insertTestQuestion($test_session, $user_id, 'listening', $q['id_soal'], $global_order);
+            $global_order++;
+        }
+    }
+
+    // ==========================================
+    // 2. STRUCTURE SECTION (Target: 40 Questions)
+    // ==========================================
+
+    // Part A: Sentence Completion (Questions 1-15)
+    $struct_a = $conn->query("SELECT id_soal FROM soal_structure WHERE part = 'A' ORDER BY RAND() LIMIT 15");
+    while ($row = $struct_a->fetch_assoc()) {
+        insertTestQuestion($test_session, $user_id, 'structure', $row['id_soal'], $global_order);
+        $global_order++;
+    }
+
+    // Part B: Error Recognition (Questions 16-40)
+    $struct_b = $conn->query("SELECT id_soal FROM soal_structure WHERE part = 'B' ORDER BY RAND() LIMIT 25");
+    while ($row = $struct_b->fetch_assoc()) {
+        insertTestQuestion($test_session, $user_id, 'structure', $row['id_soal'], $global_order);
+        $global_order++;
+    }
+
+    // ==========================================
+    // 3. READING SECTION (Target: 50 Questions)
+    // ==========================================
+
+    // Select 5 passages
+    $passages = $conn->query("SELECT DISTINCT id_teks FROM soal_reading WHERE id_teks IS NOT NULL ORDER BY RAND() LIMIT 5");
+
+    while ($passage = $passages->fetch_assoc()) {
+        $questions = $conn->query("SELECT id_soal FROM soal_reading WHERE id_teks = " . $passage['id_teks'] . " ORDER BY id_soal LIMIT 10");
+        while ($q = $questions->fetch_assoc()) {
+            insertTestQuestion($test_session, $user_id, 'reading', $q['id_soal'], $global_order);
+            $global_order++;
+        }
+    }
+}
+
+function insertTestQuestion($session, $uid, $section, $qid, $order)
+{
+    global $conn;
+    $stmt = $conn->prepare("INSERT INTO test_questions (test_session, user_id, section, question_id, question_order, test_type) VALUES (?, ?, ?, ?, ?, 'exam')");
+    $stmt->bind_param("sissi", $session, $uid, $section, $qid, $order);
+    $stmt->execute();
 }
 
 function getRandomizedQuestion($test_session, $section, $question_num)
