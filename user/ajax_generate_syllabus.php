@@ -52,10 +52,10 @@ try {
     $stmt_struct->bind_param("s", $test_session);
     $stmt_struct->execute();
     $struct_result = $stmt_struct->get_result();
-    
+
     $part_a_score = "N/A";
     $part_b_score = "N/A";
-    
+
     while ($row = $struct_result->fetch_assoc()) {
         $accuracy = $row['total_questions'] > 0 ? round(($row['correct_answers'] / $row['total_questions']) * 100) : 0;
         if ($row['part'] == 'A') {
@@ -67,6 +67,34 @@ try {
     $structure_analysis = "Structure Breakdown: $part_a_score, $part_b_score";
 } catch (Exception $e) {
     $structure_analysis = "Structure breakdown unavailable.";
+}
+
+// 1.2 Granular Analysis for Listening (Part A, B, C)
+$listening_analysis = "";
+try {
+    $stmt_list = $conn->prepare("
+        SELECT 
+            al.tipe_part,
+            COUNT(*) as total_questions,
+            SUM(CASE WHEN UPPER(TRIM(ju.jawaban)) = UPPER(TRIM(sl.jawaban_benar)) THEN 1 ELSE 0 END) as correct_answers
+        FROM jawaban_user ju
+        JOIN soal_listening sl ON ju.id_soal = sl.id_soal
+        JOIN audio_listening al ON sl.id_audio = al.id_audio
+        WHERE ju.test_session = ? AND ju.section = 'listening'
+        GROUP BY al.tipe_part
+    ");
+    $stmt_list->bind_param("s", $test_session);
+    $stmt_list->execute();
+    $list_result = $stmt_list->get_result();
+
+    $list_scores = [];
+    while ($row = $list_result->fetch_assoc()) {
+        $accuracy = $row['total_questions'] > 0 ? round(($row['correct_answers'] / $row['total_questions']) * 100) : 0;
+        $list_scores[] = "Part {$row['tipe_part']}: {$accuracy}% ({$row['correct_answers']}/{$row['total_questions']})";
+    }
+    $listening_analysis = "Listening Breakdown: " . implode(", ", $list_scores);
+} catch (Exception $e) {
+    $listening_analysis = "Listening breakdown unavailable.";
 }
 
 // 2. Prepare Data for AI
@@ -130,6 +158,7 @@ Total: $total_score
 
 Detailed Analysis:
 $structure_analysis
+$listening_analysis
 
 Weakest Section: $weakest_section.
 Target Duration: $meeting_hours hours total.
