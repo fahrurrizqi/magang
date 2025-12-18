@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $password = $_POST['password'];
 
     // Allow both students and admins to login
-    $stmt = $conn->prepare("SELECT id_user as id, username, password, full_name, role FROM users WHERE username = ?");
+    $stmt = $conn->prepare("SELECT id, username, password, full_name, role FROM users WHERE username = ?");
     $stmt->bind_param("s", $username);
     $stmt->execute();
     $result = $stmt->get_result();
