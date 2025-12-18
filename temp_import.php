@@ -6,27 +6,41 @@ require_once 'includes/config.php';
 
 echo "Connected to database: " . getenv('MYSQLDATABASE') . " on " . getenv('MYSQLHOST') . "\n";
 
+// Set unlimited execution time
+set_time_limit(0);
+
 // Read SQL file
 $sql_file = 'includes/toefl_pbt_db.sql';
 if (!file_exists($sql_file)) {
     die("Error: SQL file not found: $sql_file\n");
 }
 
-$sql = file_get_contents($sql_file);
+$lines = file($sql_file);
+$sql = '';
+$statements = [];
 
-// Remove comments
-$sql = preg_replace('/^--.*$/m', '', $sql);
-$sql = preg_replace('/^\/\*.*\*\/$/m', '', $sql);
+foreach ($lines as $line) {
+    $line = trim($line);
 
-// Split into statements
-$statements = explode(';', $sql);
+    // Skip comments and empty lines
+    if (empty($line) || strpos($line, '--') === 0 || strpos($line, '/*') === 0) {
+        continue;
+    }
+
+    $sql .= $line;
+
+    // If the line ends with a semicolon, it's the end of a statement
+    if (substr($line, -1) === ';') {
+        $statements[] = $sql;
+        $sql = '';
+    }
+}
 
 $count = 0;
 $errors = 0;
 
 foreach ($statements as $statement) {
-    $statement = trim($statement);
-    if (empty($statement))
+    if (empty(trim($statement)))
         continue;
 
     try {
@@ -35,12 +49,21 @@ foreach ($statements as $statement) {
             if ($count % 10 == 0)
                 echo ".";
         } else {
-            echo "\nError executing: " . substr($statement, 0, 50) . "...\nError: " . $conn->error . "\n";
-            $errors++;
+            // Ignore "Table already exists" errors for robustness
+            if (strpos($conn->error, "already exists") !== false) {
+                echo "!"; // Skip existing tables
+            } else {
+                echo "\nError executing: " . substr($statement, 0, 50) . "...\nError: " . $conn->error . "\n";
+                $errors++;
+            }
         }
     } catch (Exception $e) {
-        echo "\nException: " . $e->getMessage() . "\n";
-        $errors++;
+        if (strpos($e->getMessage(), "already exists") !== false) {
+            echo "!";
+        } else {
+            echo "\nException: " . $e->getMessage() . "\n";
+            $errors++;
+        }
     }
 }
 
