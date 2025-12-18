@@ -3,6 +3,11 @@ session_start();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
 
+// Debugging
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
+
 // Get website settings
 $website_title = getWebsiteTitle();
 
@@ -22,19 +27,17 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $judul = trim($_POST['judul']);
             $isi_teks = trim($_POST['isi_teks']);
             $topik = trim($_POST['topik']);
-            
+
             $stmt = $conn->prepare("INSERT INTO teks_bacaan (judul, isi_teks, topik) VALUES (?, ?, ?)");
             $stmt->bind_param("sss", $judul, $isi_teks, $topik);
-            
+
             if ($stmt->execute()) {
                 $passage_id = $conn->insert_id;
                 $success = "Passage added successfully with ID: " . $passage_id;
             } else {
                 $error = "Failed to add passage: " . $conn->error;
             }
-        }
-        
-        elseif ($_POST['action'] == 'add_question') {
+        } elseif ($_POST['action'] == 'add_question') {
             $id_teks = $_POST['id_teks'];
             $pertanyaan = trim($_POST['pertanyaan']);
             $opsi_a = trim($_POST['opsi_a']);
@@ -42,11 +45,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $opsi_c = trim($_POST['opsi_c']);
             $opsi_d = trim($_POST['opsi_d']);
             $jawaban_benar = $_POST['jawaban_benar'];
-            
+
             // Simple insert with auto increment
             $stmt = $conn->prepare("INSERT INTO soal_reading (id_teks, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar) VALUES (?, ?, ?, ?, ?, ?, ?)");
             $stmt->bind_param("issssss", $id_teks, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar);
-            
+
             if ($stmt->execute()) {
                 $success = "Question added successfully with ID: " . $conn->insert_id;
             } else {
@@ -58,11 +61,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
 // Handle delete operations
 if (isset($_GET['delete_passage'])) {
-    $id = (int)$_GET['delete_passage'];
-    
+    $id = (int) $_GET['delete_passage'];
+
     // Delete related questions first
     $conn->query("DELETE FROM soal_reading WHERE id_teks = $id");
-    
+
     // Delete passage
     if ($conn->query("DELETE FROM teks_bacaan WHERE id_teks = $id")) {
         $success = "Passage and related questions deleted successfully!";
@@ -72,8 +75,8 @@ if (isset($_GET['delete_passage'])) {
 }
 
 if (isset($_GET['delete_question'])) {
-    $id = (int)$_GET['delete_question'];
-    
+    $id = (int) $_GET['delete_question'];
+
     if ($conn->query("DELETE FROM soal_reading WHERE id_soal = $id")) {
         $success = "Question deleted successfully!";
     } else {
@@ -109,6 +112,7 @@ $stats = $conn->query("
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -122,7 +126,7 @@ $stats = $conn->query("
             background: linear-gradient(135deg, var(--light-gray) 0%, var(--white) 100%);
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
-        
+
         .admin-sidebar {
             background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
             color: white;
@@ -130,7 +134,7 @@ $stats = $conn->query("
             border-right: 3px solid var(--maroon-dark);
             box-shadow: 4px 0 15px rgba(128, 0, 32, 0.2);
         }
-        
+
         .admin-sidebar .nav-link {
             color: rgba(255, 255, 255, 0.9);
             padding: 1rem 1.5rem;
@@ -140,27 +144,27 @@ $stats = $conn->query("
             border: 2px solid transparent;
             font-weight: 500;
         }
-        
+
         .admin-sidebar .nav-link:hover {
             background: rgba(255, 255, 255, 0.15);
             color: white;
             transform: translateX(5px);
             border-color: rgba(255, 255, 255, 0.3);
         }
-        
+
         .admin-sidebar .nav-link.active {
             background: rgba(255, 255, 255, 0.2);
             color: white;
             border-color: rgba(255, 255, 255, 0.5);
             box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
         }
-        
+
         .admin-content {
             background: var(--white);
             min-height: 100vh;
             padding: 2rem;
         }
-        
+
         .admin-header {
             background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
             color: white;
@@ -169,13 +173,13 @@ $stats = $conn->query("
             border-radius: 13px 13px 0 0;
             border-bottom: 3px solid var(--maroon-dark);
         }
-        
+
         .admin-header h1 {
             margin: 0;
             font-weight: bold;
             font-size: 2rem;
         }
-        
+
         .stats-card {
             background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
             color: white;
@@ -186,18 +190,18 @@ $stats = $conn->query("
             box-shadow: var(--shadow);
             border: 2px solid var(--maroon-dark);
         }
-        
+
         .stats-card:hover {
             transform: translateY(-5px);
             box-shadow: var(--shadow-hover);
         }
-        
+
         .stats-card h3 {
             font-size: 2.5rem;
             font-weight: bold;
             margin-bottom: 0.5rem;
         }
-        
+
         .content-card {
             background: var(--white);
             border: 2px solid var(--maroon-primary);
@@ -207,11 +211,11 @@ $stats = $conn->query("
             box-shadow: var(--shadow);
             transition: all 0.3s ease;
         }
-        
+
         .content-card:hover {
             box-shadow: var(--shadow-hover);
         }
-        
+
         .content-card h4 {
             color: var(--maroon-primary);
             font-weight: bold;
@@ -219,7 +223,7 @@ $stats = $conn->query("
             padding-bottom: 0.75rem;
             border-bottom: 2px solid var(--border-gray);
         }
-        
+
         .table-container {
             background: var(--white);
             border: 2px solid var(--maroon-primary);
@@ -227,7 +231,7 @@ $stats = $conn->query("
             overflow: hidden;
             box-shadow: var(--shadow);
         }
-        
+
         .table thead th {
             background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
             color: white;
@@ -237,17 +241,17 @@ $stats = $conn->query("
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
-        
+
         .table tbody td {
             padding: 1.25rem;
             border-bottom: 1px solid var(--border-gray);
             vertical-align: middle;
         }
-        
+
         .table tbody tr:hover {
             background: rgba(128, 0, 32, 0.05);
         }
-        
+
         .badge-maroon {
             background: linear-gradient(135deg, var(--maroon-primary), var(--maroon-secondary));
             color: white;
@@ -257,11 +261,12 @@ $stats = $conn->query("
         }
     </style>
 </head>
+
 <body>
     <div class="container-fluid p-0">
         <div class="row g-0">
             <?php include 'sidebar.php'; ?>
-            
+
             <!-- Main Content -->
             <div class="col-md-9 col-lg-10 admin-content">
                 <div class="admin-header">
@@ -269,11 +274,12 @@ $stats = $conn->query("
                         <h1><i class="fas fa-book-open me-3"></i>Manage Reading Questions</h1>
                         <div class="text-end">
                             <div class="text-white-50 small">Statistics</div>
-                            <div class="fw-bold"><?php echo $stats['total_passages']; ?> Passages | <?php echo $stats['total_questions']; ?> Questions</div>
+                            <div class="fw-bold"><?php echo $stats['total_passages']; ?> Passages |
+                                <?php echo $stats['total_questions']; ?> Questions</div>
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- Statistics -->
                 <div class="row mb-4">
                     <div class="col-md-6">
@@ -289,21 +295,21 @@ $stats = $conn->query("
                         </div>
                     </div>
                 </div>
-                
+
                 <?php if (!empty($error)): ?>
                     <div class="alert alert-danger alert-dismissible fade show">
                         <i class="fas fa-exclamation-triangle me-2"></i><?php echo $error; ?>
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
                 <?php endif; ?>
-                
+
                 <?php if (!empty($success)): ?>
                     <div class="alert alert-success alert-dismissible fade show">
                         <i class="fas fa-check-circle me-2"></i><?php echo $success; ?>
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
                 <?php endif; ?>
-                
+
                 <!-- Add Passage -->
                 <div class="content-card">
                     <h4><i class="fas fa-plus me-2"></i>Add Reading Passage</h4>
@@ -312,23 +318,26 @@ $stats = $conn->query("
                         <div class="row">
                             <div class="col-md-8">
                                 <label class="form-label">Passage Title</label>
-                                <input type="text" name="judul" class="form-control" required placeholder="Enter passage title...">
+                                <input type="text" name="judul" class="form-control" required
+                                    placeholder="Enter passage title...">
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label">Topic</label>
-                                <input type="text" name="topik" class="form-control" required placeholder="e.g., Science, History">
+                                <input type="text" name="topik" class="form-control" required
+                                    placeholder="e.g., Science, History">
                             </div>
                         </div>
                         <div class="mt-3">
                             <label class="form-label">Passage Text</label>
-                            <textarea name="isi_teks" class="form-control" rows="6" required placeholder="Enter the reading passage text here..."></textarea>
+                            <textarea name="isi_teks" class="form-control" rows="6" required
+                                placeholder="Enter the reading passage text here..."></textarea>
                         </div>
                         <button type="submit" class="btn btn-primary mt-3">
                             <i class="fas fa-plus me-2"></i>Add Passage
                         </button>
                     </form>
                 </div>
-                
+
                 <!-- Add Question -->
                 <div class="content-card">
                     <h4><i class="fas fa-question-circle me-2"></i>Add Question</h4>
@@ -340,15 +349,16 @@ $stats = $conn->query("
                                 <select name="id_teks" class="form-select" required>
                                     <option value="">Select Passage</option>
                                     <option value="0">AI Generated Content</option>
-                                    <?php 
+                                    <?php
                                     if ($passages) {
                                         $passages->data_seek(0);
-                                        while($passage = $passages->fetch_assoc()): 
-                                    ?>
-                                        <option value="<?php echo $passage['id_teks']; ?>">
-                                            <?php echo htmlspecialchars($passage['judul']); ?>
-                                        </option>
-                                    <?php endwhile; } ?>
+                                        while ($passage = $passages->fetch_assoc()):
+                                            ?>
+                                            <option value="<?php echo $passage['id_teks']; ?>">
+                                                <?php echo htmlspecialchars($passage['judul']); ?>
+                                            </option>
+                                        <?php endwhile;
+                                    } ?>
                                 </select>
                             </div>
                             <div class="col-md-6">
@@ -359,7 +369,8 @@ $stats = $conn->query("
                         </div>
                         <div class="mt-3">
                             <label class="form-label">Question</label>
-                            <textarea name="pertanyaan" class="form-control" rows="2" required placeholder="Enter the question text..."></textarea>
+                            <textarea name="pertanyaan" class="form-control" rows="2" required
+                                placeholder="Enter the question text..."></textarea>
                         </div>
                         <div class="row mt-3">
                             <div class="col-md-6">
@@ -398,100 +409,110 @@ $stats = $conn->query("
                         </button>
                     </form>
                 </div>
-                
+
                 <!-- Passages List -->
                 <div class="content-card">
                     <h4><i class="fas fa-list me-2"></i>Reading Passages</h4>
                     <div class="table-container">
                         <div class="table-responsive">
                             <table class="table table-hover mb-0">
-                            <thead>
-                                <tr>
-                                    <th>ID</th>
-                                    <th>Title</th>
-                                    <th>Topic</th>
-                                    <th>Text Preview</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php 
-                                if ($passages) {
-                                    $passages->data_seek(0);
-                                    while($passage = $passages->fetch_assoc()): 
-                                ?>
+                                <thead>
                                     <tr>
-                                        <td><?php echo $passage['id_teks']; ?></td>
-                                        <td><?php echo htmlspecialchars($passage['judul']); ?></td>
-                                        <td><span class="badge-maroon"><?php echo htmlspecialchars($passage['topik']); ?></span></td>
-                                        <td>
-                                            <div style="max-width: 300px;">
-                                                <?php echo substr(htmlspecialchars($passage['isi_teks']), 0, 100); ?>...
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <a href="?delete_passage=<?php echo $passage['id_teks']; ?>" 
-                                               class="btn btn-sm btn-danger"
-                                               onclick="return confirm('Delete this passage and all related questions?')" title="Delete">
-                                                <i class="fas fa-trash"></i>
-                                            </a>
-                                        </td>
+                                        <th>ID</th>
+                                        <th>Title</th>
+                                        <th>Topic</th>
+                                        <th>Text Preview</th>
+                                        <th>Actions</th>
                                     </tr>
-                                <?php endwhile; } ?>
-                            </tbody>
+                                </thead>
+                                <tbody>
+                                    <?php
+                                    if ($passages) {
+                                        $passages->data_seek(0);
+                                        while ($passage = $passages->fetch_assoc()):
+                                            ?>
+                                            <tr>
+                                                <td><?php echo $passage['id_teks']; ?></td>
+                                                <td><?php echo htmlspecialchars($passage['judul']); ?></td>
+                                                <td><span
+                                                        class="badge-maroon"><?php echo htmlspecialchars($passage['topik']); ?></span>
+                                                </td>
+                                                <td>
+                                                    <div style="max-width: 300px;">
+                                                        <?php echo substr(htmlspecialchars($passage['isi_teks']), 0, 100); ?>...
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <a href="?delete_passage=<?php echo $passage['id_teks']; ?>"
+                                                        class="btn btn-sm btn-danger"
+                                                        onclick="return confirm('Delete this passage and all related questions?')"
+                                                        title="Delete">
+                                                        <i class="fas fa-trash"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        <?php endwhile;
+                                    } ?>
+                                </tbody>
                             </table>
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- Questions List -->
                 <div class="content-card">
                     <h4><i class="fas fa-question-circle me-2"></i>Reading Questions</h4>
-                    
+
                     <div class="table-container">
                         <div class="table-responsive">
                             <table class="table table-hover mb-0">
-                            <thead>
-                                <tr>
-                                    <th>ID</th>
-                                    <th>Passage</th>
-                                    <th>Question</th>
-                                    <th>Options</th>
-                                    <th>Answer</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php if ($questions): while($question = $questions->fetch_assoc()): ?>
+                                <thead>
                                     <tr>
-                                        <td><?php echo $question['id_soal']; ?></td>
-                                        <td>
-                                            <?php echo htmlspecialchars($question['passage_title']); ?>
-                                        </td>
-                                        <td>
-                                            <div style="max-width: 250px;">
-                                                <?php echo substr(htmlspecialchars($question['pertanyaan']), 0, 60); ?>...
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <small>
-                                                <strong>A:</strong> <?php echo substr(htmlspecialchars($question['opsi_a']), 0, 15); ?>...<br>
-                                                <strong>B:</strong> <?php echo substr(htmlspecialchars($question['opsi_b']), 0, 15); ?>...<br>
-                                                <strong>C:</strong> <?php echo substr(htmlspecialchars($question['opsi_c']), 0, 15); ?>...<br>
-                                                <strong>D:</strong> <?php echo substr(htmlspecialchars($question['opsi_d']), 0, 15); ?>...
-                                            </small>
-                                        </td>
-                                        <td><span class="badge-maroon"><?php echo $question['jawaban_benar']; ?></span></td>
-                                        <td>
-                                            <a href="?delete_question=<?php echo $question['id_soal']; ?>" 
-                                               class="btn btn-sm btn-danger"
-                                               onclick="return confirm('Delete this question?')" title="Delete">
-                                                <i class="fas fa-trash"></i>
-                                            </a>
-                                        </td>
+                                        <th>ID</th>
+                                        <th>Passage</th>
+                                        <th>Question</th>
+                                        <th>Options</th>
+                                        <th>Answer</th>
+                                        <th>Actions</th>
                                     </tr>
-                                <?php endwhile; endif; ?>
-                            </tbody>
+                                </thead>
+                                <tbody>
+                                    <?php if ($questions):
+                                        while ($question = $questions->fetch_assoc()): ?>
+                                            <tr>
+                                                <td><?php echo $question['id_soal']; ?></td>
+                                                <td>
+                                                    <?php echo htmlspecialchars($question['passage_title']); ?>
+                                                </td>
+                                                <td>
+                                                    <div style="max-width: 250px;">
+                                                        <?php echo substr(htmlspecialchars($question['pertanyaan']), 0, 60); ?>...
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <small>
+                                                        <strong>A:</strong>
+                                                        <?php echo substr(htmlspecialchars($question['opsi_a']), 0, 15); ?>...<br>
+                                                        <strong>B:</strong>
+                                                        <?php echo substr(htmlspecialchars($question['opsi_b']), 0, 15); ?>...<br>
+                                                        <strong>C:</strong>
+                                                        <?php echo substr(htmlspecialchars($question['opsi_c']), 0, 15); ?>...<br>
+                                                        <strong>D:</strong>
+                                                        <?php echo substr(htmlspecialchars($question['opsi_d']), 0, 15); ?>...
+                                                    </small>
+                                                </td>
+                                                <td><span class="badge-maroon"><?php echo $question['jawaban_benar']; ?></span>
+                                                </td>
+                                                <td>
+                                                    <a href="?delete_question=<?php echo $question['id_soal']; ?>"
+                                                        class="btn btn-sm btn-danger"
+                                                        onclick="return confirm('Delete this question?')" title="Delete">
+                                                        <i class="fas fa-trash"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        <?php endwhile; endif; ?>
+                                </tbody>
                             </table>
                         </div>
                     </div>
@@ -499,7 +520,8 @@ $stats = $conn->query("
             </div>
         </div>
     </div>
-    
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
+
 </html>

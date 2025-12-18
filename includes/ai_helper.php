@@ -70,7 +70,7 @@ function callGroqAPI($prompt, $api_key, $model, $max_tokens)
     $url = "https://api.groq.com/openai/v1/chat/completions";
 
     $data = [
-        'model' => $model ?: 'llama3-70b-8192',
+        'model' => $model ?: 'llama-3.3-70b-versatile',
         'messages' => [
             ['role' => 'user', 'content' => $prompt]
         ],
