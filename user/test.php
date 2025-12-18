@@ -1,6 +1,11 @@
 <?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
+
+// Increase session timeout to 3 hours for exam (TOEFL takes ~2 hours)
+ini_set('session.gc_maxlifetime', 10800); // 3 hours in seconds
+session_set_cookie_params(10800); // 3 hours
+
 session_start();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
@@ -261,7 +266,7 @@ function generateRandomizedQuestions($test_session, $user_id)
 
     // Generate randomized listening questions (48 out of available) - grouped by audio
     $audio_query = $conn->query("
-        SELECT DISTINCT al.id_audio, COUNT(sl.id_soal) as question_count
+        SELECT DISTINCT al.id_audio, COUNT(DISTINCT sl.id_soal) as question_count
         FROM audio_listening al 
         JOIN soal_listening sl ON al.id_audio = sl.id_audio 
         GROUP BY al.id_audio 
@@ -274,7 +279,7 @@ function generateRandomizedQuestions($test_session, $user_id)
     while (($audio = $audio_query->fetch_assoc()) && $total_questions < 48) {
         // Get all questions for this audio
         $stmt = $conn->prepare("
-            SELECT id_soal FROM soal_listening 
+            SELECT DISTINCT id_soal FROM soal_listening 
             WHERE id_audio = ? 
             ORDER BY id_soal
         ");
@@ -291,8 +296,13 @@ function generateRandomizedQuestions($test_session, $user_id)
         }
     }
 
-    // Generate randomized structure questions (40 out of available)
-    $structure_questions = $conn->query("SELECT id_soal FROM soal_structure ORDER BY RAND() LIMIT 40");
+    // Generate randomized structure questions (40 out of available) - NO DUPLICATES
+    $structure_questions = $conn->query("
+        SELECT DISTINCT id_soal 
+        FROM soal_structure 
+        ORDER BY RAND() 
+        LIMIT 40
+    ");
     $order = 1;
     while ($row = $structure_questions->fetch_assoc()) {
         $stmt = $conn->prepare("INSERT INTO test_questions (test_session, user_id, section, question_id, question_order, test_type) VALUES (?, ?, 'structure', ?, ?, 'exam')");
@@ -301,14 +311,39 @@ function generateRandomizedQuestions($test_session, $user_id)
         $order++;
     }
 
-    // Generate randomized reading questions (50 out of available)
-    $reading_questions = $conn->query("SELECT id_soal FROM soal_reading ORDER BY RAND() LIMIT 50");
+    // Generate randomized reading questions (50 out of available) - GROUPED BY PASSAGE
+    // This prevents passage switching back and forth
+    $passage_query = $conn->query("
+        SELECT DISTINCT id_teks 
+        FROM soal_reading 
+        WHERE id_teks IS NOT NULL
+        ORDER BY RAND()
+    ");
+
     $order = 1;
-    while ($row = $reading_questions->fetch_assoc()) {
-        $stmt = $conn->prepare("INSERT INTO test_questions (test_session, user_id, section, question_id, question_order, test_type) VALUES (?, ?, 'reading', ?, ?, 'exam')");
-        $stmt->bind_param("siis", $test_session, $user_id, $row['id_soal'], $order);
+    $total_reading = 0;
+
+    while (($passage = $passage_query->fetch_assoc()) && $total_reading < 50) {
+        // Get questions for this passage
+        $stmt = $conn->prepare("
+            SELECT DISTINCT id_soal 
+            FROM soal_reading 
+            WHERE id_teks = ? 
+            ORDER BY id_soal
+            LIMIT ?
+        ");
+        $remaining = 50 - $total_reading;
+        $stmt->bind_param("ii", $passage['id_teks'], $remaining);
         $stmt->execute();
-        $order++;
+        $passage_questions = $stmt->get_result();
+
+        while (($question = $passage_questions->fetch_assoc()) && $total_reading < 50) {
+            $stmt = $conn->prepare("INSERT INTO test_questions (test_session, user_id, section, question_id, question_order, test_type) VALUES (?, ?, 'reading', ?, ?, 'exam')");
+            $stmt->bind_param("siis", $test_session, $user_id, $question['id_soal'], $order);
+            $stmt->execute();
+            $order++;
+            $total_reading++;
+        }
     }
 }
 
