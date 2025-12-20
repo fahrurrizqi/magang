@@ -15,19 +15,22 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo htmlspecialchars($website_title); ?> - Professional English Testing Platform</title>
     <?php echo getFaviconHTML(); ?>
-    <meta name="description" content="Master English proficiency with our comprehensive TOEFL Institutional Testing Program  platform. Practice listening, structure, and reading comprehension with real-time scoring.">
+    <meta name="description"
+        content="Master English proficiency with our comprehensive TOEFL Institutional Testing Program  platform. Practice listening, structure, and reading comprehension with real-time scoring.">
     <meta name="keywords" content="TOEFL, ITP, English test, language proficiency, online testing, practice exam">
-    
+
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
     <link href="includes/maroon-theme.css" rel="stylesheet">
-    
+
     <style>
         /* Hero Section with Maroon Theme */
         .hero-section {
@@ -39,7 +42,7 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
             position: relative;
             overflow: hidden;
         }
-        
+
         .hero-section::before {
             content: '';
             position: absolute;
@@ -50,54 +53,54 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
             background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><polygon fill="rgba(255,255,255,0.1)" points="0,1000 1000,0 1000,1000"/></svg>');
             background-size: cover;
         }
-        
+
         .hero-content {
             position: relative;
             z-index: 2;
             color: white;
         }
-        
+
         .hero-title {
             font-size: 3.5rem;
             font-weight: 800;
             margin-bottom: 1.5rem;
             line-height: 1.2;
         }
-        
+
         .hero-subtitle {
             font-size: 1.3rem;
             font-weight: 300;
             margin-bottom: 2rem;
             opacity: 0.9;
         }
-        
+
         .hero-stats {
             display: flex;
             gap: 2rem;
             margin: 2rem 0;
             flex-wrap: wrap;
         }
-        
+
         .stat-item {
             text-align: center;
         }
-        
+
         .stat-number {
             font-size: 2.5rem;
             font-weight: 700;
             display: block;
             color: #ffd700;
         }
-        
+
         .stat-label {
             font-size: 0.9rem;
             opacity: 0.8;
         }
-        
+
         .cta-buttons {
             margin-top: 2rem;
         }
-        
+
         .btn-hero {
             padding: 15px 30px;
             font-size: 1.1rem;
@@ -109,87 +112,130 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
             margin: 0.5rem;
             border: 2px solid;
         }
-        
+
         .btn-primary-hero {
             background: rgba(255, 255, 255, 0.2);
             color: white;
             border-color: rgba(255, 255, 255, 0.3);
         }
-        
+
         .btn-primary-hero:hover {
             background: white;
             color: var(--maroon-primary);
             transform: translateY(-3px);
             box-shadow: var(--shadow-hover);
         }
-        
+
         .btn-secondary-hero {
             background: transparent;
             color: white;
             border-color: rgba(255, 255, 255, 0.5);
         }
-        
+
         .btn-secondary-hero:hover {
             background: rgba(255, 255, 255, 0.1);
             border-color: white;
             transform: translateY(-3px);
         }
-        
+
+        /* Features Section */
         /* Features Section */
         .features-section {
             padding: 5rem 0;
             background: var(--light-gray);
+            overflow: hidden;
         }
-        
+
         .feature-card {
             background: var(--white);
-            border-radius: 15px;
+            border-radius: 21px;
             padding: 2.5rem;
             text-align: center;
             box-shadow: var(--shadow);
             transition: all 0.3s ease;
             height: 100%;
-            border: 2px solid var(--maroon-primary);
+            border: 1px solid var(--border-gray);
+            position: relative;
+            overflow: hidden;
         }
-        
+
         .feature-card:hover {
+            /* Active State / Hover */
             transform: translateY(-10px);
             box-shadow: var(--shadow-hover);
+            border-color: var(--primary);
         }
-        
-        .feature-icon {
-            width: 80px;
-            height: 80px;
-            border-radius: 50%;
+
+        .feature-icon-wrapper {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 1.5rem;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin: 0 auto 1.5rem;
-            font-size: 2rem;
-            color: white;
-            background: linear-gradient(135deg, var(--maroon-primary), var(--maroon-secondary));
-            border: 2px solid var(--maroon-dark);
         }
-        
+
+        .feature-icon-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: transform 0.4s ease;
+        }
+
+        .feature-card:hover .feature-icon-img {
+            transform: scale(1.1);
+        }
+
         .feature-title {
-            font-size: 1.3rem;
-            font-weight: 600;
+            font-size: 1.35rem;
+            font-weight: 700;
             margin-bottom: 1rem;
-            color: var(--maroon-primary);
+            color: var(--primary);
         }
-        
+
         .feature-description {
-            color: #666;
+            color: var(--text-dark);
             line-height: 1.6;
+            opacity: 0.8;
         }
-        
+
+        /* Mobile Carousel Styles */
+        @media (max-width: 991px) {
+            .features-carousel {
+                display: flex;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                scroll-snap-type: x mandatory;
+                gap: 1.5rem;
+                padding: 1rem 0.5rem 2.5rem 0.5rem;
+                -webkit-overflow-scrolling: touch;
+                margin: 0 -0.5rem;
+                /* Reduce negative margin */
+                /* Hide scrollbar safely */
+                scrollbar-width: none;
+                -ms-overflow-style: none;
+            }
+
+            .features-carousel::-webkit-scrollbar {
+                display: none;
+            }
+
+            .features-carousel .col-lg-4 {
+                flex: 0 0 85%;
+                max-width: 85%;
+                width: 85%;
+                /* Enforce width */
+                scroll-snap-align: center;
+            }
+        }
+
         /* Login Section */
         .login-section {
             padding: 5rem 0;
             background: var(--white);
             color: var(--text-dark);
         }
-        
+
         .login-card {
             background: var(--white);
             border-radius: 15px;
@@ -199,12 +245,12 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
             transition: all 0.3s ease;
             box-shadow: var(--shadow);
         }
-        
+
         .login-card:hover {
             transform: translateY(-5px);
             box-shadow: var(--shadow-hover);
         }
-        
+
         .login-icon {
             width: 60px;
             height: 60px;
@@ -218,20 +264,20 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
             color: white;
             border: 2px solid var(--maroon-dark);
         }
-        
+
         .login-title {
             font-size: 1.4rem;
             font-weight: 600;
             margin-bottom: 1rem;
             color: var(--maroon-primary);
         }
-        
+
         .login-description {
             margin-bottom: 1.5rem;
             opacity: 0.9;
             color: #666;
         }
-        
+
         .btn-login {
             background: linear-gradient(135deg, var(--maroon-primary), var(--maroon-secondary));
             color: white;
@@ -243,14 +289,14 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
             display: inline-block;
             transition: all 0.3s ease;
         }
-        
+
         .btn-login:hover {
             background: linear-gradient(135deg, var(--maroon-secondary), var(--maroon-light));
             color: white;
             transform: translateY(-2px);
             box-shadow: var(--shadow-hover);
         }
-        
+
         /* Footer */
         .footer {
             background: linear-gradient(135deg, var(--maroon-primary), var(--maroon-secondary));
@@ -258,72 +304,86 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
             padding: 3rem 0 1rem;
             border-top: 2px solid var(--maroon-dark);
         }
-        
+
         .footer-bottom {
             border-top: 1px solid rgba(255, 255, 255, 0.2);
             padding-top: 1rem;
             text-align: center;
             color: #ffcccc;
         }
-        
+
         /* Responsive Design */
         @media (max-width: 768px) {
             .hero-title {
                 font-size: 2.5rem;
             }
-            
+
             .hero-subtitle {
                 font-size: 1.1rem;
             }
-            
+
             .hero-stats {
                 justify-content: center;
             }
-            
+
             .stat-number {
                 font-size: 2rem;
             }
-            
+
             .cta-buttons {
                 text-align: center;
             }
-            
+
             .btn-hero {
                 display: block;
                 margin: 0.5rem auto;
                 max-width: 250px;
             }
         }
-        
+
         /* Animations */
         @keyframes fadeInUp {
             from {
                 opacity: 0;
                 transform: translateY(30px);
             }
+
             to {
                 opacity: 1;
                 transform: translateY(0);
             }
         }
-        
+
         .animate-fade-in-up {
             animation: fadeInUp 0.8s ease-out;
         }
-        
-        .animate-delay-1 { animation-delay: 0.2s; }
-        .animate-delay-2 { animation-delay: 0.4s; }
-        .animate-delay-3 { animation-delay: 0.6s; }
-        .animate-delay-4 { animation-delay: 0.8s; }
+
+        .animate-delay-1 {
+            animation-delay: 0.2s;
+        }
+
+        .animate-delay-2 {
+            animation-delay: 0.4s;
+        }
+
+        .animate-delay-3 {
+            animation-delay: 0.6s;
+        }
+
+        .animate-delay-4 {
+            animation-delay: 0.8s;
+        }
     </style>
 </head>
+
 <body>
     <!-- Navigation -->
     <nav class="navbar navbar-expand-lg navbar-light fixed-top">
         <div class="container">
             <a class="navbar-brand" href="#">
                 <?php if (!empty($website_logo) && file_exists($website_logo)): ?>
-                    <img src="<?php echo htmlspecialchars($website_logo); ?>" alt="Logo" style="height: 40px; margin-right: 10px;">
+                    <img src="<?php echo htmlspecialchars($website_logo); ?>" alt="Logo"
+                        style="height: 40px; margin-right: 10px;">
                 <?php else: ?>
                     <i class="fas fa-graduation-cap me-2"></i>
                 <?php endif; ?>
@@ -378,11 +438,13 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
             <div class="row align-items-center">
                 <div class="col-lg-6">
                     <div class="hero-content animate-fade-in-up">
-                        <h1 class="hero-title">Master English Proficiency with <?php echo htmlspecialchars($website_title); ?></h1>
+                        <h1 class="hero-title">Master English Proficiency with
+                            <?php echo htmlspecialchars($website_title); ?></h1>
                         <p class="hero-subtitle">
-                            Institutional Testing Program platform designed to help you achieve your English language goals with comprehensive practice and real-time scoring.
+                            Institutional Testing Program platform designed to help you achieve your English language
+                            goals with comprehensive practice and real-time scoring.
                         </p>
-                        
+
                         <div class="hero-stats animate-fade-in-up animate-delay-1">
                             <div class="stat-item">
                                 <span class="stat-number">432</span>
@@ -397,7 +459,7 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
                                 <span class="stat-label">Minutes Total</span>
                             </div>
                         </div>
-                        
+
                         <div class="cta-buttons animate-fade-in-up animate-delay-2">
                             <a href="trial.php" class="btn-hero btn-primary-hero">
                                 <i class="fas fa-flask me-2"></i>Try Free Trial
@@ -427,57 +489,62 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
                 <h2 class="display-5 fw-bold mb-3">Comprehensive Test Preparation</h2>
                 <p class="lead text-muted">Everything you need to excel in the TOEFL Institutional Testing Program</p>
             </div>
-            
-            <div class="row g-4">
-                <div class="col-lg-3 col-md-6">
+
+            <div class="row g-4 features-carousel">
+                <div class="col-lg-4 col-md-6">
                     <div class="feature-card animate-fade-in-up">
-                        <div class="feature-icon listening">
-                            <i class="fas fa-headphones"></i>
+                        <div class="feature-icon-wrapper">
+                            <img src="https://placehold.co/150x150/2859bd/ffffff/png?text=Listen" alt="Listening"
+                                class="feature-icon-img">
                         </div>
                         <h4 class="feature-title">Listening Comprehension</h4>
                         <p class="feature-description">
-                            48 questions covering short dialogues, long conversations, and academic talks with audio transcripts.
+                            48 questions covering short dialogues, long conversations, and academic talks using crystal
+                            clear audio.
                         </p>
                     </div>
                 </div>
-                
-                <div class="col-lg-3 col-md-6">
+
+                <div class="col-lg-4 col-md-6">
                     <div class="feature-card animate-fade-in-up animate-delay-1">
-                        <div class="feature-icon structure">
-                            <i class="fas fa-spell-check"></i>
+                        <div class="feature-icon-wrapper">
+                            <img src="https://placehold.co/150x150/ffac00/ffffff/png?text=Structure" alt="Structure"
+                                class="feature-icon-img">
                         </div>
                         <h4 class="feature-title">Structure & Expression</h4>
                         <p class="feature-description">
-                            40 questions testing grammar structures and written expression with detailed explanations.
+                            40 questions testing grammar structure, written expression, and sentence correction skills.
                         </p>
                     </div>
                 </div>
-                
-                <div class="col-lg-3 col-md-6">
+
+                <div class="col-lg-4 col-md-6">
                     <div class="feature-card animate-fade-in-up animate-delay-2">
-                        <div class="feature-icon reading">
-                            <i class="fas fa-book-open"></i>
+                        <div class="feature-icon-wrapper">
+                            <img src="https://placehold.co/150x150/2859bd/ffffff/png?text=Reading" alt="Reading"
+                                class="feature-icon-img">
                         </div>
                         <h4 class="feature-title">Reading Comprehension</h4>
                         <p class="feature-description">
-                            50 questions based on academic passages covering various topics and question types.
+                            50 questions based on academic passages covering various topics, ensuring full preparation.
                         </p>
                     </div>
                 </div>
-                
-                <div class="col-lg-3 col-md-6">
+
+                <div class="col-lg-4 col-md-6">
                     <div class="feature-card animate-fade-in-up animate-delay-3">
-                        <div class="feature-icon scoring">
-                            <i class="fas fa-chart-line"></i>
+                        <div class="feature-icon-wrapper">
+                            <img src="https://placehold.co/150x150/ffac00/ffffff/png?text=Score" alt="Scoring"
+                                class="feature-icon-img">
                         </div>
                         <h4 class="feature-title">Real-time Scoring</h4>
                         <p class="feature-description">
-                            Instant results with detailed score breakdown and performance analytics.
+                            Instant results with detailed score breakdowns, CEFR mapping, and performance analytics.
                         </p>
                     </div>
                 </div>
             </div>
-            
+
             <div class="row mt-5">
                 <div class="col-lg-8 mx-auto">
                     <div class="text-center">
@@ -486,7 +553,8 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
                             <div class="col-md-4">
                                 <i class="fas fa-random fa-2x mb-2" style="color: #dc3545;"></i>
                                 <h6 style="color: #dc3545;">Randomized Questions</h6>
-                                <p class="small text-muted">Each test draws from a large question pool for unique experiences</p>
+                                <p class="small text-muted">Each test draws from a large question pool for unique
+                                    experiences</p>
                             </div>
                             <div class="col-md-4">
                                 <i class="fas fa-clock fa-2x mb-2" style="color: #dc3545;"></i>
@@ -507,121 +575,127 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
 
     <!-- Login Section -->
     <section id="login" class="login-section">
-    <div class="container">
-    <?php if ($is_logged_in): ?>
-    <!-- Logged in users section -->
-    <div class="text-center mb-5">
-    <h2 class="display-5 fw-bold mb-3">Welcome Back!</h2>
-    <p class="lead">You are logged in as <?php echo htmlspecialchars($_SESSION['full_name']); ?></p>
-    </div>
-    
-    <div class="row g-4 justify-content-center">
-    <?php if ($is_admin): ?>
-    <div class="col-lg-6 col-md-8">
-    <div class="login-card animate-fade-in-up">
-    <div class="login-icon">
-    <i class="fas fa-user-shield"></i>
-    </div>
-    <h3 class="login-title">Administrator Panel</h3>
-    <p class="login-description">
-    Access the admin dashboard to manage questions, view test results, and configure system settings.
-    </p>
-    <div class="mb-3">
-    <small class="d-block mb-2">Admin Features:</small>
-    <ul class="list-unstyled small text-start">
-    <li><i class="fas fa-check me-2"></i>Question Management</li>
-    <li><i class="fas fa-check me-2"></i>Student Analytics</li>
-    <li><i class="fas fa-check me-2"></i>System Settings</li>
-    <li><i class="fas fa-check me-2"></i>User Management</li>
-    </ul>
-    </div>
-    <a href="admin/index.php" class="btn-login">
-    <i class="fas fa-tachometer-alt me-2"></i>Go to Admin Dashboard
-    </a>
-    </div>
-    </div>
-    <?php elseif ($is_user): ?>
-    <div class="col-lg-6 col-md-8">
-    <div class="login-card animate-fade-in-up">
-    <div class="login-icon">
-    <i class="fas fa-user-graduate"></i>
-    </div>
-    <h3 class="login-title">Student Dashboard</h3>
-    <p class="login-description">
-    Continue your TOEFL preparation journey. Access practice tests, view your progress, and track your scores.
-    </p>
-    <div class="mb-3">
-    <small class="d-block mb-2">Available Features:</small>
-    <ul class="list-unstyled small text-start">
-    <li><i class="fas fa-check me-2"></i>Practice Tests</li>
-    <li><i class="fas fa-check me-2"></i>Score History</li>
-    <li><i class="fas fa-check me-2"></i>Progress Tracking</li>
-    <li><i class="fas fa-check me-2"></i>Certificates</li>
-    </ul>
-    </div>
-    <a href="user/index.php" class="btn-login">
-    <i class="fas fa-user me-2"></i>Go to My Dashboard
-    </a>
-    </div>
-    </div>
-    <?php endif; ?>
-    </div>
-    <?php else: ?>
-    <!-- Not logged in section -->
-    <div class="text-center mb-5">
-    <h2 class="display-5 fw-bold mb-3">Get Started Today</h2>
-    <p class="lead">Join thousands of students preparing for TOEFL success</p>
-    </div>
-    
-    <div class="row g-4 justify-content-center">
-    <div class="col-lg-5 col-md-6">
-    <div class="login-card animate-fade-in-up">
-    <div class="login-icon">
-    <i class="fas fa-sign-in-alt"></i>
-    </div>
-    <h3 class="login-title">Login to Your Account</h3>
-    <p class="login-description">
-    Already have an account? Sign in to continue your TOEFL preparation and access your test history.
-    </p>
-    <a href="login.php" class="btn-login">
-    <i class="fas fa-sign-in-alt me-2"></i>Login Now
-    </a>
-    </div>
-    </div>
-    
-    <div class="col-lg-5 col-md-6">
-    <div class="login-card animate-fade-in-up animate-delay-1">
-    <div class="login-icon">
-    <i class="fas fa-user-plus"></i>
-    </div>
-    <h3 class="login-title">Create New Account</h3>
-    <p class="login-description">
-    New to our platform? Register now to start your TOEFL preparation journey with personalized practice tests.
-    </p>
-    <div class="mb-3">
-    <small class="d-block mb-2">What you'll get:</small>
-    <ul class="list-unstyled small text-start">
-    <li><i class="fas fa-check me-2"></i>Unlimited practice tests</li>
-    <li><i class="fas fa-check me-2"></i>Detailed score reports</li>
-    <li><i class="fas fa-check me-2"></i>Progress tracking</li>
-    <li><i class="fas fa-check me-2"></i>Official certificates</li>
-    </ul>
-    </div>
-    <a href="register.php" class="btn-login">
-    <i class="fas fa-user-plus me-2"></i>Register Free
-    </a>
-    </div>
-    </div>
-    </div>
-    <?php endif; ?>
-    </div>
+        <div class="container">
+            <?php if ($is_logged_in): ?>
+                <!-- Logged in users section -->
+                <div class="text-center mb-5">
+                    <h2 class="display-5 fw-bold mb-3">Welcome Back!</h2>
+                    <p class="lead">You are logged in as <?php echo htmlspecialchars($_SESSION['full_name']); ?></p>
+                </div>
+
+                <div class="row g-4 justify-content-center">
+                    <?php if ($is_admin): ?>
+                        <div class="col-lg-6 col-md-8">
+                            <div class="login-card animate-fade-in-up">
+                                <div class="login-icon">
+                                    <i class="fas fa-user-shield"></i>
+                                </div>
+                                <h3 class="login-title">Administrator Panel</h3>
+                                <p class="login-description">
+                                    Access the admin dashboard to manage questions, view test results, and configure system
+                                    settings.
+                                </p>
+                                <div class="mb-3">
+                                    <small class="d-block mb-2">Admin Features:</small>
+                                    <ul class="list-unstyled small text-start">
+                                        <li><i class="fas fa-check me-2"></i>Question Management</li>
+                                        <li><i class="fas fa-check me-2"></i>Student Analytics</li>
+                                        <li><i class="fas fa-check me-2"></i>System Settings</li>
+                                        <li><i class="fas fa-check me-2"></i>User Management</li>
+                                    </ul>
+                                </div>
+                                <a href="admin/index.php" class="btn-login">
+                                    <i class="fas fa-tachometer-alt me-2"></i>Go to Admin Dashboard
+                                </a>
+                            </div>
+                        </div>
+                    <?php elseif ($is_user): ?>
+                        <div class="col-lg-6 col-md-8">
+                            <div class="login-card animate-fade-in-up">
+                                <div class="login-icon">
+                                    <i class="fas fa-user-graduate"></i>
+                                </div>
+                                <h3 class="login-title">Student Dashboard</h3>
+                                <p class="login-description">
+                                    Continue your TOEFL preparation journey. Access practice tests, view your progress, and
+                                    track your scores.
+                                </p>
+                                <div class="mb-3">
+                                    <small class="d-block mb-2">Available Features:</small>
+                                    <ul class="list-unstyled small text-start">
+                                        <li><i class="fas fa-check me-2"></i>Practice Tests</li>
+                                        <li><i class="fas fa-check me-2"></i>Score History</li>
+                                        <li><i class="fas fa-check me-2"></i>Progress Tracking</li>
+                                        <li><i class="fas fa-check me-2"></i>Certificates</li>
+                                    </ul>
+                                </div>
+                                <a href="user/index.php" class="btn-login">
+                                    <i class="fas fa-user me-2"></i>Go to My Dashboard
+                                </a>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            <?php else: ?>
+                <!-- Not logged in section -->
+                <div class="text-center mb-5">
+                    <h2 class="display-5 fw-bold mb-3">Get Started Today</h2>
+                    <p class="lead">Join thousands of students preparing for TOEFL success</p>
+                </div>
+
+                <div class="row g-4 justify-content-center">
+                    <div class="col-lg-5 col-md-6">
+                        <div class="login-card animate-fade-in-up">
+                            <div class="login-icon">
+                                <i class="fas fa-sign-in-alt"></i>
+                            </div>
+                            <h3 class="login-title">Login to Your Account</h3>
+                            <p class="login-description">
+                                Already have an account? Sign in to continue your TOEFL preparation and access your test
+                                history.
+                            </p>
+                            <a href="login.php" class="btn-login">
+                                <i class="fas fa-sign-in-alt me-2"></i>Login Now
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-5 col-md-6">
+                        <div class="login-card animate-fade-in-up animate-delay-1">
+                            <div class="login-icon">
+                                <i class="fas fa-user-plus"></i>
+                            </div>
+                            <h3 class="login-title">Create New Account</h3>
+                            <p class="login-description">
+                                New to our platform? Register now to start your TOEFL preparation journey with personalized
+                                practice tests.
+                            </p>
+                            <div class="mb-3">
+                                <small class="d-block mb-2">What you'll get:</small>
+                                <ul class="list-unstyled small text-start">
+                                    <li><i class="fas fa-check me-2"></i>Unlimited practice tests</li>
+                                    <li><i class="fas fa-check me-2"></i>Detailed score reports</li>
+                                    <li><i class="fas fa-check me-2"></i>Progress tracking</li>
+                                    <li><i class="fas fa-check me-2"></i>Official certificates</li>
+                                </ul>
+                            </div>
+                            <a href="register.php" class="btn-login">
+                                <i class="fas fa-user-plus me-2"></i>Register Free
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            <?php endif; ?>
+        </div>
     </section>
 
     <!-- Footer -->
     <footer class="footer">
         <div class="container">
             <div class="footer-bottom">
-                <p>&copy; 2025 TOEFL ITP System. All rights reserved. | Developed with <span style="color: white;">❤️</span> by <a href="https://frans.web.id" target="_blank" style="color: white; text-decoration: none;">Frans Creative Studio</a></p>
+                <p>&copy; 2025 TOEFL ITP System. All rights reserved. | Developed with <span
+                        style="color: white;">❤️</span> by <a href="https://frans.web.id" target="_blank"
+                        style="color: white; text-decoration: none;">Frans Creative Studio</a></p>
             </div>
         </div>
     </footer>
@@ -629,7 +703,7 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         // Navbar scroll effect
-        window.addEventListener('scroll', function() {
+        window.addEventListener('scroll', function () {
             const navbar = document.querySelector('.navbar');
             if (window.scrollY > 50) {
                 navbar.classList.add('scrolled');
@@ -637,7 +711,7 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
                 navbar.classList.remove('scrolled');
             }
         });
-        
+
         // Smooth scrolling for navigation links
         document.querySelectorAll('a[href^="#"]').forEach(anchor => {
             anchor.addEventListener('click', function (e) {
@@ -652,14 +726,14 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
                 }
             });
         });
-        
+
         // Intersection Observer for animations
         const observerOptions = {
             threshold: 0.1,
             rootMargin: '0px 0px -50px 0px'
         };
-        
-        const observer = new IntersectionObserver(function(entries) {
+
+        const observer = new IntersectionObserver(function (entries) {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
                     entry.target.style.opacity = '1';
@@ -667,7 +741,7 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
                 }
             });
         }, observerOptions);
-        
+
         // Observe all animated elements
         document.querySelectorAll('.animate-fade-in-up').forEach(el => {
             el.style.opacity = '0';
@@ -675,25 +749,25 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
             el.style.transition = 'opacity 0.8s ease, transform 0.8s ease';
             observer.observe(el);
         });
-        
+
         // Add loading animation to login buttons
         document.querySelectorAll('.btn-login').forEach(btn => {
-            btn.addEventListener('click', function(e) {
+            btn.addEventListener('click', function (e) {
                 const icon = this.querySelector('i');
                 const originalClass = icon.className;
                 icon.className = 'fas fa-spinner fa-spin me-2';
-                
+
                 setTimeout(() => {
                     icon.className = originalClass;
                 }, 1000);
             });
         });
-        
+
         // Dynamic statistics counter
         function animateCounter(element, target, duration = 2000) {
             let start = 0;
             const increment = target / (duration / 16);
-            
+
             function updateCounter() {
                 start += increment;
                 if (start < target) {
@@ -703,12 +777,12 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
                     element.textContent = target;
                 }
             }
-            
+
             updateCounter();
         }
-        
+
         // Animate counters when they come into view
-        const statsObserver = new IntersectionObserver(function(entries) {
+        const statsObserver = new IntersectionObserver(function (entries) {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
                     const numbers = entry.target.querySelectorAll('.stat-number');
@@ -721,11 +795,12 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
                 }
             });
         });
-        
+
         const statsSection = document.querySelector('.hero-stats');
         if (statsSection) {
             statsObserver.observe(statsSection);
         }
     </script>
 </body>
+
 </html>
