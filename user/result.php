@@ -1,5 +1,16 @@
 <?php
+// Configure session BEFORE starting it  
+ini_set('session.gc_maxlifetime', 14400); // 4 hours
+ini_set('session.cookie_lifetime', 14400);
+session_set_cookie_params(14400);
+
 session_start();
+
+// Refresh session activity to prevent timeout
+if (isset($_SESSION['LAST_ACTIVITY']) && (time() - $_SESSION['LAST_ACTIVITY'] > 600)) {
+    session_regenerate_id(true);
+}
+$_SESSION['LAST_ACTIVITY'] = time();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
 require_once '../includes/demo_data.php';
@@ -609,7 +620,8 @@ $level = getScoreLevel($total_score);
                     <h3>Section Score: <?php echo $section_score; ?> / 68</h3>
                     <p class="lead">Correct Answers: <?php echo $section_correct; ?> / <?php echo $section_total; ?></p>
                     <p class="text-muted">Accuracy:
-                        <?php echo $section_total > 0 ? round(($section_correct / $section_total) * 100, 1) : 0; ?>%</p>
+                        <?php echo $section_total > 0 ? round(($section_correct / $section_total) * 100, 1) : 0; ?>%
+                    </p>
                 </div>
 
                 <div class="alert alert-info mt-4">

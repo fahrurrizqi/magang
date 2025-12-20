@@ -1,0 +1,97 @@
+<?php
+// Enable error display for debugging on Railway
+if (getenv('MYSQLHOST')) {
+    // Railway - log errors but don't display
+    ini_set('display_errors', '0');
+    ini_set('log_errors', '1');
+    ini_set('error_log', '/tmp/php_errors.log');
+} else {
+    // Local - display errors
+    ini_set('display_errors', '1');
+    ini_set('display_startup_errors', '1');
+    error_reporting(E_ALL);
+}
+
+session_start();
+require_once 'includes/config.php';
+require_once 'includes/settings.php';
+
+// Redirect if already logged in
+if (isset($_SESSION['user_id'])) {
+    if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin') {
+        header("Location: admin/index.php");
+    } else {
+        header("Location: user/index.php");
+    }
+    exit();
+}
+
+$website_title = getWebsiteTitle();
+$website_logo = getWebsiteLogo();
+
+$error = '';
+$success = '';
+
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    try {
+        $username = trim($_POST['username']);
+        $password = $_POST['password'];
+        $confirm_password = $_POST['confirm_password'];
+        $full_name = trim($_POST['full_name']);
+
+        // Validation
+        if (empty($username) || empty($password) || empty($confirm_password) || empty($full_name)) {
+            $error = "All fields are required.";
+        } elseif (strlen($username) < 3) {
+            $error = "Username must be at least 3 characters long.";
+        } elseif (strlen($password) < 6) {
+            $error = "Password must be at least 6 characters long.";
+        } elseif ($password !== $confirm_password) {
+            $error = "Passwords do not match.";
+        } elseif (!preg_match('/^[a-zA-Z0-9_]+$/', $username)) {
+            $error = "Username can only contain letters, numbers, and underscores.";
+        } else {
+            // Check if username already exists
+            $stmt = $conn->prepare("SELECT id FROM users WHERE username = ?");
+            if (!$stmt) {
+                throw new Exception("Prepare failed: " . $conn->error);
+            }
+            
+            $stmt->bind_param("s", $username);
+            $stmt->execute();
+            
+            if ($stmt->get_result()->num_rows > 0) {
+                $error = "Username already exists. Please choose a different username.";
+            } else {
+                // Create new user
+                $hashed_password = password_hash($password, PASSWORD_DEFAULT);
+                $stmt = $conn->prepare("INSERT INTO users (username, password, full_name, role) VALUES (?, ?, ?, 'student')");
+                
+                if (!$stmt) {
+                    throw new Exception("Prepare failed: " . $conn->error);
+                }
+                
+                $stmt->bind_param("sss", $username, $hashed_password, $full_name);
+                
+                if ($stmt->execute()) {
+                    $success = "Account created successfully! You can now login with your credentials.";
+                } else {
+                    throw new Exception("Execute failed: " . $stmt->error);
+                }
+            }
+        }
+    } catch (Exception $e) {
+        // Log to error log
+        error_log("Registration error: " . $e->getMessage());
+        $error = "An error occurred during registration. Please try again later.";
+        
+        // On Railway, show more details for debugging
+        if (getenv('MYSQLHOST')) {
+            $error .= " (Error logged)";
+        } else {
+            // Local debug
+            $error .= " Details: " . $e->getMessage();
+        }
+    }
+}
+?>

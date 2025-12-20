@@ -2,11 +2,21 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
-// Increase session timeout to 3 hours for exam (TOEFL takes ~2 hours)
-ini_set('session.gc_maxlifetime', 10800); // 3 hours in seconds
-session_set_cookie_params(10800); // 3 hours
+// IMPORTANT: Configure session BEFORE starting it
+// Increase session timeout to 4 hours for exam (TOEFL takes ~2 hours + buffer)
+ini_set('session.gc_maxlifetime', 14400); // 4 hours in seconds
+ini_set('session.cookie_lifetime', 14400); // 4 hours
+session_set_cookie_params(14400); // 4 hours
 
 session_start();
+
+// Refresh session activity to prevent timeout
+// This updates the session file modification time
+if (isset($_SESSION['LAST_ACTIVITY']) && (time() - $_SESSION['LAST_ACTIVITY'] > 600)) {
+    // If last activity was more than 10 minutes ago, regenerate session ID
+    session_regenerate_id(true);
+}
+$_SESSION['LAST_ACTIVITY'] = time(); // Update last activity timestamp
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
 require_once '../includes/test_helper.php';
