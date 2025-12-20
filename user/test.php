@@ -537,26 +537,26 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num)
             position: fixed;
             top: 20px;
             right: 20px;
-            background: linear-gradient(135deg, #800020, #A0002A);
+            background: linear-gradient(135deg, #2859bd, #4a7be0);
             color: #ffffff;
             padding: 10px 20px;
             border-radius: 25px;
             font-weight: bold;
             font-size: 1.2rem;
             z-index: 1000;
-            box-shadow: 0 4px 15px rgba(128, 0, 32, 0.3);
+            box-shadow: 0 4px 15px rgba(40, 89, 189, 0.3);
             min-width: 120px;
             text-align: center;
-            border: 2px solid #5C0016;
+            border: 2px solid #1a3c8a;
         }
 
         .timer.warning {
-            background: linear-gradient(135deg, #A0002A, #B33A3A);
-            color: #ffffff;
+            background: linear-gradient(135deg, #ffac00, #ffc107);
+            color: #212529;
         }
 
         .timer.danger {
-            background: linear-gradient(135deg, #B33A3A, #C44A4A);
+            background: linear-gradient(135deg, #dc3545, #b02a37);
             animation: pulse 1s infinite;
         }
 
@@ -576,49 +576,49 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num)
 
         .question-container {
             background: #ffffff;
-            border: 2px solid #800020;
+            border: 2px solid #2859bd;
             border-radius: 15px;
             padding: 2rem;
-            box-shadow: 0 5px 15px rgba(128, 0, 32, 0.1);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
             margin-bottom: 2rem;
             transition: all 0.3s ease;
         }
 
         .question-container:hover {
-            box-shadow: 0 8px 25px rgba(128, 0, 32, 0.2);
+            box-shadow: 0 8px 25px rgba(40, 89, 189, 0.2);
         }
 
         .progress-container {
             background: #ffffff;
-            border: 2px solid #800020;
+            border: 2px solid #2859bd;
             border-radius: 15px;
             padding: 1rem;
             margin-bottom: 2rem;
-            box-shadow: 0 5px 15px rgba(128, 0, 32, 0.1);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
         }
 
         .audio-container {
-            background: linear-gradient(135deg, rgba(128, 0, 32, 0.05), rgba(255, 255, 255, 0.9));
-            border: 2px solid #800020;
+            background: linear-gradient(135deg, rgba(40, 89, 189, 0.05), rgba(255, 255, 255, 0.9));
+            border: 2px solid #2859bd;
             border-radius: 10px;
             padding: 1.5rem;
             margin-bottom: 2rem;
-            border-left: 6px solid #800020;
+            border-left: 6px solid #2859bd;
         }
 
         .passage-container {
-            background: linear-gradient(135deg, rgba(128, 0, 32, 0.03), rgba(255, 255, 255, 0.9));
-            border: 2px solid #800020;
+            background: linear-gradient(135deg, rgba(40, 89, 189, 0.03), rgba(255, 255, 255, 0.9));
+            border: 2px solid #2859bd;
             border-radius: 10px;
             padding: 1.5rem;
             margin-bottom: 2rem;
-            border-left: 6px solid #A0002A;
+            border-left: 6px solid #4a7be0;
             max-height: 400px;
             overflow-y: auto;
         }
 
         .option-card {
-            border: 2px solid #800020;
+            border: 2px solid #2859bd;
             border-radius: 10px;
             padding: 1rem;
             margin-bottom: 0.5rem;
@@ -628,15 +628,15 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num)
         }
 
         .option-card:hover {
-            border-color: #A0002A;
-            background: linear-gradient(135deg, rgba(128, 0, 32, 0.05), rgba(255, 255, 255, 0.9));
+            border-color: #4a7be0;
+            background: linear-gradient(135deg, rgba(40, 89, 189, 0.05), rgba(255, 255, 255, 0.9));
             transform: translateX(5px);
         }
 
         .option-card.selected {
-            border-color: #800020;
-            background: linear-gradient(135deg, rgba(128, 0, 32, 0.1), rgba(160, 0, 42, 0.1));
-            box-shadow: 0 4px 15px rgba(128, 0, 32, 0.2);
+            border-color: #2859bd;
+            background: linear-gradient(135deg, rgba(40, 89, 189, 0.1), rgba(74, 123, 224, 0.1));
+            box-shadow: 0 4px 15px rgba(40, 89, 189, 0.2);
         }
 
         .btn-nav {
@@ -647,29 +647,29 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num)
         }
 
         .btn-primary {
-            background: linear-gradient(135deg, #800020, #A0002A);
-            border: 2px solid #800020;
+            background: linear-gradient(135deg, #2859bd, #4a7be0);
+            border: 2px solid #2859bd;
             color: #ffffff;
         }
 
         .btn-primary:hover {
-            background: linear-gradient(135deg, #A0002A, #B33A3A);
+            background: linear-gradient(135deg, #4a7be0, #7aa3f0);
             color: #ffffff;
             transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(128, 0, 32, 0.3);
+            box-shadow: 0 8px 20px rgba(40, 89, 189, 0.3);
         }
 
         .btn-secondary {
             background: linear-gradient(135deg, #ffffff, #f8f9fa);
-            border: 2px solid #800020;
-            color: #800020;
+            border: 2px solid #2859bd;
+            color: #2859bd;
         }
 
         .btn-secondary:hover {
-            background: linear-gradient(135deg, #800020, #A0002A);
+            background: linear-gradient(135deg, #2859bd, #4a7be0);
             color: #ffffff;
             transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(128, 0, 32, 0.3);
+            box-shadow: 0 8px 20px rgba(40, 89, 189, 0.3);
         }
 
         .test-type-badge {
@@ -682,14 +682,14 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num)
 
         .trial-badge {
             background: linear-gradient(135deg, #ffffff, #f8f9fa);
-            border: 2px solid #800020;
-            color: #800020;
+            border: 2px solid #2859bd;
+            color: #2859bd;
         }
 
         .exam-badge {
-            background: linear-gradient(135deg, #800020, #A0002A);
+            background: linear-gradient(135deg, #2859bd, #4a7be0);
             color: #ffffff;
-            border: 2px solid #5C0016;
+            border: 2px solid #1a3c8a;
         }
 
         .alert-sm {
@@ -698,14 +698,14 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num)
         }
 
         .alert-info {
-            background: linear-gradient(135deg, rgba(128, 0, 32, 0.05), rgba(255, 255, 255, 0.9));
-            border: 2px solid #800020;
+            background: linear-gradient(135deg, rgba(40, 89, 189, 0.05), rgba(255, 255, 255, 0.9));
+            border: 2px solid #2859bd;
             border-radius: 12px;
-            color: #800020;
+            color: #2859bd;
         }
 
         .badge {
-            background: linear-gradient(135deg, #800020, #A0002A);
+            background: linear-gradient(135deg, #2859bd, #4a7be0);
             color: #ffffff;
             border-radius: 8px;
             padding: 0.5rem 0.75rem;
@@ -714,8 +714,8 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num)
 
         /* Navigation */
         nav.navbar {
-            background: linear-gradient(135deg, #800020 0%, #A0002A 100%) !important;
-            box-shadow: 0 2px 15px rgba(128, 0, 32, 0.3);
+            background: linear-gradient(135deg, #2859bd 0%, #4a7be0 100%) !important;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.1);
         }
 
         .navbar-brand {
@@ -739,19 +739,19 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num)
         h4,
         h5,
         h6 {
-            color: #800020;
+            color: #2859bd;
         }
 
         .fas {
-            color: #800020;
+            color: #2859bd;
         }
 
         .text-primary {
-            color: #800020 !important;
+            color: #2859bd !important;
         }
 
         .progress-bar {
-            background: linear-gradient(135deg, #800020, #A0002A);
+            background: linear-gradient(135deg, #2859bd, #4a7be0);
         }
     </style>
 </head>

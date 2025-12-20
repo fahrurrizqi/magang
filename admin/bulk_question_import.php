@@ -32,10 +32,10 @@ $website_logo = getWebsiteLogo();
 
         .import-container {
             background: #ffffff;
-            border: 2px solid #800020;
+            border: 2px solid #2859bd;
             border-radius: 20px;
             padding: 2rem;
-            box-shadow: 0 10px 30px rgba(128, 0, 32, 0.1);
+            box-shadow: 0 10px 30px rgba(40, 89, 189, 0.1);
             margin: 2rem 0;
         }
 
@@ -48,7 +48,7 @@ $website_logo = getWebsiteLogo();
         .section-btn {
             flex: 1;
             padding: 1rem;
-            border: 2px solid #800020;
+            border: 2px solid #2859bd;
             background: white;
             border-radius: 12px;
             cursor: pointer;
@@ -61,7 +61,7 @@ $website_logo = getWebsiteLogo();
         }
 
         .section-btn.active {
-            background: linear-gradient(135deg, #800020, #A0002A);
+            background: linear-gradient(135deg, #2859bd, #4a7be0);
             color: white;
         }
 
@@ -73,7 +73,7 @@ $website_logo = getWebsiteLogo();
 
         .preview-container {
             background: #f8f9fa;
-            border: 2px solid #800020;
+            border: 2px solid #2859bd;
             border-radius: 12px;
             padding: 1.5rem;
             max-height: 500px;
@@ -104,23 +104,23 @@ $website_logo = getWebsiteLogo();
         h4,
         h5,
         h6 {
-            color: #800020;
+            color: #2859bd;
         }
 
         .btn-primary {
-            background: linear-gradient(135deg, #800020, #A0002A);
-            border: 2px solid #800020;
+            background: linear-gradient(135deg, #2859bd, #4a7be0);
+            border: 2px solid #2859bd;
         }
 
         .btn-primary:hover {
-            background: linear-gradient(135deg, #A0002A, #B33A3A);
+            background: linear-gradient(135deg, #4a7be0, #7aa3f0);
             transform: translateY(-2px);
         }
 
         .alert-info {
-            background: linear-gradient(135deg, rgba(128, 0, 32, 0.05), rgba(255, 255, 255, 0.9));
-            border: 2px solid #800020;
-            color: #800020;
+            background: linear-gradient(135deg, rgba(40, 89, 189, 0.05), rgba(255, 255, 255, 0.9));
+            border: 2px solid #2859bd;
+            color: #2859bd;
         }
     </style>
 </head>
@@ -128,7 +128,7 @@ $website_logo = getWebsiteLogo();
 <body>
     <!-- Navigation -->
     <nav class="navbar navbar-expand-lg navbar-dark fixed-top"
-        style="background: linear-gradient(135deg, #800020 0%, #A0002A 100%);">
+        style="background: linear-gradient(135deg, #2859bd 0%, #4a7be0 100%);">
         <div class="container">
             <a class="navbar-brand" href="index.php">
                 <?php if (!empty($website_logo) && file_exists('../' . $website_logo)): ?>
@@ -404,10 +404,10 @@ $website_logo = getWebsiteLogo();
                 document.getElementById('progressBar').style.width = '30%';
                 document.getElementById('progressBar').textContent = '30%';
                 document.getElementById('progressText').textContent = 'Calling AI to generate variations...';
-                
+
                 const response = await fetch('ajax_paraphrase_questions.php', {
                     method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         questions: questions,
                         variations: parseInt(variations),
@@ -420,9 +420,9 @@ $website_logo = getWebsiteLogo();
                 if (data.success) {
                     document.getElementById('progressBar').style.width = '60%';
                     document.getElementById('progressBar').textContent = '60%';
-                    document.getElementById('progressText').textContent = 
+                    document.getElementById('progressText').textContent =
                         `Generated ${data.total_count} questions (${data.original_count} original + ${data.total_count - data.original_count} variations)`;
-                    
+
                     return data.questions;
                 } else {
                     throw new Exception(data.error || 'Paraphrase failed');

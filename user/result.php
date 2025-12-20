@@ -260,10 +260,10 @@ $level = getScoreLevel($total_score);
 
         .result-container {
             background: #ffffff;
-            border: 2px solid #800020;
+            border: 2px solid #2859bd;
             border-radius: 20px;
             padding: 3rem;
-            box-shadow: 0 10px 30px rgba(128, 0, 32, 0.1);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
             margin: 2rem 0;
         }
 
@@ -275,17 +275,17 @@ $level = getScoreLevel($total_score);
             align-items: center;
             justify-content: center;
             margin: 0 auto 2rem;
-            background: linear-gradient(135deg, #800020 0%, #A0002A 100%);
+            background: linear-gradient(135deg, #2859bd 0%, #4a7be0 100%);
             color: #ffffff;
             font-size: 3rem;
             font-weight: bold;
-            box-shadow: 0 10px 30px rgba(128, 0, 32, 0.3);
-            border: 3px solid #5C0016;
+            box-shadow: 0 10px 30px rgba(40, 89, 189, 0.3);
+            border: 3px solid #1a3c8a;
         }
 
         .section-score {
             background: #ffffff;
-            border: 2px solid #800020;
+            border: 2px solid #2859bd;
             border-radius: 15px;
             padding: 1.5rem;
             margin-bottom: 1rem;
@@ -296,25 +296,25 @@ $level = getScoreLevel($total_score);
 
         .section-score:hover {
             transform: translateY(-3px);
-            box-shadow: 0 8px 25px rgba(128, 0, 32, 0.2);
+            box-shadow: 0 8px 25px rgba(40, 89, 189, 0.2);
         }
 
         .listening-border {
-            border-left-color: #800020;
+            border-left-color: #2859bd;
         }
 
         .structure-border {
-            border-left-color: #A0002A;
+            border-left-color: #4a7be0;
         }
 
         .reading-border {
-            border-left-color: #B33A3A;
+            border-left-color: #7aa3f0;
         }
 
         .trial-badge {
             background: linear-gradient(135deg, #ffffff, #f8f9fa);
-            border: 2px solid #800020;
-            color: #800020;
+            border: 2px solid #2859bd;
+            color: #2859bd;
             padding: 0.5rem 1rem;
             border-radius: 20px;
             font-size: 0.9rem;
@@ -322,28 +322,28 @@ $level = getScoreLevel($total_score);
         }
 
         .exam-badge {
-            background: linear-gradient(135deg, #800020, #A0002A);
+            background: linear-gradient(135deg, #2859bd, #4a7be0);
             color: #ffffff;
             padding: 0.5rem 1rem;
             border-radius: 20px;
             font-size: 0.9rem;
             font-weight: 600;
-            border: 2px solid #5C0016;
+            border: 2px solid #1a3c8a;
         }
 
         .certificate-section {
-            background: linear-gradient(135deg, #800020 0%, #A0002A 100%);
+            background: linear-gradient(135deg, #2859bd 0%, #4a7be0 100%);
             color: #ffffff;
             border-radius: 15px;
             padding: 2rem;
             text-align: center;
             margin-top: 2rem;
-            border: 2px solid #5C0016;
+            border: 2px solid #1a3c8a;
         }
 
         .navbar {
-            background: linear-gradient(135deg, #800020 0%, #A0002A 100%) !important;
-            box-shadow: 0 2px 15px rgba(128, 0, 32, 0.3);
+            background: linear-gradient(135deg, #2859bd 0%, #4a7be0 100%) !important;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.1);
             padding: 1rem 0;
         }
 
@@ -394,8 +394,8 @@ $level = getScoreLevel($total_score);
         }
 
         .btn-primary {
-            background: linear-gradient(135deg, #800020, #A0002A);
-            border: 2px solid #800020;
+            background: linear-gradient(135deg, #2859bd, #4a7be0);
+            border: 2px solid #2859bd;
             color: #ffffff;
             font-weight: 600;
             border-radius: 12px;
@@ -404,15 +404,15 @@ $level = getScoreLevel($total_score);
         }
 
         .btn-primary:hover {
-            background: linear-gradient(135deg, #A0002A, #B33A3A);
+            background: linear-gradient(135deg, #4a7be0, #7aa3f0);
             color: #ffffff;
             transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(128, 0, 32, 0.3);
+            box-shadow: 0 8px 20px rgba(40, 89, 189, 0.3);
         }
 
         .btn-success {
-            background: linear-gradient(135deg, #800020, #A0002A);
-            border: 2px solid #800020;
+            background: linear-gradient(135deg, #2859bd, #4a7be0);
+            border: 2px solid #2859bd;
             color: #ffffff;
             font-weight: 600;
             border-radius: 12px;
@@ -421,16 +421,16 @@ $level = getScoreLevel($total_score);
         }
 
         .btn-success:hover {
-            background: linear-gradient(135deg, #A0002A, #B33A3A);
+            background: linear-gradient(135deg, #4a7be0, #7aa3f0);
             color: #ffffff;
             transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(128, 0, 32, 0.3);
+            box-shadow: 0 8px 20px rgba(40, 89, 189, 0.3);
         }
 
         .btn-info {
             background: linear-gradient(135deg, #ffffff, #f8f9fa);
-            border: 2px solid #800020;
-            color: #800020;
+            border: 2px solid #2859bd;
+            color: #2859bd;
             font-weight: 600;
             border-radius: 12px;
             padding: 12px 25px;
@@ -438,16 +438,16 @@ $level = getScoreLevel($total_score);
         }
 
         .btn-info:hover {
-            background: linear-gradient(135deg, #800020, #A0002A);
+            background: linear-gradient(135deg, #2859bd, #4a7be0);
             color: #ffffff;
             transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(128, 0, 32, 0.3);
+            box-shadow: 0 8px 20px rgba(40, 89, 189, 0.3);
         }
 
         .btn-light {
             background: linear-gradient(135deg, #ffffff, #f8f9fa);
-            border: 2px solid #800020;
-            color: #800020;
+            border: 2px solid #2859bd;
+            color: #2859bd;
             font-weight: 600;
             border-radius: 12px;
             padding: 12px 25px;
@@ -455,17 +455,17 @@ $level = getScoreLevel($total_score);
         }
 
         .btn-light:hover {
-            background: linear-gradient(135deg, #800020, #A0002A);
+            background: linear-gradient(135deg, #2859bd, #4a7be0);
             color: #ffffff;
             transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(128, 0, 32, 0.3);
+            box-shadow: 0 8px 20px rgba(40, 89, 189, 0.3);
         }
 
         .alert-info {
-            background: linear-gradient(135deg, rgba(128, 0, 32, 0.05), rgba(255, 255, 255, 0.9));
-            border: 2px solid #800020;
+            background: linear-gradient(135deg, rgba(40, 89, 189, 0.05), rgba(255, 255, 255, 0.9));
+            border: 2px solid #2859bd;
             border-radius: 12px;
-            color: #800020;
+            color: #2859bd;
         }
 
         h1,
@@ -474,15 +474,15 @@ $level = getScoreLevel($total_score);
         h4,
         h5,
         h6 {
-            color: #800020;
+            color: #2859bd;
         }
 
         .fas {
-            color: #800020;
+            color: #2859bd;
         }
 
         .badge {
-            background: linear-gradient(135deg, #800020, #A0002A);
+            background: linear-gradient(135deg, #2859bd, #4a7be0);
             color: #ffffff;
             border-radius: 8px;
             padding: 0.5rem 0.75rem;
@@ -660,7 +660,7 @@ $level = getScoreLevel($total_score);
                                 <div class="text-end">
                                     <div
                                         style="width: 60px; height: 60px; border-radius: 50%; background: #e9ecef; position: relative; display: flex; align-items: center; justify-content: center;">
-                                        <span style="font-size: 0.8rem; font-weight: bold; color: #800020;">
+                                        <span style="font-size: 0.8rem; font-weight: bold; color: #2859bd;">
                                             <?php echo round(($listening_correct / 48) * 100); ?>%
                                         </span>
                                     </div>
@@ -680,7 +680,7 @@ $level = getScoreLevel($total_score);
                                 <div class="text-end">
                                     <div
                                         style="width: 60px; height: 60px; border-radius: 50%; background: #e9ecef; position: relative; display: flex; align-items: center; justify-content: center;">
-                                        <span style="font-size: 0.8rem; font-weight: bold; color: #800020;">
+                                        <span style="font-size: 0.8rem; font-weight: bold; color: #2859bd;">
                                             <?php echo round(($structure_correct / 40) * 100); ?>%
                                         </span>
                                     </div>
@@ -700,7 +700,7 @@ $level = getScoreLevel($total_score);
                                 <div class="text-end">
                                     <div
                                         style="width: 60px; height: 60px; border-radius: 50%; background: #e9ecef; position: relative; display: flex; align-items: center; justify-content: center;">
-                                        <span style="font-size: 0.8rem; font-weight: bold; color: #800020;">
+                                        <span style="font-size: 0.8rem; font-weight: bold; color: #2859bd;">
                                             <?php echo round(($reading_correct / 50) * 100); ?>%
                                         </span>
                                     </div>

@@ -117,15 +117,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
         /* Header Styles - Same as index.php */
         .navbar {
-            background: #dc3545 !important;
+            background: #2859bd !important;
             backdrop-filter: blur(10px);
-            box-shadow: 0 2px 20px rgba(220, 53, 69, 0.3);
+            box-shadow: 0 2px 20px rgba(40, 89, 189, 0.3);
             transition: all 0.3s ease;
         }
 
         .navbar.scrolled {
-            background: #dc3545 !important;
-            box-shadow: 0 2px 30px rgba(220, 53, 69, 0.4);
+            background: #2859bd !important;
+            box-shadow: 0 2px 30px rgba(40, 89, 189, 0.4);
         }
 
         .navbar-brand {
@@ -146,7 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
         /* Register Section */
         .register-section {
-            background: linear-gradient(135deg, #dc3545 0%, #b02a37 100%);
+            background: linear-gradient(135deg, #2859bd 0%, #4a7be0 100%);
             color: #ffffff;
             min-height: 100vh;
             display: flex;
@@ -185,7 +185,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
         /* Info Section */
         .info-section {
-            background: linear-gradient(135deg, #dc3545 0%, #b02a37 100%);
+            background: linear-gradient(135deg, #2859bd 0%, #4a7be0 100%);
             color: white;
             padding: 3rem;
             display: flex;
@@ -247,7 +247,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         .feature-list li i {
             margin-right: 1rem;
             width: 20px;
-            color: #ffd700;
+            color: #ffac00;
             font-size: 1.1rem;
         }
 
@@ -265,7 +265,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
         .stat-item i {
             margin-right: 1rem;
-            color: #ffd700;
+            color: #ffac00;
         }
 
         /* Register Form Section */
@@ -281,7 +281,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         .register-title {
             font-size: 2.2rem;
             font-weight: 700;
-            color: #dc3545;
+            color: #2859bd;
             margin-bottom: 0.5rem;
         }
 
@@ -306,8 +306,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
 
         .form-floating .form-control:focus {
-            border-color: #dc3545;
-            box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+            border-color: #2859bd;
+            box-shadow: 0 0 0 0.2rem rgba(40, 89, 189, 0.25);
             background: white;
         }
 
@@ -317,7 +317,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
 
         .btn-register {
-            background: linear-gradient(135deg, #dc3545 0%, #b02a37 100%);
+            background: linear-gradient(135deg, #2859bd 0%, #4a7be0 100%);
             border: none;
             border-radius: 12px;
             padding: 1rem 2rem;
@@ -331,7 +331,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
         .btn-register:hover {
             transform: translateY(-3px);
-            box-shadow: 0 10px 25px rgba(220, 53, 69, 0.4);
+            box-shadow: 0 10px 25px rgba(40, 89, 189, 0.4);
             color: white;
         }
 
@@ -342,20 +342,20 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
 
         .login-link a {
-            color: #dc3545;
+            color: #2859bd;
             text-decoration: none;
             font-weight: 500;
             transition: all 0.3s ease;
         }
 
         .login-link a:hover {
-            color: #b02a37;
+            color: #4a7be0;
             text-decoration: underline;
         }
 
         /* Footer - Same as index.php */
         .footer {
-            background: #dc3545;
+            background: #2859bd;
             color: white;
             padding: 1rem 0;
         }
@@ -440,13 +440,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
 
         .form-check-input:checked {
-            background-color: #dc3545;
-            border-color: #dc3545;
+            background-color: #2859bd;
+            border-color: #2859bd;
         }
 
         .form-check-input:focus {
-            border-color: #dc3545;
-            box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+            border-color: #2859bd;
+            box-shadow: 0 0 0 0.2rem rgba(40, 89, 189, 0.25);
         }
     </style>
 </head>

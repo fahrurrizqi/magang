@@ -316,7 +316,7 @@ $recent_tests = $conn->query("
                                                     <tr>
                                                         <td>
                                                             <div class="d-flex align-items-center">
-                                                                <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px; background: linear-gradient(135deg, var(--maroon-primary), var(--maroon-secondary)) !important;">
+                                                                <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px; background: linear-gradient(135deg, var(--maroon-primary), var(--maroon-light)) !important;">
                                                                     <span class="text-white fw-bold"><?php echo strtoupper(substr($test['full_name'], 0, 2)); ?></span>
                                                                 </div>
                                                                 <div>
@@ -326,7 +326,7 @@ $recent_tests = $conn->query("
                                                             </div>
                                                         </td>
                                                         <td>
-                                                            <span class="badge fs-6" style="background: linear-gradient(135deg, var(--maroon-primary), var(--maroon-secondary)); color: white; padding: 0.5rem 1rem; border-radius: 20px;"><?php echo $test['total_score']; ?></span>
+                                                            <span class="badge fs-6" style="background: linear-gradient(135deg, var(--maroon-primary), var(--maroon-light)); color: white; padding: 0.5rem 1rem; border-radius: 20px;"><?php echo $test['total_score']; ?></span>
                                                         </td>
                                                         <td><span class="fw-bold text-primary"><?php echo $test['listening_score']; ?></span></td>
                                                         <td><span class="fw-bold text-success"><?php echo $test['structure_score']; ?></span></td>

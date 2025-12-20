@@ -28,8 +28,8 @@ $defaults = [
     'cert_body' => 'This is to certify that<br><br><div class="student-name">{name}</div><br><br>has successfully completed the TOEFL Institutional Testing Program<br>and demonstrated English language proficiency at the<br><br><div class="level-badge"><i class="fas fa-award me-2"></i>{level} Level</div>',
     'cert_signature_name' => 'TOEFL ITP Administrator',
     'cert_signature_title' => 'Digital Certificate',
-    'cert_primary_color' => '#800020',
-    'cert_secondary_color' => '#A0002A'
+    'cert_primary_color' => '#2859bd',
+    'cert_secondary_color' => '#4a7be0'
 ];
 $cert_settings = array_merge($defaults, $cert_settings);
 
@@ -75,7 +75,7 @@ if ($preview_mode) {
         ");
         $stmt->bind_param("si", $test_session, $_SESSION['user_id']);
     }
-    
+
     $stmt->execute();
     $result = $stmt->get_result()->fetch_assoc();
 }
@@ -84,7 +84,7 @@ if ($preview_mode) {
 if (!$result) {
     // Get consistent demo data
     $demo_data = getDemoTestData($_SESSION['user_id'], $test_session);
-    
+
     // Create demo certificate data
     $result = array_merge($demo_data, [
         'full_name' => $_SESSION['full_name'],
@@ -92,11 +92,16 @@ if (!$result) {
     ]);
 }
 
-function getScoreLevelSimple($score) {
-    if ($score >= 600) return 'Excellent';
-    if ($score >= 550) return 'Good';
-    if ($score >= 500) return 'Fair';
-    if ($score >= 450) return 'Limited';
+function getScoreLevelSimple($score)
+{
+    if ($score >= 600)
+        return 'Excellent';
+    if ($score >= 550)
+        return 'Good';
+    if ($score >= 500)
+        return 'Fair';
+    if ($score >= 450)
+        return 'Limited';
     return 'Weak';
 }
 
@@ -114,19 +119,27 @@ header('Content-Type: text/html; charset=utf-8');
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo htmlspecialchars($website_title); ?> Certificate - <?php echo htmlspecialchars($result['full_name']); ?></title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <title><?php echo htmlspecialchars($website_title); ?> Certificate -
+        <?php echo htmlspecialchars($result['full_name']); ?>
+    </title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    
+
     <style>
         :root {
-            --cert-primary: <?php echo $cert_settings['cert_primary_color']; ?>;
-            --cert-secondary: <?php echo $cert_settings['cert_secondary_color']; ?>;
+            --cert-primary:
+                <?php echo $cert_settings['cert_primary_color']; ?>
+            ;
+            --cert-secondary:
+                <?php echo $cert_settings['cert_secondary_color']; ?>
+            ;
         }
-        
+
         body {
             font-family: 'Poppins', sans-serif;
             margin: 0;
@@ -134,7 +147,7 @@ header('Content-Type: text/html; charset=utf-8');
             background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
             color: #333;
         }
-        
+
         .certificate {
             max-width: 800px;
             margin: 0 auto;
@@ -145,7 +158,7 @@ header('Content-Type: text/html; charset=utf-8');
             box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1);
             position: relative;
         }
-        
+
         .certificate::before {
             content: '';
             position: absolute;
@@ -156,7 +169,7 @@ header('Content-Type: text/html; charset=utf-8');
             border: 3px solid var(--cert-secondary);
             border-radius: 10px;
         }
-        
+
         .certificate::after {
             content: '';
             position: absolute;
@@ -167,20 +180,20 @@ header('Content-Type: text/html; charset=utf-8');
             border: 1px solid var(--cert-secondary);
             border-radius: 5px;
         }
-        
+
         .header {
             text-align: center;
             margin-bottom: 30px;
             position: relative;
             z-index: 2;
         }
-        
+
         .logo {
             font-size: 3rem;
             color: var(--cert-primary);
             margin-bottom: 10px;
         }
-        
+
         .title {
             font-size: 2.5rem;
             font-weight: 800;
@@ -190,21 +203,21 @@ header('Content-Type: text/html; charset=utf-8');
             letter-spacing: 3px;
             text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
         }
-        
+
         .subtitle {
             font-size: 1.2rem;
             color: #666;
             margin-bottom: 30px;
             font-weight: 500;
         }
-        
+
         .content {
             text-align: center;
             margin: 40px 0;
             position: relative;
             z-index: 2;
         }
-        
+
         .student-name {
             font-size: 2.2rem;
             font-weight: 700;
@@ -216,7 +229,7 @@ header('Content-Type: text/html; charset=utf-8');
             text-transform: uppercase;
             letter-spacing: 1px;
         }
-        
+
         .achievement {
             font-size: 1.3rem;
             margin: 20px 0;
@@ -224,7 +237,7 @@ header('Content-Type: text/html; charset=utf-8');
             color: #555;
             font-weight: 400;
         }
-        
+
         .score-section {
             background: linear-gradient(135deg, rgba(0, 0, 0, 0.02), rgba(255, 255, 255, 0.9));
             border: 2px solid var(--cert-primary);
@@ -233,7 +246,7 @@ header('Content-Type: text/html; charset=utf-8');
             margin: 30px 0;
             box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
         }
-        
+
         .total-score {
             font-size: 3.5rem;
             font-weight: 800;
@@ -241,20 +254,20 @@ header('Content-Type: text/html; charset=utf-8');
             margin: 10px 0;
             text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
         }
-        
+
         .score-label {
             font-size: 1.2rem;
             color: #666;
             font-weight: 500;
         }
-        
+
         .section-scores {
             display: flex;
             justify-content: space-around;
             margin: 25px 0;
             flex-wrap: wrap;
         }
-        
+
         .section-score {
             text-align: center;
             padding: 15px;
@@ -266,26 +279,26 @@ header('Content-Type: text/html; charset=utf-8');
             min-width: 150px;
             box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
         }
-        
+
         .section-score h4 {
             margin: 5px 0 10px 0;
             color: var(--cert-primary);
             font-weight: 600;
             font-size: 1.1rem;
         }
-        
+
         .section-score .score {
             font-size: 1.8rem;
             font-weight: 700;
             color: var(--cert-secondary);
             margin: 5px 0;
         }
-        
+
         .section-score small {
             color: #666;
             font-size: 0.9rem;
         }
-        
+
         .footer {
             margin-top: 40px;
             display: flex;
@@ -294,16 +307,16 @@ header('Content-Type: text/html; charset=utf-8');
             position: relative;
             z-index: 2;
         }
-        
+
         .date {
             text-align: left;
             color: #555;
         }
-        
+
         .signature {
             text-align: right;
         }
-        
+
         .signature-line {
             border-top: 3px solid var(--cert-primary);
             width: 200px;
@@ -312,7 +325,7 @@ header('Content-Type: text/html; charset=utf-8');
             color: var(--cert-primary);
             font-weight: 600;
         }
-        
+
         .level-badge {
             background: linear-gradient(135deg, var(--cert-primary), var(--cert-secondary));
             color: white;
@@ -326,14 +339,14 @@ header('Content-Type: text/html; charset=utf-8');
             letter-spacing: 1px;
             box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
         }
-        
+
         .actions {
             text-align: center;
             margin: 30px 0;
             position: relative;
             z-index: 2;
         }
-        
+
         .btn {
             display: inline-block;
             padding: 15px 30px;
@@ -346,31 +359,31 @@ header('Content-Type: text/html; charset=utf-8');
             border: none;
             cursor: pointer;
         }
-        
+
         .btn-print {
             background: linear-gradient(135deg, var(--cert-primary), var(--cert-secondary));
             color: white;
             box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
         }
-        
+
         .btn-print:hover {
             transform: translateY(-2px);
             box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
         }
-        
+
         .btn-back {
             background: linear-gradient(135deg, #ffffff, #f8f9fa);
             color: var(--cert-primary);
             border: 2px solid var(--cert-primary);
         }
-        
+
         .btn-back:hover {
             background: linear-gradient(135deg, var(--cert-primary), var(--cert-secondary));
             color: white;
             transform: translateY(-2px);
             box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
         }
-        
+
         .watermark {
             position: absolute;
             top: 50%;
@@ -382,60 +395,63 @@ header('Content-Type: text/html; charset=utf-8');
             z-index: 1;
             pointer-events: none;
         }
-        
+
         @media print {
-            body { 
-                background: white; 
+            body {
+                background: white;
                 padding: 0;
             }
-            .certificate { 
-                border: 5px solid var(--cert-primary); 
-                box-shadow: none; 
+
+            .certificate {
+                border: 5px solid var(--cert-primary);
+                box-shadow: none;
                 margin: 0;
                 max-width: none;
             }
+
             .actions {
                 display: none;
             }
         }
-        
+
         @media (max-width: 768px) {
             .certificate {
                 margin: 10px;
                 padding: 20px;
             }
-            
+
             .title {
                 font-size: 2rem;
             }
-            
+
             .student-name {
                 font-size: 1.8rem;
             }
-            
+
             .total-score {
                 font-size: 2.5rem;
             }
-            
+
             .section-scores {
                 flex-direction: column;
             }
-            
+
             .footer {
                 flex-direction: column;
                 text-align: center;
             }
-            
+
             .signature {
                 margin-top: 20px;
             }
         }
     </style>
 </head>
+
 <body>
     <div class="certificate">
         <div class="watermark">TOEFL ITP</div>
-        
+
         <div class="header">
             <div class="logo">
                 <i class="fas fa-graduation-cap"></i>
@@ -445,14 +461,14 @@ header('Content-Type: text/html; charset=utf-8');
                 <?php echo $cert_settings['cert_subtitle']; ?>
             </div>
         </div>
-        
+
         <div class="content">
             <?php echo $body_text; ?>
-            
+
             <div class="score-section">
                 <div class="total-score"><?php echo $result['total_score']; ?></div>
                 <div class="score-label">Total Score (out of 677)</div>
-                
+
                 <div class="section-scores">
                     <div class="section-score">
                         <h4><i class="fas fa-headphones me-1"></i>Listening</h4>
@@ -471,18 +487,23 @@ header('Content-Type: text/html; charset=utf-8');
                     </div>
                 </div>
             </div>
-            
+
             <div class="achievement" style="font-size: 1rem; color: #666; margin-top: 20px;">
-                <strong>Score Interpretation:</strong> <?php 
-                if ($result['total_score'] >= 600) echo "University level proficiency";
-                elseif ($result['total_score'] >= 550) echo "Advanced proficiency";
-                elseif ($result['total_score'] >= 500) echo "Intermediate proficiency";
-                elseif ($result['total_score'] >= 450) echo "Basic proficiency";
-                else echo "Elementary proficiency";
+                <strong>Score Interpretation:</strong> <?php
+                if ($result['total_score'] >= 600)
+                    echo "University level proficiency";
+                elseif ($result['total_score'] >= 550)
+                    echo "Advanced proficiency";
+                elseif ($result['total_score'] >= 500)
+                    echo "Intermediate proficiency";
+                elseif ($result['total_score'] >= 450)
+                    echo "Basic proficiency";
+                else
+                    echo "Elementary proficiency";
                 ?>
             </div>
         </div>
-        
+
         <div class="footer">
             <div class="date">
                 <strong><i class="fas fa-calendar me-1"></i>Test Date:</strong><br>
@@ -492,7 +513,7 @@ header('Content-Type: text/html; charset=utf-8');
                 <strong><i class="fas fa-user me-1"></i>Student ID:</strong><br>
                 <?php echo htmlspecialchars($result['username']); ?>
             </div>
-            
+
             <div class="signature">
                 <div class="signature-line">
                     <strong><?php echo htmlspecialchars($cert_settings['cert_signature_name']); ?></strong><br>
@@ -502,40 +523,41 @@ header('Content-Type: text/html; charset=utf-8');
             </div>
         </div>
     </div>
-    
+
     <?php if (!$preview_mode): ?>
-    <div class="actions">
-        <button onclick="window.print()" class="btn btn-print">
-            <i class="fas fa-print me-2"></i>Print Certificate
-        </button>
-        <a href="index.php" class="btn btn-back">
-            <i class="fas fa-home me-2"></i>Back to Dashboard
-        </a>
-        <a href="result.php?type=exam&session=<?php echo urlencode($result['test_session']); ?>" class="btn btn-back">
-            <i class="fas fa-chart-line me-2"></i>View Results
-        </a>
-    </div>
-    
-    <script>
-        // Auto-print functionality (optional)
-        document.addEventListener('DOMContentLoaded', function() {
-            // Uncomment the line below if you want auto-print
-            window.print();
-        });
-        
-        // Add some interactive effects
-        document.querySelectorAll('.section-score').forEach(card => {
-            card.addEventListener('mouseenter', function() {
-                this.style.transform = 'translateY(-3px)';
-                this.style.boxShadow = '0 8px 25px rgba(0, 0, 0, 0.1)';
+        <div class="actions">
+            <button onclick="window.print()" class="btn btn-print">
+                <i class="fas fa-print me-2"></i>Print Certificate
+            </button>
+            <a href="index.php" class="btn btn-back">
+                <i class="fas fa-home me-2"></i>Back to Dashboard
+            </a>
+            <a href="result.php?type=exam&session=<?php echo urlencode($result['test_session']); ?>" class="btn btn-back">
+                <i class="fas fa-chart-line me-2"></i>View Results
+            </a>
+        </div>
+
+        <script>
+            // Auto-print functionality (optional)
+            document.addEventListener('DOMContentLoaded', function () {
+                // Uncomment the line below if you want auto-print
+                window.print();
             });
-            
-            card.addEventListener('mouseleave', function() {
-                this.style.transform = 'translateY(0)';
-                this.style.boxShadow = '0 3px 10px rgba(0, 0, 0, 0.05)';
+
+            // Add some interactive effects
+            document.querySelectorAll('.section-score').forEach(card => {
+                card.addEventListener('mouseenter', function () {
+                    this.style.transform = 'translateY(-3px)';
+                    this.style.boxShadow = '0 8px 25px rgba(0, 0, 0, 0.1)';
+                });
+
+                card.addEventListener('mouseleave', function () {
+                    this.style.transform = 'translateY(0)';
+                    this.style.boxShadow = '0 3px 10px rgba(0, 0, 0, 0.05)';
+                });
             });
-        });
-    </script>
+        </script>
     <?php endif; ?>
 </body>
+
 </html>

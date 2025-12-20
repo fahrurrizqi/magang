@@ -48,14 +48,15 @@ $defaults = [
     'cert_body' => 'This is to certify that<br><br><div class="student-name">{name}</div><br><br>has successfully completed the TOEFL Institutional Testing Program<br>and demonstrated English language proficiency at the<br><br><div class="level-badge"><i class="fas fa-award me-2"></i>{level} Level</div>',
     'cert_signature_name' => 'TOEFL ITP Administrator',
     'cert_signature_title' => 'Digital Certificate',
-    'cert_primary_color' => '#800020',
-    'cert_secondary_color' => '#A0002A'
+    'cert_primary_color' => '#2859bd',
+    'cert_secondary_color' => '#4a7be0'
 ];
 $settings = array_merge($defaults, $current_settings);
 $website_title = getWebsiteTitle();
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -65,25 +66,31 @@ $website_title = getWebsiteTitle();
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="../includes/maroon-theme.css" rel="stylesheet">
     <style>
-        body { background-color: #f8f9fa; }
+        body {
+            background-color: #f8f9fa;
+        }
+
         .admin-sidebar {
             background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
             color: white;
             min-height: 100vh;
         }
+
         .content-card {
             background: white;
             border-radius: 10px;
             padding: 2rem;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
             margin-bottom: 2rem;
         }
+
         .preview-frame {
             border: 1px solid #ddd;
             width: 100%;
             height: 600px;
             border-radius: 8px;
         }
+
         .color-preview {
             width: 30px;
             height: 30px;
@@ -95,11 +102,12 @@ $website_title = getWebsiteTitle();
         }
     </style>
 </head>
+
 <body>
     <div class="container-fluid">
         <div class="row">
             <?php include 'sidebar.php'; ?>
-            
+
             <div class="col-md-9 col-lg-10 p-4">
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <h2><i class="fas fa-certificate me-2"></i>Certificate Configuration</h2>
@@ -113,35 +121,41 @@ $website_title = getWebsiteTitle();
                         <div class="content-card">
                             <form method="POST" id="certForm">
                                 <h4 class="mb-3">Content Settings</h4>
-                                
+
                                 <div class="mb-3">
                                     <label class="form-label">Certificate Title</label>
-                                    <input type="text" class="form-control" name="cert_title" value="<?php echo htmlspecialchars($settings['cert_title']); ?>" required>
+                                    <input type="text" class="form-control" name="cert_title"
+                                        value="<?php echo htmlspecialchars($settings['cert_title']); ?>" required>
                                 </div>
 
                                 <div class="mb-3">
                                     <label class="form-label">Subtitle (HTML allowed)</label>
-                                    <textarea class="form-control" name="cert_subtitle" rows="2"><?php echo htmlspecialchars($settings['cert_subtitle']); ?></textarea>
+                                    <textarea class="form-control" name="cert_subtitle"
+                                        rows="2"><?php echo htmlspecialchars($settings['cert_subtitle']); ?></textarea>
                                 </div>
 
                                 <div class="mb-3">
                                     <label class="form-label">Body Text (HTML allowed)</label>
-                                    <textarea class="form-control" name="cert_body" rows="6"><?php echo htmlspecialchars($settings['cert_body']); ?></textarea>
+                                    <textarea class="form-control" name="cert_body"
+                                        rows="6"><?php echo htmlspecialchars($settings['cert_body']); ?></textarea>
                                     <div class="form-text">
-                                        Available placeholders: <code>{name}</code>, <code>{score}</code>, <code>{level}</code>, <code>{date}</code>, <code>{session}</code>
+                                        Available placeholders: <code>{name}</code>, <code>{score}</code>,
+                                        <code>{level}</code>, <code>{date}</code>, <code>{session}</code>
                                     </div>
                                 </div>
 
                                 <h4 class="mb-3 mt-4">Signature & Style</h4>
-                                
+
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Signer Name</label>
-                                        <input type="text" class="form-control" name="cert_signature_name" value="<?php echo htmlspecialchars($settings['cert_signature_name']); ?>">
+                                        <input type="text" class="form-control" name="cert_signature_name"
+                                            value="<?php echo htmlspecialchars($settings['cert_signature_name']); ?>">
                                     </div>
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Signer Title</label>
-                                        <input type="text" class="form-control" name="cert_signature_title" value="<?php echo htmlspecialchars($settings['cert_signature_title']); ?>">
+                                        <input type="text" class="form-control" name="cert_signature_title"
+                                            value="<?php echo htmlspecialchars($settings['cert_signature_title']); ?>">
                                     </div>
                                 </div>
 
@@ -149,15 +163,25 @@ $website_title = getWebsiteTitle();
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Primary Color</label>
                                         <div class="input-group">
-                                            <input type="color" class="form-control form-control-color" name="cert_primary_color" value="<?php echo htmlspecialchars($settings['cert_primary_color']); ?>" title="Choose your color">
-                                            <input type="text" class="form-control" value="<?php echo htmlspecialchars($settings['cert_primary_color']); ?>" readonly>
+                                            <input type="color" class="form-control form-control-color"
+                                                name="cert_primary_color"
+                                                value="<?php echo htmlspecialchars($settings['cert_primary_color']); ?>"
+                                                title="Choose your color">
+                                            <input type="text" class="form-control"
+                                                value="<?php echo htmlspecialchars($settings['cert_primary_color']); ?>"
+                                                readonly>
                                         </div>
                                     </div>
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Secondary Color</label>
                                         <div class="input-group">
-                                            <input type="color" class="form-control form-control-color" name="cert_secondary_color" value="<?php echo htmlspecialchars($settings['cert_secondary_color']); ?>" title="Choose your color">
-                                            <input type="text" class="form-control" value="<?php echo htmlspecialchars($settings['cert_secondary_color']); ?>" readonly>
+                                            <input type="color" class="form-control form-control-color"
+                                                name="cert_secondary_color"
+                                                value="<?php echo htmlspecialchars($settings['cert_secondary_color']); ?>"
+                                                title="Choose your color">
+                                            <input type="text" class="form-control"
+                                                value="<?php echo htmlspecialchars($settings['cert_secondary_color']); ?>"
+                                                readonly>
                                         </div>
                                     </div>
                                 </div>
@@ -176,11 +200,13 @@ $website_title = getWebsiteTitle();
                         <div class="content-card sticky-top" style="top: 20px;">
                             <div class="d-flex justify-content-between align-items-center mb-3">
                                 <h4 class="mb-0">Live Preview</h4>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="updatePreview()">
+                                <button type="button" class="btn btn-sm btn-outline-secondary"
+                                    onclick="updatePreview()">
                                     <i class="fas fa-sync-alt me-1"></i>Refresh
                                 </button>
                             </div>
-                            <iframe id="previewFrame" class="preview-frame" src="../user/export_pdf.php?session=preview&preview_mode=1"></iframe>
+                            <iframe id="previewFrame" class="preview-frame"
+                                src="../user/export_pdf.php?session=preview&preview_mode=1"></iframe>
                         </div>
                     </div>
                 </div>
@@ -196,15 +222,16 @@ $website_title = getWebsiteTitle();
             // or we could use JS to inject values into the iframe if it's same-origin.
             // Since we save on submit, the user needs to save to see changes permanently,
             // but we can try to simulate it or just ask them to save.
-            
+
             // To make it truly "live" without saving, we'd need to POST to the iframe.
             const form = document.getElementById('certForm');
             const formData = new FormData(form);
-            
+
             // Construct a query string for preview (limited length, so POST is better but iframe src is GET)
             // Let's just rely on "Save" for now or use a simple refresh.
             document.getElementById('previewFrame').contentWindow.location.reload();
         }
     </script>
 </body>
+
 </html>

@@ -55,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     <style>
         .login-container {
             min-height: 100vh;
-            background: linear-gradient(135deg, #800020 0%, #A0002A 100%);
+            background: linear-gradient(135deg, #2859bd 0%, #4a7be0 100%);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -64,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
         .login-card {
             background: #FFFFFF;
-            border: 2px solid #5C0016;
+            border: 1px solid #1a3c8a;
             border-radius: 20px;
             padding: 3rem;
             box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
@@ -81,7 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             left: 0;
             right: 0;
             height: 6px;
-            background: linear-gradient(90deg, #800020, #A0002A, #B33A3A);
+            background: linear-gradient(90deg, #2859bd, #4a7be0, #7aa3f0);
         }
 
         .login-header {
@@ -92,18 +92,18 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         .login-header .logo-container {
             width: 80px;
             height: 80px;
-            background: linear-gradient(135deg, #800020, #A0002A);
+            background: linear-gradient(135deg, #2859bd, #4a7be0);
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
             margin: 0 auto 1.5rem;
             border: 3px solid #FFFFFF;
-            box-shadow: 0 8px 20px rgba(128, 0, 32, 0.3);
+            box-shadow: 0 8px 20px rgba(40, 89, 189, 0.3);
         }
 
         .login-header h2 {
-            color: #800020;
+            color: #2859bd;
             font-weight: bold;
             margin-bottom: 0.5rem;
             font-size: 1.8rem;
@@ -130,8 +130,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
 
         .form-floating .form-control:focus {
-            border-color: #800020;
-            box-shadow: 0 0 0 0.2rem rgba(128, 0, 32, 0.25);
+            border-color: #2859bd;
+            box-shadow: 0 0 0 0.2rem rgba(40, 89, 189, 0.25);
             background: #FFFFFF;
         }
 
@@ -142,8 +142,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
 
         .btn-login {
-            background: linear-gradient(135deg, #800020, #A0002A);
-            border: 2px solid #800020;
+            background: linear-gradient(135deg, #2859bd, #4a7be0);
+            border: 1px solid #2859bd;
             color: #FFFFFF;
             padding: 1rem 2rem;
             border-radius: 12px;
@@ -155,11 +155,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
 
         .btn-login:hover {
-            background: linear-gradient(135deg, #A0002A, #B33A3A);
-            border-color: #A0002A;
+            background: linear-gradient(135deg, #4a7be0, #7aa3f0);
+            border-color: #4a7be0;
             color: #FFFFFF;
             transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(128, 0, 32, 0.4);
+            box-shadow: 0 8px 20px rgba(40, 89, 189, 0.4);
         }
 
         .login-links {
@@ -169,20 +169,20 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
 
         .login-links a {
-            color: #800020;
+            color: #2859bd;
             text-decoration: none;
             font-weight: 500;
             transition: all 0.3s ease;
         }
 
         .login-links a:hover {
-            color: #A0002A;
+            color: #4a7be0;
             text-decoration: underline;
         }
 
         .alert {
-            border-radius: 10px;
-            border: 2px solid;
+            border-radius: 12px;
+            border: 1px solid;
             margin-bottom: 1.5rem;
         }
 

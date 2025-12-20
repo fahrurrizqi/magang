@@ -32,6 +32,7 @@ $website_logo = getWebsiteLogo();
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -39,7 +40,8 @@ $website_logo = getWebsiteLogo();
     <?php echo getFaviconHTML(); ?>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
     <link href="../includes/maroon-theme.css" rel="stylesheet">
     <style>
         body {
@@ -47,20 +49,25 @@ $website_logo = getWebsiteLogo();
             background-color: #f8f9fa;
             padding-top: 80px;
         }
+
         .navbar {
-            background: linear-gradient(135deg, #800020 0%, #A0002A 100%) !important;
+            background: linear-gradient(135deg, #2859bd 0%, #4a7be0 100%) !important;
         }
-        .navbar-brand, .nav-link {
+
+        .navbar-brand,
+        .nav-link {
             color: white !important;
         }
+
         .syllabus-header {
             background: white;
             padding: 2rem;
             border-radius: 15px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
             margin-bottom: 2rem;
-            border-left: 5px solid #800020;
+            border-left: 5px solid #2859bd;
         }
+
         .analysis-card {
             background: #e3f2fd;
             border: none;
@@ -68,36 +75,43 @@ $website_logo = getWebsiteLogo();
             padding: 1.5rem;
             margin-bottom: 2rem;
         }
+
         .week-card {
             background: white;
             border: none;
             border-radius: 15px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
             margin-bottom: 1.5rem;
             overflow: hidden;
             transition: transform 0.2s;
         }
+
         .week-card:hover {
             transform: translateY(-3px);
         }
+
         .week-header {
-            background: #800020;
+            background: #2859bd;
             color: white;
             padding: 1rem 1.5rem;
             font-weight: 600;
         }
+
         .week-body {
             padding: 1.5rem;
         }
+
         .activity-item {
             padding: 0.75rem;
             border-bottom: 1px solid #eee;
             display: flex;
             align-items: center;
         }
+
         .activity-item:last-child {
             border-bottom: none;
         }
+
         .day-badge {
             background: #f8f9fa;
             color: #333;
@@ -110,11 +124,13 @@ $website_logo = getWebsiteLogo();
             text-align: center;
             border: 1px solid #ddd;
         }
+
         .recommendation-list li {
             margin-bottom: 0.5rem;
             position: relative;
             padding-left: 1.5rem;
         }
+
         .recommendation-list li:before {
             content: "\f00c";
             font-family: "Font Awesome 6 Free";
@@ -125,6 +141,7 @@ $website_logo = getWebsiteLogo();
         }
     </style>
 </head>
+
 <body>
     <!-- Navigation -->
     <nav class="navbar navbar-expand-lg navbar-light fixed-top">
@@ -146,47 +163,51 @@ $website_logo = getWebsiteLogo();
             <div class="d-flex justify-content-between align-items-center">
                 <div>
                     <h2 class="mb-1">Personalized Study Plan</h2>
-                    <p class="text-muted mb-0">Generated on <?php echo date('F j, Y', strtotime($syllabus_row['created_at'])); ?></p>
+                    <p class="text-muted mb-0">Generated on
+                        <?php echo date('F j, Y', strtotime($syllabus_row['created_at'])); ?>
+                    </p>
                 </div>
                 <div>
                     <span class="badge bg-primary fs-6 me-2">
                         <i class="fas fa-clock me-1"></i> 4-Week Plan
                     </span>
                     <a href="index.php" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Back</a>
-                    <button onclick="window.print()" class="btn btn-outline-primary ms-2"><i class="fas fa-print me-2"></i>Print</button>
+                    <button onclick="window.print()" class="btn btn-outline-primary ms-2"><i
+                            class="fas fa-print me-2"></i>Print</button>
                 </div>
             </div>
         </div>
 
         <?php if (isset($syllabus['analysis'])): ?>
-        <div class="analysis-card">
-            <h4 class="text-primary"><i class="fas fa-chart-line me-2"></i>Performance Analysis</h4>
-            <p class="mb-0 lead fs-6"><?php echo nl2br(htmlspecialchars($syllabus['analysis'])); ?></p>
-        </div>
+            <div class="analysis-card">
+                <h4 class="text-primary"><i class="fas fa-chart-line me-2"></i>Performance Analysis</h4>
+                <p class="mb-0 lead fs-6"><?php echo nl2br(htmlspecialchars($syllabus['analysis'])); ?></p>
+            </div>
         <?php endif; ?>
 
         <div class="row">
             <div class="col-lg-8">
                 <h4 class="mb-4"><i class="fas fa-calendar-alt me-2"></i>4-Week Schedule</h4>
-                
+
                 <?php if (isset($syllabus['weeks']) && is_array($syllabus['weeks'])): ?>
                     <?php foreach ($syllabus['weeks'] as $week): ?>
-                    <div class="week-card">
-                        <div class="week-header d-flex justify-content-between align-items-center">
-                            <span>Week <?php echo $week['week']; ?></span>
-                            <span class="badge bg-light text-dark"><?php echo htmlspecialchars($week['theme'] ?? 'General Review'); ?></span>
+                        <div class="week-card">
+                            <div class="week-header d-flex justify-content-between align-items-center">
+                                <span>Week <?php echo $week['week']; ?></span>
+                                <span
+                                    class="badge bg-light text-dark"><?php echo htmlspecialchars($week['theme'] ?? 'General Review'); ?></span>
+                            </div>
+                            <div class="week-body">
+                                <?php if (isset($week['activities']) && is_array($week['activities'])): ?>
+                                    <?php foreach ($week['activities'] as $activity): ?>
+                                        <div class="activity-item">
+                                            <span class="day-badge"><?php echo htmlspecialchars($activity['day']); ?></span>
+                                            <span><?php echo htmlspecialchars($activity['task']); ?></span>
+                                        </div>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </div>
                         </div>
-                        <div class="week-body">
-                            <?php if (isset($week['activities']) && is_array($week['activities'])): ?>
-                                <?php foreach ($week['activities'] as $activity): ?>
-                                <div class="activity-item">
-                                    <span class="day-badge"><?php echo htmlspecialchars($activity['day']); ?></span>
-                                    <span><?php echo htmlspecialchars($activity['task']); ?></span>
-                                </div>
-                                <?php endforeach; ?>
-                            <?php endif; ?>
-                        </div>
-                    </div>
                     <?php endforeach; ?>
                 <?php else: ?>
                     <div class="alert alert-warning">No schedule data available.</div>
@@ -196,11 +217,12 @@ $website_logo = getWebsiteLogo();
             <div class="col-lg-4">
                 <div class="card border-0 shadow-sm rounded-4 mb-4">
                     <div class="card-body p-4">
-                        <h5 class="card-title text-maroon mb-3"><i class="fas fa-lightbulb me-2"></i>Recommendations</h5>
+                        <h5 class="card-title text-primary mb-3"><i class="fas fa-lightbulb me-2"></i>Recommendations
+                        </h5>
                         <ul class="list-unstyled recommendation-list">
                             <?php if (isset($syllabus['recommendations']) && is_array($syllabus['recommendations'])): ?>
                                 <?php foreach ($syllabus['recommendations'] as $rec): ?>
-                                <li><?php echo htmlspecialchars($rec); ?></li>
+                                    <li><?php echo htmlspecialchars($rec); ?></li>
                                 <?php endforeach; ?>
                             <?php endif; ?>
                         </ul>
@@ -211,12 +233,14 @@ $website_logo = getWebsiteLogo();
                     <div class="card-body p-4 text-center">
                         <h5 class="mb-3">Ready to Practice?</h5>
                         <p class="small text-muted mb-4">Apply what you've learned in a new practice session.</p>
-                        <a href="test.php?section=listening&start=1&type=trial" class="btn btn-primary w-100">Start Practice Test</a>
+                        <a href="test.php?section=listening&start=1&type=trial" class="btn btn-primary w-100">Start
+                            Practice Test</a>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 </body>
+
 </html>
 ?>
