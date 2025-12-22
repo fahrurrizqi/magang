@@ -359,4 +359,29 @@ if (!function_exists('getDemoTestData')) {
         ];
     }
 }
+if (!function_exists('isNewAudio')) {
+    function isNewAudio($test_session, $section, $question_num)
+    {
+        global $conn;
+        if ($section !== 'listening')
+            return false;
+        if ($question_num == 1)
+            return true;
+
+        // Get current audio
+        $current = getQuestionsForCurrentAudio($test_session, $section, $question_num);
+        if (empty($current))
+            return false;
+        $current_audio = $current[0]['id_audio'];
+
+        // Get previous audio
+        $prev_q = $question_num - 1;
+        $prev = getQuestionsForCurrentAudio($test_session, $section, $prev_q);
+        if (empty($prev))
+            return true; // Should not happen usually
+        $prev_audio = $prev[0]['id_audio'];
+
+        return $current_audio != $prev_audio;
+    }
+}
 ?>
