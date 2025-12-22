@@ -89,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $stmt->execute();
 
     $next_q = $question_num + 1;
-    $total_qs = getTotalQuestions($section);
+    $total_qs = getTotalQuestions($_SESSION['test_session'], $section);
 
     if ($test_type == 'trial') {
         if ($next_q <= $total_qs) {
@@ -99,21 +99,21 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
     } else {
         if ($section == 'listening') {
-            if ($next_q <= 48) {
+            if ($next_q <= $total_qs) {
                 header("Location: test.php?section=listening&q=$next_q&type=exam");
             } else {
                 $_SESSION['section_start_time'] = time(); // Reset for next section
                 header("Location: test.php?section=structure&q=1&type=exam");
             }
         } elseif ($section == 'structure') {
-            if ($next_q <= 40) {
+            if ($next_q <= $total_qs) {
                 header("Location: test.php?section=structure&q=$next_q&type=exam");
             } else {
                 $_SESSION['section_start_time'] = time();
                 header("Location: test.php?section=reading&q=1&type=exam");
             }
         } else { // reading
-            if ($next_q <= 50) {
+            if ($next_q <= $total_qs) {
                 header("Location: test.php?section=reading&q=$next_q&type=exam");
             } else {
                 header("Location: result.php?type=exam");
@@ -185,7 +185,7 @@ $elapsed_time = time() - $section_start_time;
 $remaining_time = max(0, $timer_settings[$section] - $elapsed_time);
 
 // Total questions for map
-$total_questions = getTotalQuestions($section);
+$total_questions = getTotalQuestions($_SESSION['test_session'], $section);
 
 ?>
 <!DOCTYPE html>

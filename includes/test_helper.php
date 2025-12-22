@@ -220,15 +220,15 @@ if (!function_exists('saveUserAnswer')) {
 }
 
 if (!function_exists('getTotalQuestions')) {
-    function getTotalQuestions($section)
+    function getTotalQuestions($test_session, $section)
     {
-        if ($section == 'listening')
-            return 50;
-        if ($section == 'structure')
-            return 40;
-        if ($section == 'reading')
-            return 50;
-        return 0;
+        global $conn;
+        // Count actual allocated questions for this session and section
+        $stmt = $conn->prepare("SELECT COUNT(*) as count FROM test_questions WHERE test_session = ? AND section = ?");
+        $stmt->bind_param("ss", $test_session, $section);
+        $stmt->execute();
+        $res = $stmt->get_result()->fetch_assoc();
+        return $res['count'] ?? 0;
     }
 }
 
@@ -236,7 +236,7 @@ if (!function_exists('checkSectionCompleted')) {
     function checkSectionCompleted($test_session, $section)
     {
         global $conn;
-        $total = getTotalQuestions($section);
+        $total = getTotalQuestions($test_session, $section);
 
         // Count answers
         $stmt = $conn->prepare("SELECT COUNT(*) as count FROM jawaban_user WHERE test_session = ? AND section = ?");
@@ -244,7 +244,7 @@ if (!function_exists('checkSectionCompleted')) {
         $stmt->execute();
         $row = $stmt->get_result()->fetch_assoc();
 
-        return $row['count'] >= $total; // Simple check
+        return $row['count'] >= $total && $total > 0; // Ensure total > 0 to avoid false positives on empty sections
     }
 }
 
