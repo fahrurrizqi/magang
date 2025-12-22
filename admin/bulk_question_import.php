@@ -185,11 +185,21 @@ $website_logo = getWebsiteLogo();
                 </div>
             </div>
 
-            <!-- Input Area -->
             <div class="mb-3">
-                <label for="questionsText" class="form-label"><strong>Paste Questions Here:</strong></label>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label for="questionsText" class="form-label mb-0"><strong>Paste Questions Here:</strong></label>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-outline-primary btn-sm" id="btnDownloadTemplate">
+                            <i class="fas fa-download me-1"></i>Download Template
+                        </button>
+                        <input type="file" id="fileInput" accept=".txt" style="display: none;">
+                        <button class="btn btn-outline-success btn-sm" id="btnUploadFile">
+                            <i class="fas fa-file-upload me-1"></i>Upload Text File
+                        </button>
+                    </div>
+                </div>
                 <textarea class="form-control paste-area" id="questionsText"
-                    placeholder="Paste your questions here in the format shown above..."></textarea>
+                    placeholder="Paste your questions here or upload a .txt file..."></textarea>
             </div>
 
             <!-- Paraphrase Options -->
@@ -281,6 +291,52 @@ $website_logo = getWebsiteLogo();
             const enabled = this.checked;
             document.getElementById('variationsCount').disabled = !enabled;
             document.getElementById('difficultyAdjust').disabled = !enabled;
+        });
+
+        // Handle File Upload trigger
+        document.getElementById('btnUploadFile').addEventListener('click', function () {
+            document.getElementById('fileInput').click();
+        });
+
+        // Handle File Reading
+        document.getElementById('fileInput').addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                document.getElementById('questionsText').value = e.target.result;
+            };
+            reader.readAsText(file);
+            // Reset input so same file can be selected again
+            this.value = '';
+        });
+
+        // Handle Download Template
+        document.getElementById('btnDownloadTemplate').addEventListener('click', function () {
+            const template = `Question text here?
+A) Option A
+B) Option B
+C) Option C
+D) Option D
+Correct: A
+
+Second question text?
+A) Choice 1
+B) Choice 2
+C) Choice 3
+D) Choice 4
+Correct: B
+`;
+            const blob = new Blob([template], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'toefl_questions_template.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
         });
 
         // Parse questions
