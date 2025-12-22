@@ -108,7 +108,7 @@ if (!function_exists('generateRandomizedQuestions')) {
         $order_structure = 1;
         $order_reading = 1;
 
-        $sql = "INSERT INTO test_questions (test_session, question_id, section, question_order) VALUES (?, ?, ?, ?)";
+        $sql = "INSERT INTO test_questions (test_session, user_id, question_id, section, question_order) VALUES (?, ?, ?, ?, ?)";
         $stmt = $conn->prepare($sql);
 
         foreach ($all_questions as $q) {
@@ -120,7 +120,7 @@ if (!function_exists('generateRandomizedQuestions')) {
             elseif ($q['section'] == 'reading')
                 $order = $order_reading++;
 
-            $stmt->bind_param("sisi", $test_session, $q['id_soal'], $q['section'], $order);
+            $stmt->bind_param("siisi", $test_session, $user_id, $q['id_soal'], $q['section'], $order);
             $stmt->execute();
         }
     }
@@ -148,12 +148,12 @@ if (!function_exists('generateTrialQuestions')) {
         $questions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
         $order_num = 1;
-        $sql = "INSERT INTO test_questions (test_session, question_id, section, question_order) VALUES (?, ?, ?, ?)";
+        $sql = "INSERT INTO test_questions (test_session, user_id, question_id, section, question_order) VALUES (?, ?, ?, ?, ?)";
         $stmt = $conn->prepare($sql);
 
         foreach ($questions as $q) {
             $current_order = $order_num;
-            $stmt->bind_param("sisi", $test_session, $q['id_soal'], $section, $current_order);
+            $stmt->bind_param("siisi", $test_session, $user_id, $q['id_soal'], $section, $current_order);
             $stmt->execute();
             $order_num++;
         }
