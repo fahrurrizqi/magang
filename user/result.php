@@ -138,7 +138,13 @@ function saveTestResults($uid, $session, $type, $lc, $sc, $rc, $ls, $ss, $rs, $t
 $level = getScoreLevel($total_score);
 
 // Run Analysis
-$analysis = getWeaknessAnalysis($_SESSION['user_id'], $test_session);
+$analysis = ['weaknesses' => [], 'recommendations' => []];
+try {
+    $analysis = getWeaknessAnalysis($_SESSION['user_id'], $test_session);
+} catch (Exception $e) {
+    // Silently fail analysis if schema is missing or other errors
+    error_log("Analysis failed: " . $e->getMessage());
+}
 
 ?>
 <!DOCTYPE html>

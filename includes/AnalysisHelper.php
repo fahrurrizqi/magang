@@ -68,10 +68,17 @@ function analyzeSection($user_id, $test_session, $section, $table, $group_col, $
         ORDER BY incorrect_count DESC
     ";
 
-    $stmt = $conn->prepare($sql);
-    $stmt->bind_param("iss", $user_id, $test_session, $section);
-    $stmt->execute();
-    $result = $stmt->get_result();
+    try {
+        $stmt = $conn->prepare($sql);
+        if (!$stmt) {
+            return []; // Column likely missing
+        }
+        $stmt->bind_param("iss", $user_id, $test_session, $section);
+        $stmt->execute();
+        $result = $stmt->get_result();
+    } catch (Exception $e) {
+        return []; // Return empty on error
+    }
 
     $data = [];
     while ($row = $result->fetch_assoc()) {
