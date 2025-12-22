@@ -5,76 +5,83 @@
  */
 
 // Admin navigation configuration
-function getAdminNavigation() {
+function getAdminNavigation()
+{
     return [
         'index.php' => [
-            'icon' => 'fa-tachometer-alt', 
+            'icon' => 'fa-tachometer-alt',
             'title' => 'Dashboard',
             'description' => 'Overview and statistics',
             'group' => 'main'
         ],
         'manage_listening.php' => [
-            'icon' => 'fa-headphones', 
+            'icon' => 'fa-headphones',
             'title' => 'Listening',
             'description' => 'Manage listening questions',
             'group' => 'content'
         ],
         'manage_structure.php' => [
-            'icon' => 'fa-spell-check', 
+            'icon' => 'fa-spell-check',
             'title' => 'Structure',
             'description' => 'Manage structure questions',
             'group' => 'content'
         ],
         'manage_reading.php' => [
-            'icon' => 'fa-book-open', 
+            'icon' => 'fa-book-open',
             'title' => 'Reading',
             'description' => 'Manage reading questions',
             'group' => 'content'
         ],
+        'bulk_question_import.php' => [
+            'icon' => 'fa-file-upload',
+            'title' => 'Bulk Import',
+            'description' => 'Import questions from text',
+            'group' => 'content'
+        ],
         'ai_generator_structure.php' => [
-            'icon' => 'fa-sitemap', 
+            'icon' => 'fa-sitemap',
             'title' => 'AI Generator Structure',
             'description' => 'Generate structure questions with AI',
             'group' => 'ai'
         ],
         'ai_generator_reading.php' => [
-            'icon' => 'fa-magic', 
+            'icon' => 'fa-magic',
             'title' => 'AI Generator Reading',
             'description' => 'Generate reading questions with AI',
             'group' => 'ai'
         ],
         'ai_generator_listening.php' => [
-            'icon' => 'fa-headphones-alt', 
+            'icon' => 'fa-headphones-alt',
             'title' => 'AI Generator Listening',
             'description' => 'Generate listening questions with AI',
             'group' => 'ai'
         ],
         'test_results.php' => [
-            'icon' => 'fa-chart-line', 
+            'icon' => 'fa-chart-line',
             'title' => 'Test Results',
             'description' => 'View and analyze test results',
             'group' => 'analytics'
         ],
         'users.php' => [
-            'icon' => 'fa-users', 
+            'icon' => 'fa-users',
             'title' => 'Users',
             'description' => 'Manage system users',
             'group' => 'system'
         ],
         'settings.php' => [
-            'icon' => 'fa-cog', 
+            'icon' => 'fa-cog',
             'title' => 'Settings',
             'description' => 'System configuration',
             'group' => 'system'
         ],
         'certificate_config.php' => [
-            'icon' => 'fa-certificate', 
+            'icon' => 'fa-certificate',
             'title' => 'Certificate Config',
             'description' => 'Customize certificate template',
             'group' => 'system'
         ],
         'ai_api_settings.php' => [
-            'icon' => 'fa-robot', 
+            'icon' => 'fa-robot',
             'title' => 'AI API Settings',
             'description' => 'Configure AI providers',
             'group' => 'system'
@@ -83,7 +90,8 @@ function getAdminNavigation() {
 }
 
 // Navigation groups configuration
-function getAdminNavGroups() {
+function getAdminNavGroups()
+{
     return [
         'main' => [
             'title' => 'Main',
@@ -109,11 +117,12 @@ function getAdminNavGroups() {
 }
 
 // Get grouped navigation items
-function getGroupedNavigation() {
+function getGroupedNavigation()
+{
     $nav_items = getAdminNavigation();
     $nav_groups = getAdminNavGroups();
     $grouped = [];
-    
+
     // Initialize groups
     foreach ($nav_groups as $group_key => $group_info) {
         $grouped[$group_key] = [
@@ -122,7 +131,7 @@ function getGroupedNavigation() {
             'items' => []
         ];
     }
-    
+
     // Group navigation items
     foreach ($nav_items as $url => $item) {
         $group = $item['group'] ?? 'main';
@@ -130,41 +139,43 @@ function getGroupedNavigation() {
             $grouped[$group]['items'][$url] = $item;
         }
     }
-    
+
     // Sort groups by order
-    uasort($grouped, function($a, $b) {
+    uasort($grouped, function ($a, $b) {
         return $a['order'] <=> $b['order'];
     });
-    
+
     return $grouped;
 }
 
 // Check if user has permission for specific page
-function hasAdminPermission($page, $user_role = null) {
+function hasAdminPermission($page, $user_role = null)
+{
     if ($user_role === null) {
         $user_role = $_SESSION['role'] ?? '';
     }
-    
+
     // Admin has access to all pages
     if ($user_role === 'admin') {
         return true;
     }
-    
+
     // Define restricted pages for non-admin users
     $restricted_pages = [
         'users.php',
         'settings.php',
         'ai_api_settings.php'
     ];
-    
+
     return !in_array($page, $restricted_pages);
 }
 
 // Get current page info
-function getCurrentPageInfo() {
+function getCurrentPageInfo()
+{
     $current_page = basename($_SERVER['PHP_SELF']);
     $nav_items = getAdminNavigation();
-    
+
     return $nav_items[$current_page] ?? [
         'icon' => 'fa-file',
         'title' => 'Unknown Page',
@@ -174,7 +185,8 @@ function getCurrentPageInfo() {
 }
 
 // Admin panel configuration
-function getAdminConfig() {
+function getAdminConfig()
+{
     return [
         'sidebar_width' => '280px',
         'mobile_breakpoint' => '1200px',
