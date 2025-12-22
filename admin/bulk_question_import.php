@@ -185,6 +185,15 @@ $website_logo = getWebsiteLogo();
                 </div>
             </div>
 
+            <!-- Context Selector (Dynamic) -->
+            <div id="contextContainer" class="mb-4" style="display: none;">
+                <label for="contextSelect" class="form-label fw-bold" id="contextLabel">Select Context:</label>
+                <select class="form-select" id="contextSelect">
+                    <option value="">-- Select --</option>
+                </select>
+                <div class="form-text" id="contextHelp">Select the passage or audio file these questions belong to.</div>
+            </div>
+
             <div class="mb-3">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <label for="questionsText" class="form-label mb-0"><strong>Paste Questions Here:</strong></label>
@@ -283,8 +292,61 @@ $website_logo = getWebsiteLogo();
                 document.querySelectorAll('.section-btn').forEach(b => b.classList.remove('active'));
                 this.classList.add('active');
                 selectedSection = this.dataset.section;
+                updateContextSelector();
             });
         });
+
+        // Initial update
+        updateContextSelector();
+
+        async function updateContextSelector() {
+            const container = document.getElementById('contextContainer');
+            const select = document.getElementById('contextSelect');
+            const label = document.getElementById('contextLabel');
+            
+            if (selectedSection === 'structure') {
+                container.style.display = 'none';
+                return;
+            }
+
+            container.style.display = 'block';
+            select.innerHTML = '<option value="">Loading...</option>';
+            select.disabled = true;
+
+            if (selectedSection === 'reading') {
+                label.textContent = 'Select Reading Passage:';
+            } else if (selectedSection === 'listening') {
+                label.textContent = 'Select Audio File:';
+            }
+
+            try {
+                const response = await fetch(`ajax_get_contexts.php?type=${selectedSection}`);
+                const result = await response.json();
+
+                if (result.success) {
+                    select.innerHTML = '<option value="">-- Select --</option>';
+                    if (result.data.length === 0) {
+                         const emptyOption = document.createElement('option');
+                         emptyOption.text = `No ${selectedSection === 'reading' ? 'passages' : 'audio files'} found. Please create one first.`;
+                         emptyOption.disabled = true;
+                         select.appendChild(emptyOption);
+                    } else {
+                        result.data.forEach(item => {
+                            const option = document.createElement('option');
+                            option.value = item.id;
+                            option.textContent = item.title;
+                            select.appendChild(option);
+                        });
+                    }
+                    select.disabled = false;
+                } else {
+                    select.innerHTML = '<option value="">Error loading data</option>';
+                }
+            } catch (error) {
+                console.error('Error fetching contexts:', error);
+                select.innerHTML = '<option value="">Error loading data</option>';
+            }
+        }
 
         // Enable/disable paraphrase options
         document.getElementById('enableParaphrase').addEventListener('change', function () {
@@ -429,13 +491,24 @@ Correct: B
                 }
 
                 // Import to database
+                const contextId = document.getElementById('contextSelect').value;
+                
+                // Validate context selection for non-structure sections
+                if (selectedSection !== 'structure' && !contextId) {
+                    alert(`Please select a ${selectedSection === 'reading' ? 'Reading Passage' : 'Listening Audio'} first!`);
+                    this.disabled = false;
+                    document.getElementById('progressSection').style.display = 'none';
+                    return;
+                }
+
                 document.getElementById('progressText').textContent = 'Importing to database...';
                 const response = await fetch('ajax_import_questions.php', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         section: selectedSection,
-                        questions: questionsToImport
+                        questions: questionsToImport,
+                        context_id: contextId
                     })
                 });
 

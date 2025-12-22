@@ -19,6 +19,8 @@ if (empty($section) || empty($questions)) {
     die(json_encode(['success' => false, 'error' => 'Invalid input']));
 }
 
+$context_id = $input['context_id'] ?? null;
+
 $imported = 0;
 $failed = 0;
 $errors = [];
@@ -29,10 +31,14 @@ try {
             $result = importStructureQuestions($questions);
             break;
         case 'reading':
-            $result = importReadingQuestions($questions);
+            if (empty($context_id))
+                throw new Exception('Reading passage ID required');
+            $result = importReadingQuestions($questions, $context_id);
             break;
         case 'listening':
-            $result = importListeningQuestions($questions);
+            if (empty($context_id))
+                throw new Exception('Audio ID required');
+            $result = importListeningQuestions($questions, $context_id);
             break;
         default:
             throw new Exception('Invalid section');
@@ -108,16 +114,12 @@ function importStructureQuestions($questions)
     return ['imported' => $imported, 'failed' => $failed, 'errors' => $errors];
 }
 
-function importReadingQuestions($questions)
+function importReadingQuestions($questions, $passage_id)
 {
     global $conn;
     $imported = 0;
     $failed = 0;
     $errors = [];
-
-    // For reading, we need a passage ID
-    // For now, use a default or ask user to create passage first
-    $default_passage_id = 1; // TODO: Let user select passage
 
     foreach ($questions as $q) {
         if (isset($q['error'])) {
@@ -135,7 +137,7 @@ function importReadingQuestions($questions)
 
             $stmt->bind_param(
                 "issssss",
-                $default_passage_id,
+                $passage_id,
                 $q['question'],
                 $q['option_a'],
                 $q['option_b'],
@@ -160,15 +162,12 @@ function importReadingQuestions($questions)
     return ['imported' => $imported, 'failed' => $failed, 'errors' => $errors];
 }
 
-function importListeningQuestions($questions)
+function importListeningQuestions($questions, $audio_id)
 {
     global $conn;
     $imported = 0;
     $failed = 0;
     $errors = [];
-
-    // For listening, we need audio ID
-    $default_audio_id = 1; // TODO: Let user select audio
 
     foreach ($questions as $q) {
         if (isset($q['error'])) {
@@ -186,7 +185,7 @@ function importListeningQuestions($questions)
 
             $stmt->bind_param(
                 "issssss",
-                $default_audio_id,
+                $audio_id,
                 $q['question'],
                 $q['option_a'],
                 $q['option_b'],
