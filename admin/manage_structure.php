@@ -103,44 +103,14 @@ $total_questions = $questions->num_rows;
     <?php echo getFaviconHTML(); ?>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="../includes/maroon-theme.css" rel="stylesheet">
+    <link href="../includes/modern-theme.css" rel="stylesheet">
     <style>
         body {
             background: linear-gradient(135deg, var(--light-gray) 0%, var(--white) 100%);
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
         
-        .admin-sidebar {
-            background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
-            color: white;
-            min-height: 100vh;
-            border-right: 3px solid var(--maroon-dark);
-            box-shadow: 4px 0 15px rgba(128, 0, 32, 0.2);
-        }
-        
-        .admin-sidebar .nav-link {
-            color: rgba(255, 255, 255, 0.9);
-            padding: 1rem 1.5rem;
-            border-radius: 12px;
-            margin: 0.25rem 0.75rem;
-            transition: all 0.3s ease;
-            border: 2px solid transparent;
-            font-weight: 500;
-        }
-        
-        .admin-sidebar .nav-link:hover {
-            background: rgba(255, 255, 255, 0.15);
-            color: white;
-            transform: translateX(5px);
-            border-color: rgba(255, 255, 255, 0.3);
-        }
-        
-        .admin-sidebar .nav-link.active {
-            background: rgba(255, 255, 255, 0.2);
-            color: white;
-            border-color: rgba(255, 255, 255, 0.5);
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-        }
+
         
         .admin-content {
             background: var(--white);

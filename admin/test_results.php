@@ -14,11 +14,11 @@ if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role
 
 // Handle delete result
 if (isset($_GET['delete'])) {
-    $id = (int)$_GET['delete'];
-    
+    $id = (int) $_GET['delete'];
+
     // Delete related answers first
     $conn->query("DELETE FROM jawaban_user WHERE test_session = (SELECT test_session FROM test_results WHERE id = $id)");
-    
+
     // Delete result
     if ($conn->query("DELETE FROM test_results WHERE id = $id")) {
         $success = "Test result deleted successfully!";
@@ -28,7 +28,7 @@ if (isset($_GET['delete'])) {
 }
 
 // Pagination and filtering
-$page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+$page = isset($_GET['page']) ? (int) $_GET['page'] : 1;
 $per_page = 20;
 $offset = ($page - 1) * $per_page;
 
@@ -130,16 +130,22 @@ $score_distribution = $conn->query("
     FROM test_results
 ")->fetch_assoc();
 
-function getScoreLevel($score) {
-    if ($score >= 600) return ['Excellent', 'success'];
-    if ($score >= 550) return ['Good', 'primary'];
-    if ($score >= 500) return ['Fair', 'warning'];
-    if ($score >= 450) return ['Limited', 'info'];
+function getScoreLevel($score)
+{
+    if ($score >= 600)
+        return ['Excellent', 'success'];
+    if ($score >= 550)
+        return ['Good', 'primary'];
+    if ($score >= 500)
+        return ['Fair', 'warning'];
+    if ($score >= 450)
+        return ['Limited', 'info'];
     return ['Weak', 'danger'];
 }
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -147,51 +153,21 @@ function getScoreLevel($score) {
     <?php echo getFaviconHTML(); ?>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="../includes/maroon-theme.css" rel="stylesheet">
+    <link href="../includes/modern-theme.css" rel="stylesheet">
     <style>
         body {
             background: linear-gradient(135deg, var(--light-gray) 0%, var(--white) 100%);
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
-        
-        .admin-sidebar {
-            background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
-            color: white;
-            min-height: 100vh;
-            border-right: 3px solid var(--maroon-dark);
-            box-shadow: 4px 0 15px rgba(128, 0, 32, 0.2);
-        }
-        
-        .admin-sidebar .nav-link {
-            color: rgba(255, 255, 255, 0.9);
-            padding: 1rem 1.5rem;
-            border-radius: 12px;
-            margin: 0.25rem 0.75rem;
-            transition: all 0.3s ease;
-            border: 2px solid transparent;
-            font-weight: 500;
-        }
-        
-        .admin-sidebar .nav-link:hover {
-            background: rgba(255, 255, 255, 0.15);
-            color: white;
-            transform: translateX(5px);
-            border-color: rgba(255, 255, 255, 0.3);
-        }
-        
-        .admin-sidebar .nav-link.active {
-            background: rgba(255, 255, 255, 0.2);
-            color: white;
-            border-color: rgba(255, 255, 255, 0.5);
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-        }
-        
+
+
+
         .admin-content {
             background: var(--white);
             min-height: 100vh;
             padding: 2rem;
         }
-        
+
         .admin-header {
             background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
             color: white;
@@ -200,13 +176,13 @@ function getScoreLevel($score) {
             border-radius: 13px 13px 0 0;
             border-bottom: 3px solid var(--maroon-dark);
         }
-        
+
         .admin-header h1 {
             margin: 0;
             font-weight: bold;
             font-size: 2rem;
         }
-        
+
         .stats-card {
             background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
             color: white;
@@ -217,18 +193,18 @@ function getScoreLevel($score) {
             box-shadow: var(--shadow);
             border: 2px solid var(--maroon-dark);
         }
-        
+
         .stats-card:hover {
             transform: translateY(-5px);
             box-shadow: var(--shadow-hover);
         }
-        
+
         .stats-card h3 {
             font-size: 2.5rem;
             font-weight: bold;
             margin-bottom: 0.5rem;
         }
-        
+
         .content-card {
             background: var(--white);
             border: 2px solid var(--maroon-primary);
@@ -238,11 +214,11 @@ function getScoreLevel($score) {
             box-shadow: var(--shadow);
             transition: all 0.3s ease;
         }
-        
+
         .content-card:hover {
             box-shadow: var(--shadow-hover);
         }
-        
+
         .content-card h4 {
             color: var(--maroon-primary);
             font-weight: bold;
@@ -250,7 +226,7 @@ function getScoreLevel($score) {
             padding-bottom: 0.75rem;
             border-bottom: 2px solid var(--border-gray);
         }
-        
+
         .table-container {
             background: var(--white);
             border: 2px solid var(--maroon-primary);
@@ -258,7 +234,7 @@ function getScoreLevel($score) {
             overflow: hidden;
             box-shadow: var(--shadow);
         }
-        
+
         .table thead th {
             background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
             color: white;
@@ -268,24 +244,24 @@ function getScoreLevel($score) {
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
-        
+
         .table tbody td {
             padding: 1.25rem;
             border-bottom: 1px solid var(--border-gray);
             vertical-align: middle;
         }
-        
+
         .table tbody tr:hover {
             background: rgba(128, 0, 32, 0.05);
         }
-        
+
         .score-badge {
             font-size: 1.1rem;
             padding: 0.75rem 1.25rem;
             border-radius: 20px;
             font-weight: 600;
         }
-        
+
         .badge-maroon {
             background: linear-gradient(135deg, var(--maroon-primary), var(--maroon-secondary));
             color: white;
@@ -293,7 +269,7 @@ function getScoreLevel($score) {
             border-radius: 20px;
             font-weight: 600;
         }
-        
+
         .distribution-card {
             background: var(--white);
             border: 2px solid var(--maroon-primary);
@@ -303,18 +279,19 @@ function getScoreLevel($score) {
             transition: all 0.3s ease;
             box-shadow: var(--shadow);
         }
-        
+
         .distribution-card:hover {
             transform: translateY(-3px);
             box-shadow: var(--shadow-hover);
         }
     </style>
 </head>
+
 <body>
     <div class="container-fluid p-0">
         <div class="row g-0">
             <?php include 'sidebar.php'; ?>
-            
+
             <!-- Main Content -->
             <div class="col-md-9 col-lg-10 admin-content">
                 <div class="admin-header">
@@ -322,25 +299,27 @@ function getScoreLevel($score) {
                         <h1><i class="fas fa-chart-line me-3"></i>Test Results</h1>
                         <div class="text-end">
                             <div class="text-white-50 small">Analytics</div>
-                            <div class="fw-bold"><?php echo $stats['total_tests']; ?> Tests | <?php echo $stats['unique_users']; ?> Users</div>
+                            <div class="fw-bold"><?php echo $stats['total_tests']; ?> Tests |
+                                <?php echo $stats['unique_users']; ?> Users
+                            </div>
                         </div>
                     </div>
                 </div>
-                
+
                 <?php if (isset($success)): ?>
                     <div class="alert alert-success alert-dismissible fade show">
                         <i class="fas fa-check-circle me-2"></i><?php echo $success; ?>
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
                 <?php endif; ?>
-                
+
                 <?php if (isset($error)): ?>
                     <div class="alert alert-danger alert-dismissible fade show">
                         <i class="fas fa-exclamation-triangle me-2"></i><?php echo $error; ?>
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
                 <?php endif; ?>
-                
+
                 <!-- Statistics -->
                 <div class="row mb-4">
                     <div class="col-md-3">
@@ -368,66 +347,79 @@ function getScoreLevel($score) {
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- Score Distribution -->
                 <div class="content-card">
                     <h4><i class="fas fa-chart-pie me-2"></i>Score Distribution</h4>
                     <div class="row">
                         <div class="col-md-2">
                             <div class="text-center">
-                                <span class="badge bg-success score-badge"><?php echo $score_distribution['excellent']; ?></span>
+                                <span
+                                    class="badge bg-success score-badge"><?php echo $score_distribution['excellent']; ?></span>
                                 <div class="mt-2">Excellent<br><small>(600-677)</small></div>
                             </div>
                         </div>
                         <div class="col-md-2">
                             <div class="text-center">
-                                <span class="badge bg-primary score-badge"><?php echo $score_distribution['good']; ?></span>
+                                <span
+                                    class="badge bg-primary score-badge"><?php echo $score_distribution['good']; ?></span>
                                 <div class="mt-2">Good<br><small>(550-599)</small></div>
                             </div>
                         </div>
                         <div class="col-md-2">
                             <div class="text-center">
-                                <span class="badge bg-warning score-badge"><?php echo $score_distribution['fair']; ?></span>
+                                <span
+                                    class="badge bg-warning score-badge"><?php echo $score_distribution['fair']; ?></span>
                                 <div class="mt-2">Fair<br><small>(500-549)</small></div>
                             </div>
                         </div>
                         <div class="col-md-2">
                             <div class="text-center">
-                                <span class="badge bg-info score-badge"><?php echo $score_distribution['limited']; ?></span>
+                                <span
+                                    class="badge bg-info score-badge"><?php echo $score_distribution['limited']; ?></span>
                                 <div class="mt-2">Limited<br><small>(450-499)</small></div>
                             </div>
                         </div>
                         <div class="col-md-2">
                             <div class="text-center">
-                                <span class="badge bg-danger score-badge"><?php echo $score_distribution['weak']; ?></span>
+                                <span
+                                    class="badge bg-danger score-badge"><?php echo $score_distribution['weak']; ?></span>
                                 <div class="mt-2">Weak<br><small>(310-449)</small></div>
                             </div>
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- Filter and Search -->
                 <div class="content-card">
                     <h4><i class="fas fa-filter me-2"></i>Filter & Search Results</h4>
                     <form method="GET" class="row g-3">
                         <div class="col-md-3">
                             <label class="form-label">Search</label>
-                            <input type="text" name="search" class="form-control" value="<?php echo htmlspecialchars($search); ?>" placeholder="Name, username, or session...">
+                            <input type="text" name="search" class="form-control"
+                                value="<?php echo htmlspecialchars($search); ?>"
+                                placeholder="Name, username, or session...">
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">Score Level</label>
                             <select name="filter_score" class="form-select">
                                 <option value="">All Levels</option>
-                                <option value="excellent" <?php echo $filter_score == 'excellent' ? 'selected' : ''; ?>>Excellent (600+)</option>
-                                <option value="good" <?php echo $filter_score == 'good' ? 'selected' : ''; ?>>Good (550-599)</option>
-                                <option value="fair" <?php echo $filter_score == 'fair' ? 'selected' : ''; ?>>Fair (500-549)</option>
-                                <option value="limited" <?php echo $filter_score == 'limited' ? 'selected' : ''; ?>>Limited (450-499)</option>
-                                <option value="weak" <?php echo $filter_score == 'weak' ? 'selected' : ''; ?>>Weak (310-449)</option>
+                                <option value="excellent" <?php echo $filter_score == 'excellent' ? 'selected' : ''; ?>>
+                                    Excellent (600+)</option>
+                                <option value="good" <?php echo $filter_score == 'good' ? 'selected' : ''; ?>>Good
+                                    (550-599)</option>
+                                <option value="fair" <?php echo $filter_score == 'fair' ? 'selected' : ''; ?>>Fair
+                                    (500-549)</option>
+                                <option value="limited" <?php echo $filter_score == 'limited' ? 'selected' : ''; ?>>
+                                    Limited (450-499)</option>
+                                <option value="weak" <?php echo $filter_score == 'weak' ? 'selected' : ''; ?>>Weak
+                                    (310-449)</option>
                             </select>
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">Date</label>
-                            <input type="date" name="filter_date" class="form-control" value="<?php echo htmlspecialchars($filter_date); ?>">
+                            <input type="date" name="filter_date" class="form-control"
+                                value="<?php echo htmlspecialchars($filter_date); ?>">
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">&nbsp;</label>
@@ -442,14 +434,15 @@ function getScoreLevel($score) {
                         </div>
                     </form>
                 </div>
-                
+
                 <!-- Results List -->
                 <div class="content-card">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h4><i class="fas fa-list me-2"></i>Test Results</h4>
-                        <span class="text-muted">Showing <?php echo $results->num_rows; ?> of <?php echo $total_results; ?> results</span>
+                        <span class="text-muted">Showing <?php echo $results->num_rows; ?> of
+                            <?php echo $total_results; ?> results</span>
                     </div>
-                    
+
                     <div class="table-responsive">
                         <table class="table table-hover">
                             <thead>
@@ -465,13 +458,14 @@ function getScoreLevel($score) {
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php while($result = $results->fetch_assoc()): 
+                                <?php while ($result = $results->fetch_assoc()):
                                     $level = getScoreLevel($result['total_score']);
-                                ?>
+                                    ?>
                                     <tr>
                                         <td>
                                             <strong><?php echo htmlspecialchars($result['full_name']); ?></strong><br>
-                                            <small class="text-muted"><?php echo htmlspecialchars($result['username']); ?></small>
+                                            <small
+                                                class="text-muted"><?php echo htmlspecialchars($result['username']); ?></small>
                                         </td>
                                         <td>
                                             <span class="badge bg-<?php echo $level[1]; ?> fs-6">
@@ -499,7 +493,8 @@ function getScoreLevel($score) {
                                         </td>
                                         <td>
                                             <?php echo date('M j, Y', strtotime($result['completed_at'])); ?><br>
-                                            <small class="text-muted"><?php echo date('g:i A', strtotime($result['completed_at'])); ?></small>
+                                            <small
+                                                class="text-muted"><?php echo date('g:i A', strtotime($result['completed_at'])); ?></small>
                                         </td>
                                         <td>
                                             <small class="font-monospace">
@@ -507,13 +502,12 @@ function getScoreLevel($score) {
                                             </small>
                                         </td>
                                         <td>
-                                            <a href="view_result.php?id=<?php echo $result['id']; ?>" 
-                                               class="btn btn-sm btn-info me-1" title="View Details">
+                                            <a href="view_result.php?id=<?php echo $result['id']; ?>"
+                                                class="btn btn-sm btn-info me-1" title="View Details">
                                                 <i class="fas fa-eye"></i>
                                             </a>
-                                            <a href="?delete=<?php echo $result['id']; ?>" 
-                                               class="btn btn-sm btn-danger"
-                                               onclick="return confirm('Delete this test result?')" title="Delete">
+                                            <a href="?delete=<?php echo $result['id']; ?>" class="btn btn-sm btn-danger"
+                                                onclick="return confirm('Delete this test result?')" title="Delete">
                                                 <i class="fas fa-trash"></i>
                                             </a>
                                         </td>
@@ -522,26 +516,29 @@ function getScoreLevel($score) {
                             </tbody>
                         </table>
                     </div>
-                    
+
                     <!-- Pagination -->
                     <?php if ($total_pages > 1): ?>
                         <nav aria-label="Results pagination">
                             <ul class="pagination justify-content-center">
                                 <?php if ($page > 1): ?>
                                     <li class="page-item">
-                                        <a class="page-link" href="?page=<?php echo $page-1; ?>&search=<?php echo urlencode($search); ?>&filter_score=<?php echo $filter_score; ?>&filter_date=<?php echo $filter_date; ?>">Previous</a>
+                                        <a class="page-link"
+                                            href="?page=<?php echo $page - 1; ?>&search=<?php echo urlencode($search); ?>&filter_score=<?php echo $filter_score; ?>&filter_date=<?php echo $filter_date; ?>">Previous</a>
                                     </li>
                                 <?php endif; ?>
-                                
-                                <?php for ($i = max(1, $page-2); $i <= min($total_pages, $page+2); $i++): ?>
+
+                                <?php for ($i = max(1, $page - 2); $i <= min($total_pages, $page + 2); $i++): ?>
                                     <li class="page-item <?php echo $i == $page ? 'active' : ''; ?>">
-                                        <a class="page-link" href="?page=<?php echo $i; ?>&search=<?php echo urlencode($search); ?>&filter_score=<?php echo $filter_score; ?>&filter_date=<?php echo $filter_date; ?>"><?php echo $i; ?></a>
+                                        <a class="page-link"
+                                            href="?page=<?php echo $i; ?>&search=<?php echo urlencode($search); ?>&filter_score=<?php echo $filter_score; ?>&filter_date=<?php echo $filter_date; ?>"><?php echo $i; ?></a>
                                     </li>
                                 <?php endfor; ?>
-                                
+
                                 <?php if ($page < $total_pages): ?>
                                     <li class="page-item">
-                                        <a class="page-link" href="?page=<?php echo $page+1; ?>&search=<?php echo urlencode($search); ?>&filter_score=<?php echo $filter_score; ?>&filter_date=<?php echo $filter_date; ?>">Next</a>
+                                        <a class="page-link"
+                                            href="?page=<?php echo $page + 1; ?>&search=<?php echo urlencode($search); ?>&filter_score=<?php echo $filter_score; ?>&filter_date=<?php echo $filter_date; ?>">Next</a>
                                     </li>
                                 <?php endif; ?>
                             </ul>
@@ -551,7 +548,8 @@ function getScoreLevel($score) {
             </div>
         </div>
     </div>
-    
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
+
 </html>

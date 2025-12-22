@@ -25,7 +25,8 @@ $conn->query("CREATE TABLE IF NOT EXISTS site_settings (
 )");
 
 // Function to get setting value
-function getSetting($key, $default = '') {
+function getSetting($key, $default = '')
+{
     global $conn;
     $stmt = $conn->prepare("SELECT setting_value FROM site_settings WHERE setting_key = ?");
     $stmt->bind_param("s", $key);
@@ -38,7 +39,8 @@ function getSetting($key, $default = '') {
 }
 
 // Function to save setting
-function saveSetting($key, $value) {
+function saveSetting($key, $value)
+{
     global $conn;
     $stmt = $conn->prepare("INSERT INTO site_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)");
     $stmt->bind_param("ss", $key, $value);
@@ -50,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if (isset($_POST['action'])) {
         if ($_POST['action'] == 'update_settings') {
             $website_title = trim($_POST['website_title']);
-            
+
             if (empty($website_title)) {
                 $error = "Website title is required.";
             } else {
@@ -61,35 +63,33 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     $error = "Failed to update website title.";
                 }
             }
-        }
-        
-        elseif ($_POST['action'] == 'upload_logo') {
+        } elseif ($_POST['action'] == 'upload_logo') {
             if (isset($_FILES['logo'])) {
                 $upload_error = $_FILES['logo']['error'];
-                
+
                 if ($upload_error == 0) {
                     $upload_dir = '../uploads/settings/';
-                    
+
                     // Create directory if it doesn't exist
                     if (!file_exists($upload_dir)) {
                         mkdir($upload_dir, 0777, true);
                     }
-                    
+
                     $file_extension = strtolower(pathinfo($_FILES['logo']['name'], PATHINFO_EXTENSION));
                     $allowed_extensions = ['jpg', 'jpeg', 'png', 'gif', 'svg'];
-                    
+
                     if (in_array($file_extension, $allowed_extensions)) {
                         // Check file size (max 2MB)
                         if ($_FILES['logo']['size'] <= 2 * 1024 * 1024) {
                             $file_name = 'logo.' . $file_extension;
                             $file_path = $upload_dir . $file_name;
-                            
+
                             // Delete old logo if exists
                             $old_logo = getSetting('website_logo');
                             if (!empty($old_logo) && file_exists('../' . $old_logo)) {
                                 unlink('../' . $old_logo);
                             }
-                            
+
                             if (move_uploaded_file($_FILES['logo']['tmp_name'], $file_path)) {
                                 $relative_path = 'uploads/settings/' . $file_name;
                                 if (saveSetting('website_logo', $relative_path)) {
@@ -121,35 +121,33 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             } else {
                 $error = "No file selected for upload.";
             }
-        }
-        
-        elseif ($_POST['action'] == 'upload_favicon') {
+        } elseif ($_POST['action'] == 'upload_favicon') {
             if (isset($_FILES['favicon'])) {
                 $upload_error = $_FILES['favicon']['error'];
-                
+
                 if ($upload_error == 0) {
                     $upload_dir = '../uploads/settings/';
-                    
+
                     // Create directory if it doesn't exist
                     if (!file_exists($upload_dir)) {
                         mkdir($upload_dir, 0777, true);
                     }
-                    
+
                     $file_extension = strtolower(pathinfo($_FILES['favicon']['name'], PATHINFO_EXTENSION));
                     $allowed_extensions = ['ico', 'png', 'jpg', 'jpeg', 'gif'];
-                    
+
                     if (in_array($file_extension, $allowed_extensions)) {
                         // Check file size (max 1MB)
                         if ($_FILES['favicon']['size'] <= 1024 * 1024) {
                             $file_name = 'favicon.' . $file_extension;
                             $file_path = $upload_dir . $file_name;
-                            
+
                             // Delete old favicon if exists
                             $old_favicon = getSetting('website_favicon');
                             if (!empty($old_favicon) && file_exists('../' . $old_favicon)) {
                                 unlink('../' . $old_favicon);
                             }
-                            
+
                             if (move_uploaded_file($_FILES['favicon']['tmp_name'], $file_path)) {
                                 $relative_path = 'uploads/settings/' . $file_name;
                                 if (saveSetting('website_favicon', $relative_path)) {
@@ -192,6 +190,7 @@ $current_favicon = getSetting('website_favicon');
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -199,51 +198,21 @@ $current_favicon = getSetting('website_favicon');
     <?php echo getFaviconHTML(); ?>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="../includes/maroon-theme.css" rel="stylesheet">
+    <link href="../includes/modern-theme.css" rel="stylesheet">
     <style>
         body {
             background: linear-gradient(135deg, var(--light-gray) 0%, var(--white) 100%);
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
-        
-        .admin-sidebar {
-            background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
-            color: white;
-            min-height: 100vh;
-            border-right: 3px solid var(--maroon-dark);
-            box-shadow: 4px 0 15px rgba(128, 0, 32, 0.2);
-        }
-        
-        .admin-sidebar .nav-link {
-            color: rgba(255, 255, 255, 0.9);
-            padding: 1rem 1.5rem;
-            border-radius: 12px;
-            margin: 0.25rem 0.75rem;
-            transition: all 0.3s ease;
-            border: 2px solid transparent;
-            font-weight: 500;
-        }
-        
-        .admin-sidebar .nav-link:hover {
-            background: rgba(255, 255, 255, 0.15);
-            color: white;
-            transform: translateX(5px);
-            border-color: rgba(255, 255, 255, 0.3);
-        }
-        
-        .admin-sidebar .nav-link.active {
-            background: rgba(255, 255, 255, 0.2);
-            color: white;
-            border-color: rgba(255, 255, 255, 0.5);
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-        }
-        
+
+
+
         .admin-content {
             background: var(--white);
             min-height: 100vh;
             padding: 2rem;
         }
-        
+
         .admin-header {
             background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
             color: white;
@@ -252,13 +221,13 @@ $current_favicon = getSetting('website_favicon');
             border-radius: 13px 13px 0 0;
             border-bottom: 3px solid var(--maroon-dark);
         }
-        
+
         .admin-header h1 {
             margin: 0;
             font-weight: bold;
             font-size: 2rem;
         }
-        
+
         .content-card {
             background: var(--white);
             border: 2px solid var(--maroon-primary);
@@ -268,23 +237,23 @@ $current_favicon = getSetting('website_favicon');
             box-shadow: var(--shadow);
             transition: all 0.3s ease;
         }
-        
+
         .content-card:hover {
             box-shadow: var(--shadow-hover);
         }
-        
+
         .content-card h4 {
             color: var(--maroon-primary);
             font-weight: bold;
             margin-bottom: 1rem;
         }
-        
+
         .setting-section {
             border-left: 4px solid var(--maroon-primary);
             padding-left: 1.5rem;
             margin-bottom: 2rem;
         }
-        
+
         .upload-area {
             border: 3px dashed var(--border-gray);
             border-radius: 15px;
@@ -294,20 +263,20 @@ $current_favicon = getSetting('website_favicon');
             cursor: pointer;
             background: linear-gradient(135deg, rgba(128, 0, 32, 0.02) 0%, rgba(160, 0, 42, 0.02) 100%);
         }
-        
+
         .upload-area:hover {
             border-color: var(--maroon-primary);
             background: linear-gradient(135deg, rgba(128, 0, 32, 0.05) 0%, rgba(160, 0, 42, 0.05) 100%);
             transform: translateY(-2px);
             box-shadow: var(--shadow);
         }
-        
+
         .upload-area.dragover {
             border-color: var(--maroon-secondary);
             background: linear-gradient(135deg, rgba(128, 0, 32, 0.1) 0%, rgba(160, 0, 42, 0.1) 100%);
             transform: scale(1.02);
         }
-        
+
         .preview-image {
             max-width: 200px;
             max-height: 100px;
@@ -315,7 +284,7 @@ $current_favicon = getSetting('website_favicon');
             box-shadow: var(--shadow);
             border: 2px solid var(--maroon-primary);
         }
-        
+
         .favicon-preview {
             width: 32px;
             height: 32px;
@@ -323,7 +292,7 @@ $current_favicon = getSetting('website_favicon');
             box-shadow: var(--shadow);
             border: 2px solid var(--maroon-primary);
         }
-        
+
         .info-card {
             background: linear-gradient(135deg, rgba(128, 0, 32, 0.05) 0%, rgba(160, 0, 42, 0.05) 100%);
             border: 2px solid var(--maroon-primary);
@@ -331,14 +300,14 @@ $current_favicon = getSetting('website_favicon');
             padding: 1.5rem;
             margin-bottom: 1.5rem;
         }
-        
+
         .settings-table {
             background: var(--white);
             border: 2px solid var(--maroon-primary);
             border-radius: 12px;
             overflow: hidden;
         }
-        
+
         .settings-table th {
             background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
             color: white;
@@ -346,23 +315,24 @@ $current_favicon = getSetting('website_favicon');
             padding: 1rem;
             font-weight: 600;
         }
-        
+
         .settings-table td {
             padding: 1rem;
             border-bottom: 1px solid var(--border-gray);
         }
-        
+
         .upload-icon {
             color: var(--maroon-primary);
             margin-bottom: 1rem;
         }
     </style>
 </head>
+
 <body>
     <div class="container-fluid p-0">
         <div class="row g-0">
             <?php include 'sidebar.php'; ?>
-            
+
             <!-- Main Content -->
             <div class="col-md-9 col-lg-10 admin-content">
                 <div class="admin-header">
@@ -375,70 +345,75 @@ $current_favicon = getSetting('website_favicon');
                         </div>
                     </div>
                 </div>
-                
+
                 <?php if (!empty($error)): ?>
                     <div class="alert alert-danger alert-dismissible fade show">
                         <i class="fas fa-exclamation-triangle me-2"></i><?php echo $error; ?>
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
                 <?php endif; ?>
-                
+
                 <?php if (!empty($success)): ?>
                     <div class="alert alert-success alert-dismissible fade show">
                         <i class="fas fa-check-circle me-2"></i><?php echo $success; ?>
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
                 <?php endif; ?>
-                
+
                 <div class="row">
                     <!-- Website Title -->
                     <div class="col-lg-6">
                         <div class="content-card">
                             <div class="setting-section">
                                 <h4><i class="fas fa-heading me-2"></i>Website Title</h4>
-                                <p class="text-muted">Set the main title for your website that appears in browser tabs and headers.</p>
-                                
+                                <p class="text-muted">Set the main title for your website that appears in browser tabs
+                                    and headers.</p>
+
                                 <form method="POST">
                                     <input type="hidden" name="action" value="update_settings">
                                     <div class="mb-3">
                                         <label for="website_title" class="form-label">Website Title</label>
-                                        <input type="text" class="form-control" id="website_title" name="website_title" 
-                                               value="<?php echo htmlspecialchars($current_title); ?>" required>
-                                        <small class="text-muted">This will appear in browser tabs and page headers</small>
+                                        <input type="text" class="form-control" id="website_title" name="website_title"
+                                            value="<?php echo htmlspecialchars($current_title); ?>" required>
+                                        <small class="text-muted">This will appear in browser tabs and page
+                                            headers</small>
                                     </div>
                                     <button type="submit" class="btn btn-primary">
                                         <i class="fas fa-save me-2"></i>Update Title
                                     </button>
                                 </form>
-                                
+
                                 <div class="mt-3">
                                     <strong>Current Title:</strong> <?php echo htmlspecialchars($current_title); ?>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    
+
                     <!-- Website Logo -->
                     <div class="col-lg-6">
                         <div class="content-card">
                             <div class="setting-section">
                                 <h4><i class="fas fa-image me-2"></i>Website Logo</h4>
-                                <p class="text-muted">Upload your website logo. Recommended size: 200x60px or similar ratio.</p>
-                                
+                                <p class="text-muted">Upload your website logo. Recommended size: 200x60px or similar
+                                    ratio.</p>
+
                                 <?php if (!empty($current_logo) && file_exists('../' . $current_logo)): ?>
                                     <div class="mb-3">
                                         <strong>Current Logo:</strong><br>
-                                        <img src="../<?php echo htmlspecialchars($current_logo); ?>" alt="Current Logo" class="preview-image mt-2">
+                                        <img src="../<?php echo htmlspecialchars($current_logo); ?>" alt="Current Logo"
+                                            class="preview-image mt-2">
                                     </div>
                                 <?php endif; ?>
-                                
+
                                 <form method="POST" enctype="multipart/form-data" id="logoForm">
                                     <input type="hidden" name="action" value="upload_logo">
                                     <div class="upload-area" onclick="document.getElementById('logoFile').click()">
                                         <i class="fas fa-cloud-upload-alt fa-3x upload-icon"></i>
                                         <p class="mb-2 fw-bold">Click to upload logo or drag and drop</p>
                                         <small class="text-muted">JPG, JPEG, PNG, GIF, SVG (Max: 2MB)</small>
-                                        <input type="file" id="logoFile" name="logo" accept=".jpg,.jpeg,.png,.gif,.svg" style="display: none;" onchange="previewLogo(this)">
+                                        <input type="file" id="logoFile" name="logo" accept=".jpg,.jpeg,.png,.gif,.svg"
+                                            style="display: none;" onchange="previewLogo(this)">
                                     </div>
                                     <div id="logoPreview" class="mt-3" style="display: none;">
                                         <img id="logoPreviewImg" class="preview-image">
@@ -446,7 +421,8 @@ $current_favicon = getSetting('website_favicon');
                                             <button type="submit" class="btn btn-success me-2">
                                                 <i class="fas fa-upload me-2"></i>Upload Logo
                                             </button>
-                                            <button type="button" class="btn btn-secondary" onclick="clearLogoPreview()">
+                                            <button type="button" class="btn btn-secondary"
+                                                onclick="clearLogoPreview()">
                                                 <i class="fas fa-times me-2"></i>Cancel
                                             </button>
                                         </div>
@@ -456,29 +432,34 @@ $current_favicon = getSetting('website_favicon');
                         </div>
                     </div>
                 </div>
-                
+
                 <div class="row">
                     <!-- Website Favicon -->
                     <div class="col-lg-6">
                         <div class="content-card">
                             <div class="setting-section">
                                 <h4><i class="fas fa-star me-2"></i>Website Favicon</h4>
-                                <p class="text-muted">Upload your website favicon (the small icon that appears in browser tabs).</p>
-                                
+                                <p class="text-muted">Upload your website favicon (the small icon that appears in
+                                    browser tabs).</p>
+
                                 <?php if (!empty($current_favicon) && file_exists('../' . $current_favicon)): ?>
                                     <div class="mb-3">
                                         <strong>Current Favicon:</strong><br>
-                                        <img src="../<?php echo htmlspecialchars($current_favicon); ?>" alt="Current Favicon" class="favicon-preview mt-2">
+                                        <img src="../<?php echo htmlspecialchars($current_favicon); ?>"
+                                            alt="Current Favicon" class="favicon-preview mt-2">
                                     </div>
                                 <?php endif; ?>
-                                
+
                                 <form method="POST" enctype="multipart/form-data" id="faviconForm">
                                     <input type="hidden" name="action" value="upload_favicon">
                                     <div class="upload-area" onclick="document.getElementById('faviconFile').click()">
                                         <i class="fas fa-star fa-3x upload-icon"></i>
                                         <p class="mb-2 fw-bold">Click to upload favicon or drag and drop</p>
-                                        <small class="text-muted">ICO, PNG, JPG, JPEG, GIF (Max: 1MB, Recommended: 32x32px)</small>
-                                        <input type="file" id="faviconFile" name="favicon" accept=".ico,.png,.jpg,.jpeg,.gif" style="display: none;" onchange="previewFavicon(this)">
+                                        <small class="text-muted">ICO, PNG, JPG, JPEG, GIF (Max: 1MB, Recommended:
+                                            32x32px)</small>
+                                        <input type="file" id="faviconFile" name="favicon"
+                                            accept=".ico,.png,.jpg,.jpeg,.gif" style="display: none;"
+                                            onchange="previewFavicon(this)">
                                     </div>
                                     <div id="faviconPreview" class="mt-3" style="display: none;">
                                         <img id="faviconPreviewImg" class="favicon-preview">
@@ -486,7 +467,8 @@ $current_favicon = getSetting('website_favicon');
                                             <button type="submit" class="btn btn-success me-2">
                                                 <i class="fas fa-upload me-2"></i>Upload Favicon
                                             </button>
-                                            <button type="button" class="btn btn-secondary" onclick="clearFaviconPreview()">
+                                            <button type="button" class="btn btn-secondary"
+                                                onclick="clearFaviconPreview()">
                                                 <i class="fas fa-times me-2"></i>Cancel
                                             </button>
                                         </div>
@@ -495,22 +477,24 @@ $current_favicon = getSetting('website_favicon');
                             </div>
                         </div>
                     </div>
-                    
+
                     <!-- Settings Info -->
                     <div class="col-lg-6">
                         <div class="content-card">
                             <h4><i class="fas fa-info-circle me-2"></i>Settings Information</h4>
-                            
+
                             <div class="info-card">
                                 <h6><i class="fas fa-lightbulb me-2"></i>Tips for Best Results:</h6>
                                 <ul class="mb-0">
-                                    <li><strong>Logo:</strong> Use PNG or SVG for best quality. Recommended size: 200x60px</li>
-                                    <li><strong>Favicon:</strong> Use ICO or PNG format. Size should be 32x32px or 16x16px</li>
+                                    <li><strong>Logo:</strong> Use PNG or SVG for best quality. Recommended size:
+                                        200x60px</li>
+                                    <li><strong>Favicon:</strong> Use ICO or PNG format. Size should be 32x32px or
+                                        16x16px</li>
                                     <li><strong>File Size:</strong> Keep files small for faster loading</li>
                                     <li><strong>Format:</strong> PNG supports transparency, JPG is smaller</li>
                                 </ul>
                             </div>
-                            
+
                             <div class="mt-4">
                                 <h6 class="text-maroon mb-3">Current Settings Summary:</h6>
                                 <div class="settings-table">
@@ -529,7 +513,8 @@ $current_favicon = getSetting('website_favicon');
                                             <tr>
                                                 <td><strong>Logo</strong></td>
                                                 <td>
-                                                    <span class="badge <?php echo !empty($current_logo) ? 'bg-success' : 'bg-secondary'; ?>">
+                                                    <span
+                                                        class="badge <?php echo !empty($current_logo) ? 'bg-success' : 'bg-secondary'; ?>">
                                                         <?php echo !empty($current_logo) ? 'Uploaded' : 'Not set'; ?>
                                                     </span>
                                                 </td>
@@ -537,7 +522,8 @@ $current_favicon = getSetting('website_favicon');
                                             <tr>
                                                 <td><strong>Favicon</strong></td>
                                                 <td>
-                                                    <span class="badge <?php echo !empty($current_favicon) ? 'bg-success' : 'bg-secondary'; ?>">
+                                                    <span
+                                                        class="badge <?php echo !empty($current_favicon) ? 'bg-success' : 'bg-secondary'; ?>">
                                                         <?php echo !empty($current_favicon) ? 'Uploaded' : 'Not set'; ?>
                                                     </span>
                                                 </td>
@@ -552,61 +538,61 @@ $current_favicon = getSetting('website_favicon');
             </div>
         </div>
     </div>
-    
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         // Logo preview function
         function previewLogo(input) {
             if (input.files && input.files[0]) {
                 const reader = new FileReader();
-                reader.onload = function(e) {
+                reader.onload = function (e) {
                     document.getElementById('logoPreviewImg').src = e.target.result;
                     document.getElementById('logoPreview').style.display = 'block';
                 };
                 reader.readAsDataURL(input.files[0]);
             }
         }
-        
+
         // Clear logo preview
         function clearLogoPreview() {
             document.getElementById('logoFile').value = '';
             document.getElementById('logoPreview').style.display = 'none';
         }
-        
+
         // Favicon preview function
         function previewFavicon(input) {
             if (input.files && input.files[0]) {
                 const reader = new FileReader();
-                reader.onload = function(e) {
+                reader.onload = function (e) {
                     document.getElementById('faviconPreviewImg').src = e.target.result;
                     document.getElementById('faviconPreview').style.display = 'block';
                 };
                 reader.readAsDataURL(input.files[0]);
             }
         }
-        
+
         // Clear favicon preview
         function clearFaviconPreview() {
             document.getElementById('faviconFile').value = '';
             document.getElementById('faviconPreview').style.display = 'none';
         }
-        
+
         // Drag and drop functionality
         function setupDragAndDrop(uploadArea, fileInput) {
-            uploadArea.addEventListener('dragover', function(e) {
+            uploadArea.addEventListener('dragover', function (e) {
                 e.preventDefault();
                 uploadArea.classList.add('dragover');
             });
-            
-            uploadArea.addEventListener('dragleave', function(e) {
+
+            uploadArea.addEventListener('dragleave', function (e) {
                 e.preventDefault();
                 uploadArea.classList.remove('dragover');
             });
-            
-            uploadArea.addEventListener('drop', function(e) {
+
+            uploadArea.addEventListener('drop', function (e) {
                 e.preventDefault();
                 uploadArea.classList.remove('dragover');
-                
+
                 const files = e.dataTransfer.files;
                 if (files.length > 0) {
                     fileInput.files = files;
@@ -614,18 +600,18 @@ $current_favicon = getSetting('website_favicon');
                 }
             });
         }
-        
+
         // Initialize drag and drop
-        document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', function () {
             const logoUploadArea = document.querySelector('#logoForm .upload-area');
             const logoFileInput = document.getElementById('logoFile');
             setupDragAndDrop(logoUploadArea, logoFileInput);
-            
+
             const faviconUploadArea = document.querySelector('#faviconForm .upload-area');
             const faviconFileInput = document.getElementById('faviconFile');
             setupDragAndDrop(faviconUploadArea, faviconFileInput);
         });
-        
+
         // Auto-dismiss alerts after 5 seconds
         setTimeout(() => {
             const alerts = document.querySelectorAll('.alert-dismissible');
@@ -637,4 +623,5 @@ $current_favicon = getSetting('website_favicon');
         }, 5000);
     </script>
 </body>
+
 </html>
