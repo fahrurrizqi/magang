@@ -49,4 +49,32 @@ if (!function_exists('getQuestionsForCurrentAudio')) {
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 }
+
+if (!function_exists('getSectionProgress')) {
+    function getSectionProgress($test_session, $section)
+    {
+        global $conn;
+
+        // Get all answered questions for this section
+        $stmt = $conn->prepare("
+            SELECT tq.question_order, ju.jawaban 
+            FROM test_questions tq
+            LEFT JOIN jawaban_user ju ON tq.question_id = ju.id_soal 
+                AND ju.test_session = tq.test_session 
+                AND ju.section = tq.section
+            WHERE tq.test_session = ? AND tq.section = ?
+            ORDER BY tq.question_order ASC
+        ");
+        $stmt->bind_param("ss", $test_session, $section);
+        $stmt->execute();
+        $result = $stmt->get_result();
+
+        $progress = [];
+        while ($row = $result->fetch_assoc()) {
+            $progress[$row['question_order']] = !empty($row['jawaban']);
+        }
+
+        return $progress;
+    }
+}
 ?>

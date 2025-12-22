@@ -2,127 +2,119 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
-// IMPORTANT: Configure session BEFORE starting it
-// Increase session timeout to 4 hours for exam (TOEFL takes ~2 hours + buffer)
-ini_set('session.gc_maxlifetime', 14400); // 4 hours in seconds
-ini_set('session.cookie_lifetime', 14400); // 4 hours
-session_set_cookie_params(14400); // 4 hours
+// Configure session
+ini_set('session.gc_maxlifetime', 14400); // 4 hours
+ini_set('session.cookie_lifetime', 14400);
+session_set_cookie_params(14400);
 
 session_start();
 
-// Refresh session activity to prevent timeout
-// This updates the session file modification time
-if (isset($_SESSION['LAST_ACTIVITY']) && (time() - $_SESSION['LAST_ACTIVITY'] > 600)) {
-    // If last activity was more than 10 minutes ago, regenerate session ID
-    session_regenerate_id(true);
+// Refresh session activity
+if (isset($_SESSION['LAST_ACTIVITY']) && (time() - $_SESSION['LAST_ACTIVITY'] > 1800)) {
+    session_unset();
+    session_destroy();
+    header("Location: ../login.php?message=Session expired.");
+    exit();
 }
-$_SESSION['LAST_ACTIVITY'] = time(); // Update last activity timestamp
+$_SESSION['LAST_ACTIVITY'] = time();
+
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
 require_once '../includes/test_helper.php';
 
-// Check if user is logged in and is student
+// Auth Check
 if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'student') {
     header("Location: ../login.php");
     exit();
 }
 
-// Fetch dynamic website settings
 $website_title = getWebsiteTitle();
-$website_logo = getWebsiteLogo();
-
 $section = $_GET['section'] ?? 'listening';
 $question_num = (int) ($_GET['q'] ?? 1);
 $start_new = $_GET['start'] ?? 0;
-$test_type = $_GET['type'] ?? 'exam'; // trial or exam
+$test_type = $_GET['type'] ?? 'exam';
 
-// Validate test type
 if (!in_array($test_type, ['trial', 'exam'])) {
     $test_type = 'exam';
 }
 
-// Generate new test session if starting
+// Initialize Test Session
 if ($start_new) {
     $_SESSION['test_session'] = generateTestSession();
     $_SESSION['test_start_time'] = time();
     $_SESSION['test_type'] = $test_type;
     $_SESSION['current_section'] = $section;
 
-    // For trial, only generate questions for the selected section
     if ($test_type == 'trial') {
         generateTrialQuestions($_SESSION['test_session'], $_SESSION['user_id'], $section);
     } else {
-        // For exam, generate all sections
         generateRandomizedQuestions($_SESSION['test_session'], $_SESSION['user_id']);
     }
 
-    // Set section start time for timer
+    // Set section start for timer
     $_SESSION['section_start_time'] = time();
+
+    // Redirect to clean URL
+    header("Location: test.php?section=$section&q=1&type=$test_type");
+    exit();
 }
 
-// Check if test session exists
 if (!isset($_SESSION['test_session'])) {
     header("Location: index.php");
     exit();
 }
 
-// For exam type, ensure sections are completed in order
+// Sequence Validation for Exam
 if ($_SESSION['test_type'] == 'exam') {
     $required_sections = ['listening', 'structure', 'reading'];
     $current_section_index = array_search($section, $required_sections);
 
-    // Check if previous sections are completed
     for ($i = 0; $i < $current_section_index; $i++) {
         $prev_section = $required_sections[$i];
-        $completed = checkSectionCompleted($_SESSION['test_session'], $prev_section);
-        if (!$completed) {
-            header("Location: test.php?section=$prev_section&q=1");
+        if (!checkSectionCompleted($_SESSION['test_session'], $prev_section)) {
+            header("Location: test.php?section=$prev_section&q=1&type=exam");
             exit();
         }
     }
 }
 
-// Handle answer submission
+// Handle Answer Submission
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $answer = $_POST['answer'];
     $question_id = $_POST['question_id'];
     $section_type = $_POST['section'];
 
-    // Save answer to database
     $stmt = $conn->prepare("INSERT INTO jawaban_user (id_user, id_soal, jawaban, section, test_session, test_type) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE jawaban = VALUES(jawaban)");
     $stmt->bind_param("iissss", $_SESSION['user_id'], $question_id, $answer, $section_type, $_SESSION['test_session'], $_SESSION['test_type']);
     $stmt->execute();
 
-    // Determine next question or section
-    if ($_SESSION['test_type'] == 'trial') {
-        // For trial, stay in the same section or go to result
-        $total_questions = getTotalQuestions($section);
-        if ($question_num < $total_questions) {
-            header("Location: test.php?section=$section&q=" . ($question_num + 1) . "&type=trial");
+    $next_q = $question_num + 1;
+    $total_qs = getTotalQuestions($section);
+
+    if ($test_type == 'trial') {
+        if ($next_q <= $total_qs) {
+            header("Location: test.php?section=$section&q=$next_q&type=trial");
         } else {
             header("Location: result.php?type=trial&section=$section");
         }
     } else {
-        // For exam, follow the sequence
         if ($section == 'listening') {
-            if ($question_num < 48) {
-                header("Location: test.php?section=listening&q=" . ($question_num + 1) . "&type=exam");
+            if ($next_q <= 48) {
+                header("Location: test.php?section=listening&q=$next_q&type=exam");
             } else {
-                // Reset section timer for next section
-                $_SESSION['section_start_time'] = time();
+                $_SESSION['section_start_time'] = time(); // Reset for next section
                 header("Location: test.php?section=structure&q=1&type=exam");
             }
         } elseif ($section == 'structure') {
-            if ($question_num < 40) {
-                header("Location: test.php?section=structure&q=" . ($question_num + 1) . "&type=exam");
+            if ($next_q <= 40) {
+                header("Location: test.php?section=structure&q=$next_q&type=exam");
             } else {
-                // Reset section timer for next section
                 $_SESSION['section_start_time'] = time();
                 header("Location: test.php?section=reading&q=1&type=exam");
             }
         } else { // reading
-            if ($question_num < 50) {
-                header("Location: test.php?section=reading&q=" . ($question_num + 1) . "&type=exam");
+            if ($next_q <= 50) {
+                header("Location: test.php?section=reading&q=$next_q&type=exam");
             } else {
                 header("Location: result.php?type=exam");
             }
@@ -131,387 +123,70 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     exit();
 }
 
-// Get current question from randomized set
+// Fetch Data for Display
 $question = getRandomizedQuestion($_SESSION['test_session'], $section, $question_num);
-$passage = null;
-$audio = null;
 
 if (!$question) {
+    // If question not found (e.g., out of bounds), redirect or error
     header("Location: index.php");
     exit();
 }
 
-// Get additional data based on section
-// Initialize variables to prevent undefined variable errors
+// Fetch Section Progress (Question Map)
+$progress_map = getSectionProgress($_SESSION['test_session'], $section);
+
+// Fetch Audio/Passage Info
 $audio = null;
 $passage = null;
+$audio_questions = [];
+$is_new_audio = false;
 
 if ($section == 'listening') {
-    $stmt = $conn->prepare("SELECT * FROM audio_listening WHERE id_audio = ?");
-    $stmt->bind_param("i", $question['id_audio']);
-    $stmt->execute();
-    $audio_result = $stmt->get_result();
-    if ($audio_result->num_rows > 0) {
-        $audio = $audio_result->fetch_assoc();
+    $is_new_audio = isNewAudio($_SESSION['test_session'], $section, $question_num);
+    $audio_questions = getQuestionsForCurrentAudio($_SESSION['test_session'], $section, $question_num);
+
+    // Get Audio Details
+    if (isset($question['id_audio'])) {
+        $stmt = $conn->prepare("SELECT * FROM audio_listening WHERE id_audio = ?");
+        $stmt->bind_param("i", $question['id_audio']);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        if ($res->num_rows > 0)
+            $audio = $res->fetch_assoc();
     }
 } elseif ($section == 'reading') {
-    $stmt = $conn->prepare("SELECT * FROM teks_bacaan WHERE id_teks = ?");
-    $stmt->bind_param("i", $question['id_teks']);
-    $stmt->execute();
-    $passage_result = $stmt->get_result();
-    if ($passage_result->num_rows > 0) {
-        $passage = $passage_result->fetch_assoc();
-    } else {
-        // Create dummy passage for missing data
-        $passage = [
-            'id_teks' => $question['id_teks'],
-            'judul' => 'Reading Passage ' . $question['id_teks'],
-            'isi_teks' => '[Reading passage content is missing from database. Please contact administrator.]'
-        ];
+    if (isset($question['id_teks'])) {
+        $stmt = $conn->prepare("SELECT * FROM teks_bacaan WHERE id_teks = ?");
+        $stmt->bind_param("i", $question['id_teks']);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        if ($res->num_rows > 0) {
+            $passage = $res->fetch_assoc();
+        } else {
+            $passage = ['judul' => 'Passage', 'isi_teks' => 'Passage content missing.'];
+        }
     }
 }
 
-// Timer settings (in seconds)
+// Timer Logic
 $timer_settings = [
-    'listening' => 35 * 60,  // 35 minutes
-    'structure' => 25 * 60,  // 25 minutes
-    'reading' => 55 * 60     // 55 minutes
+    'listening' => 35 * 60,
+    'structure' => 25 * 60,
+    'reading' => 55 * 60
 ];
-
 $section_titles = [
     'listening' => 'Listening Comprehension',
     'structure' => 'Structure & Written Expression',
     'reading' => 'Reading Comprehension'
 ];
 
-$total_questions = [
-    'listening' => 48,
-    'structure' => 40,
-    'reading' => 50
-];
-
-// Calculate remaining time for current section
 $section_start_time = $_SESSION['section_start_time'] ?? time();
 $elapsed_time = time() - $section_start_time;
 $remaining_time = max(0, $timer_settings[$section] - $elapsed_time);
 
-// Get audio context for listening section
-$is_new_audio = false;
-$audio_questions = [];
-$current_audio_info = null;
+// Total questions for map
+$total_questions = getTotalQuestions($section);
 
-if ($section == 'listening') {
-    $is_new_audio = isNewAudio($_SESSION['test_session'], $section, $question_num);
-    $audio_questions = getQuestionsForCurrentAudio($_SESSION['test_session'], $section, $question_num);
-    $current_audio_info = getCurrentAudioInfo($_SESSION['test_session'], $section, $question_num);
-}
-
-// Helper functions
-function generateTrialQuestions($test_session, $user_id, $section)
-{
-    global $conn;
-
-    // Clear any existing randomized questions for this session
-    $conn->query("DELETE FROM test_questions WHERE test_session = '$test_session'");
-
-    if ($section == 'listening') {
-        // For listening, group questions by audio to maintain context
-        $audio_query = $conn->query("
-            SELECT DISTINCT al.id_audio, COUNT(sl.id_soal) as question_count
-            FROM audio_listening al 
-            JOIN soal_listening sl ON al.id_audio = sl.id_audio 
-            GROUP BY al.id_audio 
-            ORDER BY RAND()
-        ");
-
-        $order = 1;
-        $total_questions = 0;
-
-        while (($audio = $audio_query->fetch_assoc()) && $total_questions < 48) {
-            // Get all questions for this audio
-            $stmt = $conn->prepare("
-                SELECT id_soal FROM soal_listening 
-                WHERE id_audio = ? 
-                ORDER BY id_soal
-            ");
-            $stmt->bind_param("i", $audio['id_audio']);
-            $stmt->execute();
-            $questions_result = $stmt->get_result();
-
-            while (($question = $questions_result->fetch_assoc()) && $total_questions < 48) {
-                $stmt = $conn->prepare("INSERT INTO test_questions (test_session, user_id, section, question_id, question_order, test_type) VALUES (?, ?, 'listening', ?, ?, 'trial')");
-                $stmt->bind_param("siis", $test_session, $user_id, $question['id_soal'], $order);
-                $stmt->execute();
-                $order++;
-                $total_questions++;
-            }
-        }
-    } elseif ($section == 'structure') {
-        $questions = $conn->query("SELECT id_soal FROM soal_structure ORDER BY RAND() LIMIT 40");
-        $order = 1;
-        while ($row = $questions->fetch_assoc()) {
-            $stmt = $conn->prepare("INSERT INTO test_questions (test_session, user_id, section, question_id, question_order, test_type) VALUES (?, ?, 'structure', ?, ?, 'trial')");
-            $stmt->bind_param("siis", $test_session, $user_id, $row['id_soal'], $order);
-            $stmt->execute();
-            $order++;
-        }
-    } elseif ($section == 'reading') {
-        $questions = $conn->query("SELECT id_soal FROM soal_reading ORDER BY RAND() LIMIT 50");
-        $order = 1;
-        while ($row = $questions->fetch_assoc()) {
-            $stmt = $conn->prepare("INSERT INTO test_questions (test_session, user_id, section, question_id, question_order, test_type) VALUES (?, ?, 'reading', ?, ?, 'trial')");
-            $stmt->bind_param("siis", $test_session, $user_id, $row['id_soal'], $order);
-            $stmt->execute();
-            $order++;
-        }
-    }
-}
-
-function generateRandomizedQuestions($test_session, $user_id)
-{
-    global $conn;
-
-    // Clear any existing randomized questions for this session
-    $stmt = $conn->prepare("DELETE FROM test_questions WHERE test_session = ?");
-    $stmt->bind_param("s", $test_session);
-    $stmt->execute();
-
-    $global_order = 1;
-
-    // ==========================================
-    // 1. LISTENING SECTION (Target: ~50 Questions)
-    // ==========================================
-
-    // Part A: Short Conversations (30 questions, 1 per audio)
-    $part_a_query = $conn->query("
-        SELECT al.id_audio, sl.id_soal 
-        FROM audio_listening al 
-        JOIN soal_listening sl ON al.id_audio = sl.id_audio 
-        WHERE al.tipe_part = 'A' 
-        ORDER BY RAND() 
-        LIMIT 30
-    ");
-
-    while ($row = $part_a_query->fetch_assoc()) {
-        insertTestQuestion($test_session, $user_id, 'listening', $row['id_soal'], $global_order);
-        $global_order++;
-    }
-
-    // Part B: Longer Conversations (2 audios, ~7-8 questions)
-    $part_b_audio = $conn->query("
-        SELECT id_audio 
-        FROM audio_listening 
-        WHERE tipe_part = 'B' 
-        ORDER BY RAND() 
-        LIMIT 2
-    ");
-
-    while ($audio = $part_b_audio->fetch_assoc()) {
-        $questions = $conn->query("SELECT id_soal FROM soal_listening WHERE id_audio = " . $audio['id_audio'] . " ORDER BY id_soal");
-        while ($q = $questions->fetch_assoc()) {
-            insertTestQuestion($test_session, $user_id, 'listening', $q['id_soal'], $global_order);
-            $global_order++;
-        }
-    }
-
-    // Part C: Talks/Lectures (3 audios, ~12 questions)
-    $part_c_audio = $conn->query("
-        SELECT id_audio 
-        FROM audio_listening 
-        WHERE tipe_part = 'C' 
-        ORDER BY RAND() 
-        LIMIT 3
-    ");
-
-    while ($audio = $part_c_audio->fetch_assoc()) {
-        $questions = $conn->query("SELECT id_soal FROM soal_listening WHERE id_audio = " . $audio['id_audio'] . " ORDER BY id_soal");
-        while ($q = $questions->fetch_assoc()) {
-            insertTestQuestion($test_session, $user_id, 'listening', $q['id_soal'], $global_order);
-            $global_order++;
-        }
-    }
-
-    // ==========================================
-    // 2. STRUCTURE SECTION (Target: 40 Questions)
-    // ==========================================
-
-    // Part A: Sentence Completion (Questions 1-15)
-    $struct_a = $conn->query("SELECT id_soal FROM soal_structure WHERE part = 'A' ORDER BY RAND() LIMIT 15");
-    while ($row = $struct_a->fetch_assoc()) {
-        insertTestQuestion($test_session, $user_id, 'structure', $row['id_soal'], $global_order);
-        $global_order++;
-    }
-
-    // Part B: Error Recognition (Questions 16-40)
-    $struct_b = $conn->query("SELECT id_soal FROM soal_structure WHERE part = 'B' ORDER BY RAND() LIMIT 25");
-    while ($row = $struct_b->fetch_assoc()) {
-        insertTestQuestion($test_session, $user_id, 'structure', $row['id_soal'], $global_order);
-        $global_order++;
-    }
-
-    // ==========================================
-    // 3. READING SECTION (Target: 50 Questions)
-    // ==========================================
-
-    // Select 5 passages
-    $passages = $conn->query("SELECT DISTINCT id_teks FROM soal_reading WHERE id_teks IS NOT NULL ORDER BY RAND() LIMIT 5");
-
-    while ($passage = $passages->fetch_assoc()) {
-        $questions = $conn->query("SELECT id_soal FROM soal_reading WHERE id_teks = " . $passage['id_teks'] . " ORDER BY id_soal LIMIT 10");
-        while ($q = $questions->fetch_assoc()) {
-            insertTestQuestion($test_session, $user_id, 'reading', $q['id_soal'], $global_order);
-            $global_order++;
-        }
-    }
-}
-
-function insertTestQuestion($session, $uid, $section, $qid, $order)
-{
-    global $conn;
-    $stmt = $conn->prepare("INSERT INTO test_questions (test_session, user_id, section, question_id, question_order, test_type) VALUES (?, ?, ?, ?, ?, 'exam')");
-    $stmt->bind_param("sissi", $session, $uid, $section, $qid, $order);
-    $stmt->execute();
-}
-
-function getRandomizedQuestion($test_session, $section, $question_num)
-{
-    global $conn;
-
-    if ($section == 'listening') {
-        $stmt = $conn->prepare("
-            SELECT sl.*, tq.question_id as id_soal
-            FROM test_questions tq 
-            JOIN soal_listening sl ON tq.question_id = sl.id_soal 
-            WHERE tq.test_session = ? AND tq.section = 'listening' AND tq.question_order = ?
-        ");
-    } elseif ($section == 'structure') {
-        $stmt = $conn->prepare("
-            SELECT ss.*, tq.question_id as id_soal
-            FROM test_questions tq 
-            JOIN soal_structure ss ON tq.question_id = ss.id_soal 
-            WHERE tq.test_session = ? AND tq.section = 'structure' AND tq.question_order = ?
-        ");
-    } else { // reading
-        $stmt = $conn->prepare("
-            SELECT sr.*, tq.question_id as id_soal
-            FROM test_questions tq 
-            JOIN soal_reading sr ON tq.question_id = sr.id_soal 
-            WHERE tq.test_session = ? AND tq.section = 'reading' AND tq.question_order = ?
-        ");
-    }
-
-    $stmt->bind_param("si", $test_session, $question_num);
-    $stmt->execute();
-    $result = $stmt->get_result();
-
-    if ($result->num_rows > 0) {
-        return $result->fetch_assoc();
-    }
-
-    return null;
-}
-
-function checkSectionCompleted($test_session, $section)
-{
-    global $conn;
-
-    $total_questions = getTotalQuestions($section);
-    $stmt = $conn->prepare("
-        SELECT COUNT(*) as answered 
-        FROM jawaban_user ju 
-        JOIN test_questions tq ON ju.id_soal = tq.question_id AND ju.test_session = tq.test_session
-        WHERE ju.test_session = ? AND ju.section = ?
-    ");
-    $stmt->bind_param("ss", $test_session, $section);
-    $stmt->execute();
-    $result = $stmt->get_result()->fetch_assoc();
-
-    return $result['answered'] >= $total_questions;
-}
-
-function getTotalQuestions($section)
-{
-    return [
-        'listening' => 48,
-        'structure' => 40,
-        'reading' => 50
-    ][$section];
-}
-
-function getCurrentAudioInfo($test_session, $section, $question_num)
-{
-    global $conn;
-
-    if ($section !== 'listening')
-        return null;
-
-    $stmt = $conn->prepare("
-        SELECT al.*, tq.question_id, tq.question_order
-        FROM test_questions tq 
-        JOIN soal_listening sl ON tq.question_id = sl.id_soal 
-        JOIN audio_listening al ON sl.id_audio = al.id_audio
-        WHERE tq.test_session = ? AND tq.section = 'listening' AND tq.question_order = ?
-    ");
-    $stmt->bind_param("si", $test_session, $question_num);
-    $stmt->execute();
-    $result = $stmt->get_result();
-
-    if ($result->num_rows > 0) {
-        return $result->fetch_assoc();
-    }
-
-    return null;
-}
-
-function isNewAudio($test_session, $section, $question_num)
-{
-    global $conn;
-
-    if ($section !== 'listening' || $question_num <= 1)
-        return true;
-
-    // Get current audio ID
-    $current_audio = getCurrentAudioInfo($test_session, $section, $question_num);
-    if (!$current_audio)
-        return false;
-
-    // Get previous audio ID
-    $prev_audio = getCurrentAudioInfo($test_session, $section, $question_num - 1);
-    if (!$prev_audio)
-        return true;
-
-    return $current_audio['id_audio'] != $prev_audio['id_audio'];
-}
-
-function getQuestionsForCurrentAudio($test_session, $section, $question_num)
-{
-    global $conn;
-
-    if ($section !== 'listening')
-        return [];
-
-    $current_audio = getCurrentAudioInfo($test_session, $section, $question_num);
-    if (!$current_audio)
-        return [];
-
-    $stmt = $conn->prepare("
-        SELECT tq.question_order, sl.id_soal
-        FROM test_questions tq 
-        JOIN soal_listening sl ON tq.question_id = sl.id_soal 
-        WHERE tq.test_session = ? AND tq.section = 'listening' AND sl.id_audio = ?
-        ORDER BY tq.question_order
-    ");
-    $stmt->bind_param("si", $test_session, $current_audio['id_audio']);
-    $stmt->execute();
-    $result = $stmt->get_result();
-
-    $questions = [];
-    while ($row = $result->fetch_assoc()) {
-        $questions[] = $row;
-    }
-
-    return $questions;
-}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -519,478 +194,501 @@ function getQuestionsForCurrentAudio($test_session, $section, $question_num)
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo htmlspecialchars($website_title); ?> - <?php echo $section_titles[$section]; ?></title>
-    <?php echo getFaviconHTML(); ?>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
+    <title>Test Interface - <?php echo htmlspecialchars($website_title); ?></title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap"
         rel="stylesheet">
-    <link href="../includes/maroon-theme.css" rel="stylesheet">
-
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="../includes/modern-theme.css" rel="stylesheet">
     <style>
+        /* Test Interface Specific Overrides */
         body {
-            font-family: 'Poppins', sans-serif;
-            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            background-color: var(--background);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
         }
 
-        .timer {
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            background: linear-gradient(135deg, #2859bd, #4a7be0);
-            color: #ffffff;
-            padding: 10px 20px;
-            border-radius: 25px;
-            font-weight: bold;
-            font-size: 1.2rem;
-            z-index: 1000;
-            box-shadow: 0 4px 15px rgba(40, 89, 189, 0.3);
-            min-width: 120px;
-            text-align: center;
-            border: 2px solid #1a3c8a;
+        /* Layout */
+        .sidebar {
+            width: 340px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem;
+            overflow-y: auto;
+            flex-shrink: 0;
+            z-index: 10;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.02);
         }
 
-        .timer.warning {
-            background: linear-gradient(135deg, #ffac00, #ffc107);
-            color: #212529;
-        }
-
-        .timer.danger {
-            background: linear-gradient(135deg, #dc3545, #b02a37);
-            animation: pulse 1s infinite;
-        }
-
-        @keyframes pulse {
-            0% {
-                transform: scale(1);
-            }
-
-            50% {
-                transform: scale(1.05);
-            }
-
-            100% {
-                transform: scale(1);
-            }
-        }
-
-        .question-container {
-            background: #ffffff;
-            border: 2px solid #2859bd;
-            border-radius: 15px;
+        .main-content {
+            flex: 1;
             padding: 2rem;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-            margin-bottom: 2rem;
-            transition: all 0.3s ease;
+            overflow-y: auto;
+            position: relative;
         }
 
-        .question-container:hover {
-            box-shadow: 0 8px 25px rgba(40, 89, 189, 0.2);
-        }
-
-        .progress-container {
-            background: #ffffff;
-            border: 2px solid #2859bd;
-            border-radius: 15px;
-            padding: 1rem;
-            margin-bottom: 2rem;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-        }
-
-        .audio-container {
-            background: linear-gradient(135deg, rgba(40, 89, 189, 0.05), rgba(255, 255, 255, 0.9));
-            border: 2px solid #2859bd;
-            border-radius: 10px;
+        /* Timer */
+        .timer-card {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
             padding: 1.5rem;
+            border-radius: 16px;
+            text-align: center;
             margin-bottom: 2rem;
-            border-left: 6px solid #2859bd;
+            box-shadow: 0 10px 20px -5px rgba(37, 99, 235, 0.4);
+            position: sticky;
+            top: 0;
         }
 
+        .timer-display {
+            font-size: 2.25rem;
+            font-weight: 700;
+            font-family: 'Poppins', sans-serif;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -1px;
+            line-height: 1;
+            margin-top: 0.5rem;
+        }
+
+        .timer-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.9;
+            font-weight: 600;
+        }
+
+        /* Question Map */
+        .map-header {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .question-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.5rem;
+        }
+
+        .q-node {
+            aspect-ratio: 1;
+            border-radius: 10px;
+            background: var(--background);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            text-decoration: none;
+        }
+
+        .q-node:hover {
+            border-color: var(--primary-light);
+            background: #f8fafc;
+            transform: translateY(-2px);
+        }
+
+        .q-node.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
+            font-weight: 700;
+        }
+
+        .q-node.answered {
+            background: #dbeafe;
+            /* Light blue */
+            color: var(--primary);
+            border-color: #bfdbfe;
+        }
+
+        .q-node.answered:hover {
+            background: #bfdbfe;
+        }
+
+        /* Content Area */
+        .section-header {
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .section-badge {
+            background: #eff6ff;
+            color: var(--primary);
+            padding: 0.5rem 1rem;
+            border-radius: 100px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            border: 1px solid #dbeafe;
+        }
+
+        /* Audio Player */
+        .audio-player-container {
+            background: white;
+            padding: 1.25rem;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .audio-info {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        /* Passage */
         .passage-container {
-            background: linear-gradient(135deg, rgba(40, 89, 189, 0.03), rgba(255, 255, 255, 0.9));
-            border: 2px solid #2859bd;
-            border-radius: 10px;
-            padding: 1.5rem;
+            background: white;
+            padding: 2rem;
+            border-radius: 16px;
+            border: 1px solid var(--border);
             margin-bottom: 2rem;
-            border-left: 6px solid #4a7be0;
             max-height: 400px;
             overflow-y: auto;
+            line-height: 1.8;
+            font-size: 1.05rem;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.02);
         }
 
-        .option-card {
-            border: 2px solid #2859bd;
-            border-radius: 10px;
-            padding: 1rem;
-            margin-bottom: 0.5rem;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            background: #ffffff;
+        /* Question Card */
+        .question-card {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 20px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border);
         }
 
-        .option-card:hover {
-            border-color: #4a7be0;
-            background: linear-gradient(135deg, rgba(40, 89, 189, 0.05), rgba(255, 255, 255, 0.9));
-            transform: translateX(5px);
-        }
-
-        .option-card.selected {
-            border-color: #2859bd;
-            background: linear-gradient(135deg, rgba(40, 89, 189, 0.1), rgba(74, 123, 224, 0.1));
-            box-shadow: 0 4px 15px rgba(40, 89, 189, 0.2);
-        }
-
-        .btn-nav {
-            border-radius: 12px;
-            padding: 12px 25px;
-            font-weight: 600;
-            transition: all 0.3s ease;
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, #2859bd, #4a7be0);
-            border: 2px solid #2859bd;
-            color: #ffffff;
-        }
-
-        .btn-primary:hover {
-            background: linear-gradient(135deg, #4a7be0, #7aa3f0);
-            color: #ffffff;
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(40, 89, 189, 0.3);
-        }
-
-        .btn-secondary {
-            background: linear-gradient(135deg, #ffffff, #f8f9fa);
-            border: 2px solid #2859bd;
-            color: #2859bd;
-        }
-
-        .btn-secondary:hover {
-            background: linear-gradient(135deg, #2859bd, #4a7be0);
-            color: #ffffff;
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(40, 89, 189, 0.3);
-        }
-
-        .test-type-badge {
-            padding: 0.25rem 0.75rem;
-            border-radius: 15px;
-            font-size: 0.8rem;
-            margin-left: 1rem;
-            font-weight: 600;
-        }
-
-        .trial-badge {
-            background: linear-gradient(135deg, #ffffff, #f8f9fa);
-            border: 2px solid #2859bd;
-            color: #2859bd;
-        }
-
-        .exam-badge {
-            background: linear-gradient(135deg, #2859bd, #4a7be0);
-            color: #ffffff;
-            border: 2px solid #1a3c8a;
-        }
-
-        .alert-sm {
-            padding: 0.5rem 0.75rem;
-            font-size: 0.875rem;
-        }
-
-        .alert-info {
-            background: linear-gradient(135deg, rgba(40, 89, 189, 0.05), rgba(255, 255, 255, 0.9));
-            border: 2px solid #2859bd;
-            border-radius: 12px;
-            color: #2859bd;
-        }
-
-        .badge {
-            background: linear-gradient(135deg, #2859bd, #4a7be0);
-            color: #ffffff;
-            border-radius: 8px;
-            padding: 0.5rem 0.75rem;
-            font-weight: 600;
-        }
-
-        /* Navigation */
-        nav.navbar {
-            background: linear-gradient(135deg, #2859bd 0%, #4a7be0 100%) !important;
-            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.1);
-        }
-
-        .navbar-brand {
-            color: #ffffff !important;
-            font-weight: 600;
-        }
-
-        .navbar-nav .nav-link {
-            color: rgba(255, 255, 255, 0.9) !important;
+        .question-text {
+            font-size: 1.25rem;
             font-weight: 500;
+            color: var(--text);
+            margin-bottom: 2rem;
+            line-height: 1.6;
         }
 
-        .navbar-text {
-            color: rgba(255, 255, 255, 0.9) !important;
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
         }
 
-        /* Text Colors */
-        h1,
-        h2,
-        h3,
-        h4,
-        h5,
-        h6 {
-            color: #2859bd;
+        .option-item {
+            display: flex;
+            align-items: center;
+            padding: 1.25rem 1.5rem;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            background: white;
         }
 
-        .fas {
-            color: #2859bd;
+        .option-item:hover {
+            border-color: #93c5fd;
+            background: #f8fafc;
+            transform: translateX(4px);
         }
 
-        .text-primary {
-            color: #2859bd !important;
+        .option-item.selected {
+            border-color: var(--primary);
+            background: #eff6ff;
         }
 
-        .progress-bar {
-            background: linear-gradient(135deg, #2859bd, #4a7be0);
+        .option-marker {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 2px solid #cbd5e1;
+            margin-right: 1.25rem;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            background: white;
+        }
+
+        .option-item.selected .option-marker {
+            border-color: var(--primary);
+            background: var(--primary);
+            color: white;
+        }
+
+        .actions {
+            margin-top: 2.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn-prev {
+            color: var(--text-secondary);
+            background: white;
+            border: 1px solid var(--border);
+            padding: 0.75rem 1.5rem;
+        }
+
+        .btn-prev:hover {
+            border-color: var(--text-secondary);
+            color: var(--text);
+        }
+
+        .btn-next {
+            padding: 1rem 2.5rem;
+            font-size: 1.1rem;
         }
     </style>
 </head>
 
 <body>
-    <!-- Timer -->
-    <div class="timer" id="timer"><?php echo gmdate('i:s', $remaining_time); ?></div>
 
-    <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-dark">
-        <div class="container">
-            <a class="navbar-brand" href="#">
-                <?php if (!empty($website_logo) && file_exists('../' . $website_logo)): ?>
-                    <img src="../<?php echo htmlspecialchars($website_logo); ?>" alt="Logo"
-                        style="height: 40px; margin-right: 10px;">
-                <?php else: ?>
-                    <i class="fas fa-graduation-cap me-2"></i>
-                <?php endif; ?>
-                <?php echo htmlspecialchars($website_title); ?>
-                <span class="test-type-badge <?php echo $test_type == 'trial' ? 'trial-badge' : 'exam-badge'; ?>">
-                    <i class="fas fa-<?php echo $test_type == 'trial' ? 'flask' : 'certificate'; ?> me-1"></i>
-                    <?php echo ucfirst($test_type); ?>
-                </span>
-            </a>
-            <div class="navbar-nav ms-auto">
-                <a href="profile.php" class="nav-link me-3">
-                    <i class="fas fa-user-cog me-1"></i>Profile
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <!-- Timer -->
+        <div class="timer-card" id="timerCard">
+            <div class="timer-label">Time Remaining</div>
+            <div class="timer-display" id="timerDisplay">
+                <?php echo gmdate('i:s', $remaining_time); ?>
+            </div>
+        </div>
+
+        <!-- Question Map -->
+        <div class="map-header">
+            <span>Question Map</span>
+            <span class="badge bg-light text-dark"
+                style="font-size: 0.7rem; padding: 4px 8px;"><?php echo count(array_filter($progress_map)); ?> /
+                <?php echo $total_questions; ?></span>
+        </div>
+
+        <div class="question-grid">
+            <?php for ($i = 1; $i <= $total_questions; $i++):
+                $status_class = '';
+                if ($i == $question_num) {
+                    $status_class = 'active';
+                } elseif (isset($progress_map[$i]) && $progress_map[$i]) {
+                    $status_class = 'answered';
+                }
+
+                // Allow navigation in Trial mode or if question is already answered (optional, strict Exam rules usually forbid random jumping but let's allow jumping if previously visited or linear? 
+                // Strict exam: must answer to proceed. But previous questions usually reviewable. 
+                // Let's allow clicking any question for now in Trial, but maybe restrict in Exam?
+                // For now, let's just make them links.
+            
+                $link = "test.php?section=$section&q=$i&type=$test_type";
+                // If exam, prevent skipping ahead too wildly?
+                // The PHP checkSectionCompleted logic handles strict flows. 
+                // Let's just output the link. The user is on q 10, wants to check q 1. That should be fine.
+                ?>
+                <a href="<?php echo $link; ?>" class="q-node <?php echo $status_class; ?>">
+                    <?php echo $i; ?>
                 </a>
-                <span class="navbar-text">
-                    <i class="fas fa-user me-1"></i><?php echo htmlspecialchars($_SESSION['full_name']); ?>
-                </span>
-            </div>
-        </div>
-    </nav>
-
-    <div class="container mt-4">
-        <!-- Progress Bar -->
-        <div class="progress-container">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <h4 class="mb-0">
-                    <i
-                        class="fas fa-<?php echo $section == 'listening' ? 'headphones' : ($section == 'structure' ? 'spell-check' : 'book-open'); ?> me-2"></i>
-                    Section <?php echo array_search($section, array_keys($section_titles)) + 1; ?>:
-                    <?php echo $section_titles[$section]; ?>
-                </h4>
-                <span class="badge bg-primary fs-6">
-                    Question <?php echo $question_num; ?> of <?php echo $total_questions[$section]; ?>
-                </span>
-            </div>
-            <div class="progress" style="height: 10px;">
-                <div class="progress-bar" role="progressbar"
-                    style="width: <?php echo ($question_num / $total_questions[$section]) * 100; ?>%">
-                </div>
-            </div>
-            <small class="text-muted mt-1 d-block">
-                <i class="fas fa-info-circle me-1"></i>
-                <?php if ($test_type == 'trial'): ?>
-                    Trial mode: Practice this section only
-                <?php else: ?>
-                    Official exam: Complete all sections in sequence
-                <?php endif; ?>
-            </small>
+            <?php endfor; ?>
         </div>
 
-        <!-- Audio Section (for Listening) -->
-        <?php if ($section == 'listening' && $audio): ?>
-            <div class="audio-container">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div>
-                        <h5 class="mb-1">
-                            <i class="fas fa-volume-up me-2"></i><?php echo htmlspecialchars($audio['judul']); ?>
-                            <span class="badge bg-primary ms-2">Part <?php echo $audio['tipe_part']; ?></span>
-                        </h5>
-                        <?php if ($is_new_audio): ?>
-                            <div class="alert alert-info alert-sm mb-2">
-                                <i class="fas fa-info-circle me-1"></i>
-                                <strong>New Audio:</strong> Listen carefully and answer all questions for this audio.
-                            </div>
-                        <?php endif; ?>
-                    </div>
-                    <?php if (count($audio_questions) > 1): ?>
-                        <div class="text-end">
-                            <small class="text-muted">Questions for this audio:</small><br>
-                            <?php
-                            $current_position = 0;
-                            foreach ($audio_questions as $index => $aq) {
-                                if ($aq['question_order'] == $question_num) {
-                                    $current_position = $index + 1;
-                                    break;
-                                }
-                            }
-                            ?>
-                            <span class="badge bg-secondary">
-                                <?php echo $current_position; ?> of <?php echo count($audio_questions); ?>
-                            </span>
-                        </div>
-                    <?php endif; ?>
-                </div>
-
-                <?php if (!empty($audio['file_path'])): ?>
-                    <audio controls class="w-100 mt-2">
-                        <source src="../uploads/audio/<?php echo htmlspecialchars($audio['file_path']); ?>" type="audio/mpeg">
-                        Your browser does not support the audio element.
-                    </audio>
-                <?php endif; ?>
-
-                <?php if (count($audio_questions) > 1): ?>
-                    <div class="mt-3">
-                        <small class="text-muted">
-                            <i class="fas fa-lightbulb me-1"></i>
-                            <strong>Tip:</strong> You can replay the audio while answering all questions related to this
-                            recording.
-                        </small>
-                    </div>
-                <?php endif; ?>
+        <div class="mt-4 pt-4 border-top">
+            <div class="d-flex align-items-center mb-3">
+                <div class="q-node active me-2"
+                    style="width: 24px; height: 24px; pointer-events: none; font-size: 0.7rem;">1</div>
+                <small class="text-muted">Current</small>
             </div>
-        <?php endif; ?>
-
-        <!-- Reading Passage (for Reading) -->
-        <?php if ($section == 'reading' && $passage): ?>
-            <div class="passage-container">
-                <h5><i class="fas fa-book me-2"></i><?php echo htmlspecialchars($passage['judul']); ?></h5>
-                <div class="mt-3">
-                    <?php echo nl2br(htmlspecialchars($passage['isi_teks'])); ?>
-                </div>
+            <div class="d-flex align-items-center">
+                <div class="q-node answered me-2"
+                    style="width: 24px; height: 24px; pointer-events: none; font-size: 0.7rem;">1</div>
+                <small class="text-muted">Answered</small>
             </div>
-        <?php endif; ?>
+        </div>
+    </aside>
 
-        <!-- Question -->
-        <div class="question-container">
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container" style="max-width: 900px;">
+
+            <div class="section-header">
+                <div>
+                    <h2 class="h4 mb-1">
+                        <?php echo $section_titles[$section]; ?>
+                    </h2>
+                    <span class="text-muted">Part
+                        <?php echo $section == 'listening' && $audio ? $audio['tipe_part'] : ($section == 'structure' ? ($question_num <= 15 ? 'A' : 'B') : 'Reading'); ?></span>
+                </div>
+                <span class="section-badge">
+                    <i class="fas fa-layer-group me-1"></i>
+                    <?php echo ucfirst($test_type); ?> Mode
+                </span>
+            </div>
+
             <form method="POST" id="questionForm">
                 <input type="hidden" name="question_id" value="<?php echo $question['id_soal']; ?>">
                 <input type="hidden" name="section" value="<?php echo $section; ?>">
 
-                <h5 class="mb-4">
-                    <?php if ($section == 'structure' && isset($question['part']) && $question['part'] == 'B'): ?>
-                        <i class="fas fa-search me-2"></i>Choose the underlined part that contains an error:
-                    <?php else: ?>
-                        <i class="fas fa-question-circle me-2"></i>Question <?php echo $question_num; ?>:
-                    <?php endif; ?>
-                </h5>
-
-                <div class="question-text mb-4">
-                    <?php echo $question['pertanyaan']; ?>
-                </div>
-
-                <div class="options">
-                    <?php foreach (['A', 'B', 'C', 'D'] as $option): ?>
-                        <div class="option-card" onclick="selectOption('<?php echo $option; ?>')">
-                            <label class="form-check-label w-100" style="cursor: pointer;">
-                                <input type="radio" name="answer" value="<?php echo $option; ?>"
-                                    class="form-check-input me-2" required>
-                                <strong><?php echo $option; ?>.</strong>
-                                <?php echo htmlspecialchars($question['opsi_' . strtolower($option)]); ?>
-                            </label>
+                <!-- Audio Section -->
+                <?php if ($section == 'listening' && $audio): ?>
+                    <div class="audio-player-container">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="audio-info">
+                                <span class="p-2 bg-blue-50 text-blue-600 rounded-lg">
+                                    <i class="fas fa-volume-up"></i>
+                                </span>
+                                <div>
+                                    <div class="text-sm text-gray-900"><?php echo htmlspecialchars($audio['judul']); ?>
+                                    </div>
+                                    <?php if (count($audio_questions) > 1): ?>
+                                        <div class="text-xs text-gray-500 font-normal mt-1">
+                                            Questions for this audio:
+                                            <?php
+                                            $q_nums = array_column($audio_questions, 'question_order');
+                                            echo min($q_nums) . ' - ' . max($q_nums);
+                                            ?>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
                         </div>
-                    <?php endforeach; ?>
-                </div>
 
-                <div class="d-flex justify-content-between mt-4">
-                    <?php if ($question_num > 1): ?>
-                        <a href="test.php?section=<?php echo $section; ?>&q=<?php echo $question_num - 1; ?>&type=<?php echo $test_type; ?>"
-                            class="btn btn-secondary btn-nav">
-                            <i class="fas fa-arrow-left me-2"></i>Previous
-                        </a>
-                    <?php else: ?>
-                        <div></div>
-                    <?php endif; ?>
-
-                    <button type="submit" class="btn btn-primary btn-nav">
-                        <?php
-                        $is_last_question = ($section == 'reading' && $question_num == 50) ||
-                            ($section == 'structure' && $question_num == 40) ||
-                            ($section == 'listening' && $question_num == 48);
-
-                        if ($test_type == 'trial' && $is_last_question): ?>
-                            <i class="fas fa-flag-checkered me-2"></i>Finish Trial
-                        <?php elseif ($test_type == 'exam' && $section == 'reading' && $question_num == 50): ?>
-                            <i class="fas fa-flag-checkered me-2"></i>Finish Exam
-                        <?php elseif ($test_type == 'exam' && $is_last_question): ?>
-                            <i class="fas fa-forward me-2"></i>Next Section
-                        <?php else: ?>
-                            <i class="fas fa-arrow-right me-2"></i>Next
+                        <?php if (!empty($audio['file_path'])): ?>
+                            <audio controls class="w-100" style="width: 100%; border-radius: 8px;">
+                                <source src="../uploads/audio/<?php echo htmlspecialchars($audio['file_path']); ?>"
+                                    type="audio/mpeg">
+                                Your browser does not support the audio element.
+                            </audio>
                         <?php endif; ?>
-                    </button>
+
+                        <?php if ($is_new_audio): ?>
+                            <div class="alert alert-info py-2 px-3 mb-0 fs-6 border-0 bg-blue-50 text-blue-700">
+                                <i class="fas fa-info-circle me-2"></i> Listen carefully.
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+
+                <!-- Reading Passage -->
+                <?php if ($section == 'reading' && $passage): ?>
+                    <div class="passage-container">
+                        <h5 class="mb-3 font-bold text-gray-800"><?php echo htmlspecialchars($passage['judul']); ?></h5>
+                        <div class="text-gray-700">
+                            <?php echo nl2br(htmlspecialchars($passage['isi_teks'])); ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
+
+                <!-- Question Card -->
+                <div class="question-card">
+                    <div class="mb-2 text-primary font-weight-bold text-uppercase"
+                        style="font-size: 0.8rem; letter-spacing: 1px;">
+                        Question <?php echo $question_num; ?>
+                    </div>
+
+                    <p class="question-text">
+                        <?php echo $question['pertanyaan']; ?>
+                    </p>
+
+                    <div class="options-list">
+                        <?php foreach (['A', 'B', 'C', 'D'] as $opt):
+                            $opt_val = $question['opsi_' . strtolower($opt)];
+                            ?>
+                            <div class="option-item" onclick="selectOption('<?php echo $opt; ?>')">
+                                <div class="option-marker"><?php echo $opt; ?></div>
+                                <span class="flex-grow-1"><?php echo htmlspecialchars($opt_val); ?></span>
+                                <input type="radio" name="answer" value="<?php echo $opt; ?>" class="d-none" required>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+
+                    <div class="actions">
+                        <a href="<?php echo $question_num > 1 ? "test.php?section=$section&q=" . ($question_num - 1) . "&type=$test_type" : '#'; ?>"
+                            class="btn btn-primary-outline btn-prev <?php echo $question_num == 1 ? 'disabled' : ''; ?>"
+                            <?php echo $question_num == 1 ? 'style="opacity:0.5; pointer-events:none;"' : ''; ?>>
+                            <i class="fas fa-arrow-left me-2"></i> Previous
+                        </a>
+
+                        <button type="submit" class="btn btn-primary btn-next shadow-lg">
+                            <?php if ($question_num == $total_questions): ?>
+                                Finish Section <i class="fas fa-check-circle ms-2"></i>
+                            <?php else: ?>
+                                Next Question <i class="fas fa-arrow-right ms-2"></i>
+                            <?php endif; ?>
+                        </button>
+                    </div>
                 </div>
+
             </form>
         </div>
-    </div>
+    </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        // Timer functionality with proper countdown
+        // Timer Logic
         let remainingTime = <?php echo $remaining_time; ?>;
-        const timerElement = document.getElementById('timer');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const timerCard = document.getElementById('timerCard');
 
         function updateTimer() {
             if (remainingTime <= 0) {
                 clearInterval(timerInterval);
-                alert("Time's up for this section!");
+                timerDisplay.textContent = "00:00";
+                alert("Time is up! Submitting your answers.");
                 document.getElementById('questionForm').submit();
                 return;
             }
 
             const minutes = Math.floor(remainingTime / 60);
             const seconds = remainingTime % 60;
-            const formattedTime = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            const formatted =
+                minutes.toString().padStart(2, '0') + ':' +
+                seconds.toString().padStart(2, '0');
 
-            timerElement.textContent = formattedTime;
+            timerDisplay.textContent = formatted;
 
-            // Change timer appearance based on remaining time
-            timerElement.className = 'timer';
-            if (remainingTime <= 300) { // 5 minutes
-                timerElement.classList.add('danger');
-            } else if (remainingTime <= 600) { // 10 minutes
-                timerElement.classList.add('warning');
+            // Visual warnings
+            if (remainingTime < 300) { // 5 mins
+                timerCard.style.background = "linear-gradient(135deg, #ef4444, #dc2626)";
+            } else if (remainingTime < 600) { // 10 mins
+                timerCard.style.background = "linear-gradient(135deg, #f59e0b, #d97706)";
             }
 
             remainingTime--;
         }
 
-        // Update timer immediately and then every second
-        updateTimer();
         const timerInterval = setInterval(updateTimer, 1000);
+        updateTimer(); // Init
 
-        // Option selection
-        function selectOption(option) {
-            // Remove selected class from all options
-            document.querySelectorAll('.option-card').forEach(card => {
-                card.classList.remove('selected');
-            });
-
-            // Add selected class to clicked option
-            event.currentTarget.classList.add('selected');
-
-            // Check the radio button
-            document.querySelector(`input[value="${option}"]`).checked = true;
+        // Option Selection
+        function selectOption(val) {
+            // Remove selected class
+            document.querySelectorAll('.option-item').forEach(el => el.classList.remove('selected'));
+            // Add to clicked
+            const clicked = document.querySelector(`.option-item input[value="${val}"]`).closest('.option-item');
+            clicked.classList.add('selected');
+            // Check radio
+            document.querySelector(`input[value="${val}"]`).checked = true;
         }
-
     </script>
 </body>
 

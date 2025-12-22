@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis - Modern TOEFL ITP</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --surface: #ffffff;
+            --background: #f8fafc;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #10b981;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background);
+            color: var(--text-main);
+            margin: 0;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .score-card-main {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            overflow: hidden;
+            display: flex;
+            margin-bottom: 3rem;
+        }
+
+        .score-left {
+            background: linear-gradient(135deg, #1e40af, #3b82f6);
+            color: white;
+            padding: 3rem;
+            width: 40%;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .big-score {
+            font-size: 5rem;
+            font-weight: 800;
+            line-height: 1;
+            margin: 1rem 0;
+        }
+
+        .score-right {
+            padding: 3rem;
+            width: 60%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .section-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .section-row:last-child {
+            border-bottom: none;
+        }
+
+        .section-name {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .section-score {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 1.2rem;
+        }
+
+        /* Analysis Grid */
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .analysis-card {
+            background: white;
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .weakness-item {
+            background: #fef2f2;
+            border-left: 4px solid var(--danger);
+            padding: 1rem;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 1rem;
+        }
+
+        .weakness-header {
+            color: var(--danger);
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+        }
+
+        .study-tip {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .btn-action {
+            display: block;
+            width: 100%;
+            padding: 1rem;
+            background: var(--surface);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            text-align: center;
+            font-weight: 600;
+            margin-top: 1rem;
+            cursor: pointer;
+            text-decoration: none;
+            color: var(--text-main);
+            transition: all 0.2s;
+        }
+
+        .btn-action:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1 style="font-size: 2rem; margin-bottom: 0.5rem;">Practice Test Results</h1>
+            <p style="color: var(--text-muted);">Session ID: #82910 • December 22, 2025</p>
+        </div>
+
+        <div class="score-card-main">
+            <div class="score-left">
+                <div style="font-size: 1.1rem; opacity: 0.9;">TOTAL SCORE</div>
+                <div class="big-score">543</div>
+                <div
+                    style="background: rgba(255,255,255,0.2); padding: 0.5rem 1rem; border-radius: 20px; font-size: 0.9rem;">
+                    Intermediate (Level B2)
+                </div>
+            </div>
+            <div class="score-right">
+                <div class="section-row">
+                    <div class="section-name">
+                        <i class="fas fa-headphones" style="color: #60a5fa; width: 24px;"></i>
+                        Listening Comprehension
+                    </div>
+                    <div class="section-score">52</div>
+                </div>
+                <div class="section-row">
+                    <div class="section-name">
+                        <i class="fas fa-pencil-alt" style="color: #f59e0b; width: 24px;"></i>
+                        Structure & Written
+                    </div>
+                    <div class="section-score">48</div>
+                </div>
+                <div class="section-row">
+                    <div class="section-name">
+                        <i class="fas fa-book-open" style="color: #10b981; width: 24px;"></i>
+                        Reading Comprehension
+                    </div>
+                    <div class="section-score">55</div>
+                </div>
+            </div>
+        </div>
+
+        <h2 style="margin-bottom: 1.5rem;">Strength & Weakness Analysis</h2>
+
+        <div class="analysis-grid">
+            <div class="analysis-card">
+                <div class="card-title">
+                    <i class="fas fa-exclamation-circle" style="color: var(--danger);"></i>
+                    Areas for Improvement
+                </div>
+
+                <div class="weakness-item">
+                    <div class="weakness-header">Structure: Inversion</div>
+                    <div class="study-tip">Review rules for inverted subjects and verbs after place expressions (e.g.,
+                        "In the corner stands a tree").</div>
+                </div>
+
+                <div class="weakness-item">
+                    <div class="weakness-header">Reading: Inference</div>
+                    <div class="study-tip">Practice identifying implied meanings. Look for clues that aren't explicitly
+                        stated in the text.</div>
+                </div>
+            </div>
+
+            <div class="analysis-card">
+                <div class="card-title">
+                    <i class="fas fa-star" style="color: var(--warning);"></i>
+                    What to Study Next
+                </div>
+                <ul style="padding-left: 1.5rem; color: var(--text-main); line-height: 1.8;">
+                    <li>Review <strong style="color: var(--primary);">Conditional Sentences</strong> (Type 2 & 3).</li>
+                    <li>Practice <strong style="color: var(--primary);">Vocabulary</strong> in context context.</li>
+                    <li>Listen to short dialogues focusing on <strong style="color: var(--primary);">Idioms</strong>.
+                    </li>
+                </ul>
+                <a href="#" class="btn-action">View Study Materials</a>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+
+</html>
