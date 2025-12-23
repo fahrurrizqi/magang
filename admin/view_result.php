@@ -332,6 +332,12 @@ $level = getScoreLevel($result['total_score']);
                                     <i class="fas fa-print me-1"></i>Print Certificate
                                 </a>
                             </div>
+                            <div class="mt-2">
+                                <a href="download_detailed_analysis.php?session=<?php echo $result['test_session']; ?>"
+                                    target="_blank" class="btn btn-light text-maroon btn-sm">
+                                    <i class="fas fa-file-download me-1"></i>Download Detailed Analysis
+                                </a>
+                            </div>
                             <?php if ($syllabus_exists): ?>
                                 <div class="mt-2">
                                     <a href="view_syllabus.php?id=<?php echo $syllabus_exists['id']; ?>"
