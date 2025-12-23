@@ -1,0 +1,9 @@
+.git
+.gitignore
+README.md
+node_modules
+vendor
+composer.lock
+*.log
+.env
+.DS_Store
