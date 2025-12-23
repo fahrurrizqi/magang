@@ -434,9 +434,21 @@ try {
                     <div class="section-icon"><i class="fas fa-headphones"></i></div>
                     <h4>Listening Comprehension</h4>
                     <p class="text-muted mb-3">Test your ability to understand spoken English.</p>
-                    <a href="user/test.php?section=listening&type=trial&start=1" class="btn btn-primary w-100">
-                        <i class="fas fa-play-circle me-2"></i>Start Listening Practice
-                    </a>
+                    <?php if ($sample_audio && $sample_audio->num_rows > 0): ?>
+                        <?php $audio = $sample_audio->fetch_assoc(); ?>
+                        <div class="mb-3">
+                            <strong>Sample Audio:</strong>
+                            <?php if (!empty($audio['file_path']) && file_exists('uploads/audio/' . $audio['file_path'])): ?>
+                                <audio controls class="w-100 mt-2" style="height: 40px;">
+                                    <source src="uploads/audio/<?php echo htmlspecialchars($audio['file_path']); ?>"
+                                        type="audio/mpeg">
+                                </audio>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
+                    <button class="btn btn-primary w-100" onclick="showSampleQuestions('listening')">
+                        <i class="fas fa-eye me-2"></i>View Sample Questions
+                    </button>
                 </div>
             </div>
 
@@ -446,9 +458,13 @@ try {
                     <div class="section-icon"><i class="fas fa-spell-check"></i></div>
                     <h4>Structure & Expression</h4>
                     <p class="text-muted mb-3">Evaluate your knowledge of English grammar.</p>
-                    <a href="user/test.php?section=structure&type=trial&start=1" class="btn btn-primary w-100">
-                        <i class="fas fa-play-circle me-2"></i>Start Structure Practice
-                    </a>
+                    <div class="mb-3" style="visibility: hidden;">
+                        <strong>Sample Audio:</strong>
+                        <audio controls class="w-100 mt-2" style="height: 40px;"></audio>
+                    </div>
+                    <button class="btn btn-primary w-100" onclick="showSampleQuestions('structure')">
+                        <i class="fas fa-eye me-2"></i>View Sample Questions
+                    </button>
                 </div>
             </div>
 
@@ -458,10 +474,113 @@ try {
                     <div class="section-icon"><i class="fas fa-book-open"></i></div>
                     <h4>Reading Comprehension</h4>
                     <p class="text-muted mb-3">Assess your ability to understand written texts.</p>
-                    <a href="user/test.php?section=reading&type=trial&start=1" class="btn btn-primary w-100">
-                        <i class="fas fa-play-circle me-2"></i>Start Reading Practice
-                    </a>
+                    <div class="mb-3" style="visibility: hidden;">
+                        <strong>Sample Audio:</strong>
+                        <audio controls class="w-100 mt-2" style="height: 40px;"></audio>
+                    </div>
+                    <button class="btn btn-primary w-100" onclick="showSampleQuestions('reading')">
+                        <i class="fas fa-eye me-2"></i>View Sample Questions
+                    </button>
                 </div>
+            </div>
+        </div>
+
+        <!-- Sample Questions Modal Content (Hidden by default) -->
+        <div id="sampleQuestions" style="display: none;">
+            <!-- Listening Samples -->
+            <div id="listening-samples" class="sample-section" style="display: none;">
+                <h4><i class="fas fa-headphones me-2"></i>Listening Sample Questions</h4>
+                <?php if ($sample_listening && $sample_listening->num_rows > 0): ?>
+                    <?php
+                    $sample_listening->data_seek(0);
+                    $q_num = 1;
+                    while ($question = $sample_listening->fetch_assoc()):
+                        ?>
+                        <div class="sample-question">
+                            <h6>Sample Question <?php echo $q_num; ?></h6>
+                            <p><strong><?php echo htmlspecialchars($question['pertanyaan']); ?></strong></p>
+                            <ul class="question-options">
+                                <li>(A) <?php echo htmlspecialchars($question['opsi_a']); ?></li>
+                                <li>(B) <?php echo htmlspecialchars($question['opsi_b']); ?></li>
+                                <li>(C) <?php echo htmlspecialchars($question['opsi_c']); ?></li>
+                                <li>(D) <?php echo htmlspecialchars($question['opsi_d']); ?></li>
+                            </ul>
+                            <small class="text-success"><strong>Correct Answer:
+                                    <?php echo $question['jawaban_benar']; ?></strong></small>
+                        </div>
+                        <?php
+                        $q_num++;
+                    endwhile;
+                    ?>
+                <?php else: ?>
+                    <div class="alert alert-info">Please register for full access.</div>
+                <?php endif; ?>
+            </div>
+
+            <!-- Structure Samples -->
+            <div id="structure-samples" class="sample-section" style="display: none;">
+                <h4><i class="fas fa-spell-check me-2"></i>Structure Sample Questions</h4>
+                <?php if ($sample_structure && $sample_structure->num_rows > 0): ?>
+                    <?php
+                    $sample_structure->data_seek(0);
+                    $q_num = 1;
+                    while ($question = $sample_structure->fetch_assoc()):
+                        ?>
+                        <div class="sample-question">
+                            <h6>Sample Question <?php echo $q_num; ?></h6>
+                            <p><strong><?php echo htmlspecialchars($question['pertanyaan']); ?></strong></p>
+                            <ul class="question-options">
+                                <li>(A) <?php echo htmlspecialchars($question['opsi_a']); ?></li>
+                                <li>(B) <?php echo htmlspecialchars($question['opsi_b']); ?></li>
+                                <li>(C) <?php echo htmlspecialchars($question['opsi_c']); ?></li>
+                                <li>(D) <?php echo htmlspecialchars($question['opsi_d']); ?></li>
+                            </ul>
+                            <small class="text-success"><strong>Correct Answer:
+                                    <?php echo $question['jawaban_benar']; ?></strong></small>
+                        </div>
+                        <?php
+                        $q_num++;
+                    endwhile;
+                    ?>
+                <?php else: ?>
+                    <div class="alert alert-info">Please register for full access.</div>
+                <?php endif; ?>
+            </div>
+
+            <!-- Reading Samples -->
+            <div id="reading-samples" class="sample-section" style="display: none;">
+                <h4><i class="fas fa-book-open me-2"></i>Reading Sample Questions</h4>
+                <?php if ($sample_reading && $sample_reading->num_rows > 0): ?>
+                    <?php
+                    $sample_reading->data_seek(0);
+                    $q_num = 1;
+                    while ($question = $sample_reading->fetch_assoc()):
+                        ?>
+                        <div class="sample-question">
+                            <h6>Sample Question <?php echo $q_num; ?></h6>
+                            <?php if (!empty($question['passage'])): ?>
+                                <div class="mb-3 p-3" style="background: #fff; border-left: 3px solid #2859bd;">
+                                    <strong>Reading Passage:</strong><br>
+                                    <?php echo nl2br(htmlspecialchars(substr($question['passage'], 0, 300))); ?>...
+                                </div>
+                            <?php endif; ?>
+                            <p><strong><?php echo htmlspecialchars($question['pertanyaan']); ?></strong></p>
+                            <ul class="question-options">
+                                <li>(A) <?php echo htmlspecialchars($question['opsi_a']); ?></li>
+                                <li>(B) <?php echo htmlspecialchars($question['opsi_b']); ?></li>
+                                <li>(C) <?php echo htmlspecialchars($question['opsi_c']); ?></li>
+                                <li>(D) <?php echo htmlspecialchars($question['opsi_d']); ?></li>
+                            </ul>
+                            <small class="text-success"><strong>Correct Answer:
+                                    <?php echo $question['jawaban_benar']; ?></strong></small>
+                        </div>
+                        <?php
+                        $q_num++;
+                    endwhile;
+                    ?>
+                <?php else: ?>
+                    <div class="alert alert-info">Please register for full access.</div>
+                <?php endif; ?>
             </div>
         </div>
 
@@ -489,6 +608,25 @@ try {
         </div>
     </footer>
 
+    <!-- Sample Questions Modal -->
+    <div class="modal fade" id="sampleModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header" style="background-color: #2859bd; color: white;">
+                    <h5 class="modal-title" id="sampleModalTitle">Sample Questions</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="sampleModalBody">
+                    <!-- Content will be loaded here -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <a href="register.php" class="btn btn-primary">Register for Full Access</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         // Navbar scroll effect
@@ -500,6 +638,25 @@ try {
                 navbar.classList.remove('scrolled');
             }
         });
+
+        // Show sample questions in modal
+        function showSampleQuestions(section) {
+            const modal = new bootstrap.Modal(document.getElementById('sampleModal'));
+            const modalTitle = document.getElementById('sampleModalTitle');
+            const modalBody = document.getElementById('sampleModalBody');
+
+            const titles = {
+                'listening': 'Listening Comprehension Sample Questions',
+                'structure': 'Structure & Written Expression Sample Questions',
+                'reading': 'Reading Comprehension Sample Questions'
+            };
+            modalTitle.textContent = titles[section];
+
+            const sampleContent = document.getElementById(section + '-samples').innerHTML;
+            modalBody.innerHTML = sampleContent;
+
+            modal.show();
+        }
 
         // Smooth scrolling for anchor links
         document.querySelectorAll('a[href^="#"]').forEach(anchor => {
