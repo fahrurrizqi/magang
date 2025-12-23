@@ -22,7 +22,7 @@ function getDetailedAnalysis($user_id, $test_session)
 
     // Get student info
     $stmt = $conn->prepare("
-        SELECT u.full_name, u.username, u.email, tr.* 
+        SELECT u.full_name, u.username, tr.* 
         FROM test_results tr
         JOIN users u ON tr.id_user = u.id
         WHERE tr.test_session = ? AND tr.id_user = ?
