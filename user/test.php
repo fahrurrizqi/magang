@@ -596,7 +596,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                     </div>
 
                     <p class="question-text">
-                        <?php echo $question['pertanyaan']; ?>
+                        <?php echo html_entity_decode($question['pertanyaan']); ?>
                     </p>
 
                     <div class="options-list">
