@@ -4,8 +4,7 @@
         "ext-mysqli": "*",
         "ext-pdo": "*",
         "ext-mbstring": "*",
-        "google/cloud-text-to-speech": "^2.2",
-        "mpdf/mpdf": "^8.0"
+        "google/cloud-text-to-speech": "^2.2"
     },
     "config": {
         "platform": {
