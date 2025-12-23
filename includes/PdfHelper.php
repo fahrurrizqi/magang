@@ -8,33 +8,30 @@ function attemptPdfGeneration($html, $filename = 'document.pdf', $orientation = 
     if (file_exists($autoload_path)) {
         require_once $autoload_path;
 
-        if (class_exists(\Mpdf\Mpdf::class)) {
+        if (class_exists(\Dompdf\Dompdf::class)) {
             try {
-                // Initialize mPDF
-                $mpdf = new \Mpdf\Mpdf([
-                    'mode' => 'utf-8',
-                    'format' => 'A4',
-                    'orientation' => $orientation,
-                    'margin_left' => 15,
-                    'margin_right' => 15,
-                    'margin_top' => 15,
-                    'margin_bottom' => 15
+                // Initialize Dompdf
+                $dompdf = new \Dompdf\Dompdf([
+                    'defaultFont' => 'DejaVu Sans',
+                    'isRemoteEnabled' => true,
+                    'chroot' => realpath(__DIR__ . '/..')
                 ]);
 
-                // Set metadata
-                $mpdf->SetCreator('TOEFL ITP System');
-                $mpdf->SetAuthor('Admin');
-                $mpdf->SetTitle($filename);
+                // Set paper size and orientation
+                $dompdf->setPaper('A4', strtolower($orientation) === 'l' ? 'landscape' : 'portrait');
 
-                // Write HTML
-                $mpdf->WriteHTML($html);
+                // Load HTML
+                $dompdf->loadHtml($html);
 
-                // Output PDF
-                $mpdf->Output($filename, 'I'); // I = Inline browser view, D = Download
+                // Render PDF
+                $dompdf->render();
+
+                // Output PDF (inline in browser)
+                $dompdf->stream($filename, ['Attachment' => false]);
                 exit;
-            } catch (\Mpdf\MpdfException $e) {
-                // Fallback if mPDF errors
-                error_log("mPDF Error: " . $e->getMessage());
+            } catch (\Exception $e) {
+                // Fallback if Dompdf errors
+                error_log("Dompdf Error: " . $e->getMessage());
             }
         }
     }

@@ -5,12 +5,11 @@
         "ext-pdo": "*",
         "ext-mbstring": "*",
         "google/cloud-text-to-speech": "^2.2",
-        "mpdf/mpdf": "^8.2"
+        "dompdf/dompdf": "^2.0"
     },
     "config": {
         "platform": {
             "php": "8.2"
-        },
-        "platform-check": false
+        }
     }
 }
