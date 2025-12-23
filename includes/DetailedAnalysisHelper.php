@@ -82,7 +82,7 @@ function getDetailedAnalysis($user_id, $test_session)
 
     // Sort by severity
     usort($all_weaknesses, function ($a, $b) {
-        return $b['percentage_wrong'] - $a['percentage_wrong'];
+        return $b['percentage_wrong'] <=> $a['percentage_wrong'];
     });
 
     $analysis['detailed_weaknesses'] = $all_weaknesses;
@@ -378,7 +378,7 @@ function generateDetailedSyllabus($weaknesses, $total_score)
             }
 
             $week_plan['goals'] = [
-                "Master {$primary_weakness['type']} questions" ?? "Improve $focus_section skills",
+                "Master {$primary_weakness['type']} questions",
                 'Increase accuracy by 10-15%',
                 'Reduce response time per question'
             ];
