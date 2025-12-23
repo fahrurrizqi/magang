@@ -10,6 +10,7 @@
     "config": {
         "platform": {
             "php": "8.2"
-        }
+        },
+        "platform-check": false
     }
 }
