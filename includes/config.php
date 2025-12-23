@@ -1,11 +1,20 @@
 <?php
 /**
- * Database Configuration for Railway Deployment
- * Automatically detects Railway environment variables
+ * Database Configuration for Cloud Deployment
+ * Supports Railway, Render.com, and local development
  */
 
-// Railway MySQL environment variables
-if (getenv('MYSQLHOST')) {
+// Check for Render.com environment variables first
+if (getenv('DATABASE_HOST')) {
+    // Render.com environment
+    $db_host = getenv('DATABASE_HOST');
+    $db_port = getenv('DATABASE_PORT') ?: '3306';
+    $db_user = getenv('DATABASE_USER');
+    $db_pass = getenv('DATABASE_PASSWORD');
+    $db_name = getenv('DATABASE_NAME');
+}
+// Check for Railway MySQL environment variables
+elseif (getenv('MYSQLHOST')) {
     // Railway environment
     $db_host = getenv('MYSQLHOST');
     $db_port = getenv('MYSQLPORT') ?: '3306';
