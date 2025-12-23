@@ -3,7 +3,7 @@
 nixPkgs = ["php82", "php82Extensions.mysqli", "php82Extensions.pdo", "php82Extensions.mbstring", "php82Extensions.session", "php82Extensions.gd"]
 
 [phases.build]
-cmds = ["echo 'PHP with mysqli extension ready'"]
+cmds = ["composer install --optimize-autoloader --no-scripts --no-interaction --ignore-platform-req=ext-gd"]
 
 [start]
 cmd = "php -S 0.0.0.0:${PORT:-8080} -t ."
