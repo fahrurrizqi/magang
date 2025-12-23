@@ -513,19 +513,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             <?php endfor; ?>
         </div>
 
-        <div class="mt-4 pt-4 border-top">
-            <h6 class="text-muted text-uppercase mb-3" style="font-size: 0.75rem; letter-spacing: 1px;">Legend</h6>
-            <div class="d-flex align-items-center mb-2">
-                <div class="q-node active me-2"
-                    style="width: 20px; height: 20px; pointer-events: none; border-radius: 6px;"></div>
-                <small class="text-muted">Current Question</small>
-            </div>
-            <div class="d-flex align-items-center">
-                <div class="q-node answered me-2"
-                    style="width: 20px; height: 20px; pointer-events: none; border-radius: 6px;"></div>
-                <small class="text-muted">Answered Question</small>
-            </div>
-        </div>
+
     </aside>
 
     <!-- Main Content -->
