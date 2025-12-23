@@ -737,8 +737,8 @@ $website_title = getWebsiteTitle();
     </div>
 
     <div class="actions">
-        <button onclick="window.print()" class="btn btn-print">
-            <i class="fas fa-print"></i> Print / Save as PDF
+        <button id="downloadBtn" onclick="downloadPDF()" class="btn btn-print">
+            <i class="fas fa-file-pdf"></i> Download PDF
         </button>
         <a href="view_result.php?id=<?php echo $test_result['id']; ?>" class="btn btn-back">
             <i class="fas fa-arrow-left"></i> Back to Result
@@ -748,21 +748,53 @@ $website_title = getWebsiteTitle();
         </a>
     </div>
 
-    <script>
-        // Auto-focus on print button for quick access
-        document.addEventListener('DOMContentLoaded', function () {
-            // Optional: Auto-print on load (commented out by default)
-            // window.print();
+    <!-- html2pdf.js library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
-            // Add smooth scroll for long reports
-            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-                anchor.addEventListener('click', function (e) {
-                    e.preventDefault();
-                    const target = document.querySelector(this.getAttribute('href'));
-                    if (target) {
-                        target.scrollIntoView({ behavior: 'smooth' });
-                    }
-                });
+    <script>
+        function downloadPDF() {
+            const element = document.querySelector('.report-container');
+            const btn = document.getElementById('downloadBtn');
+            const originalText = btn.innerHTML;
+            
+            // Show loading state
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating PDF...';
+            btn.disabled = true;
+
+            const opt = {
+                margin: [10, 10, 10, 10], // top, left, bottom, right
+                filename: 'TOEFL_Analysis_<?php echo preg_replace("/[^a-zA-Z0-9]/", "_", $analysis["student_info"]["name"]); ?>.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { 
+                    scale: 2, 
+                    useCORS: true,
+                    logging: true
+                },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+            };
+
+            // Use html2pdf to generate and save
+            html2pdf().set(opt).from(element).save().then(function() {
+                // Restore button state
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }).catch(function(err) {
+                console.error('PDF generation error:', err);
+                alert('Error generating PDF. Please try using the browser print function instead.');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            });
+        }
+        
+        // Add smooth scroll for long reports
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
             });
         });
     </script>

@@ -526,8 +526,8 @@ header('Content-Type: text/html; charset=utf-8');
 
     <?php if (!$preview_mode): ?>
         <div class="actions">
-            <button onclick="window.print()" class="btn btn-print">
-                <i class="fas fa-print me-2"></i>Print Certificate
+            <button id="downloadBtn" onclick="downloadCertificate()" class="btn btn-print">
+                <i class="fas fa-file-pdf me-2"></i>Download Certificate PDF
             </button>
             <a href="index.php" class="btn btn-back">
                 <i class="fas fa-home me-2"></i>Back to Dashboard
@@ -537,12 +537,41 @@ header('Content-Type: text/html; charset=utf-8');
             </a>
         </div>
 
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
         <script>
-            // Auto-print functionality (optional)
-            document.addEventListener('DOMContentLoaded', function () {
-                // Uncomment the line below if you want auto-print
-                window.print();
-            });
+            function downloadCertificate() {
+                const element = document.querySelector('.certificate');
+                const btn = document.getElementById('downloadBtn');
+                const originalText = btn.innerHTML;
+
+                // Show loading state
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Generating PDF...';
+                btn.disabled = true;
+
+                const opt = {
+                    margin: 0,
+                    filename: 'TOEFL_Certificate_<?php echo preg_replace("/[^a-zA-Z0-9]/", "_", $result["full_name"]); ?>.pdf',
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: {
+                        scale: 2,
+                        useCORS: true,
+                        logging: true
+                    },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+                };
+
+                // Use html2pdf to generate and save
+                html2pdf().set(opt).from(element).save().then(function () {
+                    // Restore button state
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                }).catch(function (err) {
+                    console.error('PDF generation error:', err);
+                    alert('Error generating PDF. Please try using the browser print function instead.');
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                });
+            }
 
             // Add some interactive effects
             document.querySelectorAll('.section-score').forEach(card => {
