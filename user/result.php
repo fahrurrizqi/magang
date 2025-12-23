@@ -33,13 +33,14 @@ $trial_section = $_GET['section'] ?? null;
 $test_session = $_GET['session'] ?? $_SESSION['test_session'] ?? null;
 
 // Initialize scores
+// Initialize scores
 $listening_correct = 0;
 $structure_correct = 0;
 $reading_correct = 0;
-$listening_score = 31;
-$structure_score = 31;
-$reading_score = 31;
-$total_score = 310;
+$listening_score = null;
+$structure_score = null;
+$reading_score = null;
+$total_score = null;
 
 // Logic to fetch/calculate scores (Keep existing logic)
 function getExistingTestResults($test_session)
@@ -67,19 +68,24 @@ if ($test_session) {
         $reading_score = $existing_results['reading_score'];
         $total_score = $existing_results['total_score'];
     } else {
-        // Calculate on the fly
+        // Calculate on the fly for Trial or if data missing
         if ($test_type == 'trial' && $trial_section) {
+            // Only calculate the specific section
             if ($trial_section == 'listening') {
                 $listening_correct = calculateSectionScore($_SESSION['user_id'], $test_session, 'listening');
                 $listening_score = calculateListeningScore($listening_correct);
+                $total_score = $listening_score * 10; // Approximate for display
             } elseif ($trial_section == 'structure') {
                 $structure_correct = calculateSectionScore($_SESSION['user_id'], $test_session, 'structure');
                 $structure_score = calculateStructureScore($structure_correct);
+                $total_score = $structure_score * 10;
             } elseif ($trial_section == 'reading') {
                 $reading_correct = calculateSectionScore($_SESSION['user_id'], $test_session, 'reading');
                 $reading_score = calculateReadingScore($reading_correct);
+                $total_score = $reading_score * 10;
             }
         } else {
+            // Full exam or generic trial
             $listening_correct = calculateSectionScore($_SESSION['user_id'], $test_session, 'listening');
             $structure_correct = calculateSectionScore($_SESSION['user_id'], $test_session, 'structure');
             $reading_correct = calculateSectionScore($_SESSION['user_id'], $test_session, 'reading');
@@ -89,16 +95,11 @@ if ($test_session) {
             $reading_score = calculateReadingScore($reading_correct);
             $total_score = calculateTotalScore($listening_score, $structure_score, $reading_score);
 
-            if ($test_type == 'exam') {
+            if ($test_type == 'exam' && $test_session) {
                 saveTestResults($_SESSION['user_id'], $test_session, $test_type, $listening_correct, $structure_correct, $reading_correct, $listening_score, $structure_score, $reading_score, $total_score);
             }
         }
-
-        if ($test_type == 'trial' && !$trial_section) {
-            $total_score = calculateTotalScore($listening_score, $structure_score, $reading_score);
-        }
     }
-} else {
     // Demo Mode fallback
     $demo_data = getDemoTestData($_SESSION['user_id'], 'DEMO');
     $listening_score = $demo_data['listening_score'];
@@ -350,34 +351,43 @@ try {
             <div class="score-left">
                 <div
                     style="font-size: 1rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.5rem; opacity: 0.9;">
-                    Total Score</div>
+                    <?php echo ($test_type == 'trial' && $trial_section) ? ucfirst($trial_section) . ' Score' : 'Total Score'; ?>
+                </div>
                 <div class="big-score"><?php echo $total_score; ?></div>
                 <div class="result-badge">
                     <?php echo $level[0]; ?> Level
                 </div>
             </div>
             <div class="score-right">
-                <div class="section-row">
-                    <div class="section-name">
-                        <i class="fas fa-headphones text-primary" style="width: 28px;"></i>
-                        Listening Comprehension
+                <?php if ($listening_score !== null): ?>
+                    <div class="section-row">
+                        <div class="section-name">
+                            <i class="fas fa-headphones text-primary" style="width: 28px;"></i>
+                            Listening Comprehension
+                        </div>
+                        <div class="section-score"><?php echo $listening_score; ?></div>
                     </div>
-                    <div class="section-score"><?php echo $listening_score; ?></div>
-                </div>
-                <div class="section-row">
-                    <div class="section-name">
-                        <i class="fas fa-pencil-alt text-warning" style="width: 28px; color: #f59e0b;"></i>
-                        Structure & Written
+                <?php endif; ?>
+
+                <?php if ($structure_score !== null): ?>
+                    <div class="section-row">
+                        <div class="section-name">
+                            <i class="fas fa-pencil-alt text-warning" style="width: 28px; color: #f59e0b;"></i>
+                            Structure & Written
+                        </div>
+                        <div class="section-score"><?php echo $structure_score; ?></div>
                     </div>
-                    <div class="section-score"><?php echo $structure_score; ?></div>
-                </div>
-                <div class="section-row">
-                    <div class="section-name">
-                        <i class="fas fa-book-open text-success" style="width: 28px; color: #10b981;"></i>
-                        Reading Comprehension
+                <?php endif; ?>
+
+                <?php if ($reading_score !== null): ?>
+                    <div class="section-row">
+                        <div class="section-name">
+                            <i class="fas fa-book-open text-success" style="width: 28px; color: #10b981;"></i>
+                            Reading Comprehension
+                        </div>
+                        <div class="section-score"><?php echo $reading_score; ?></div>
                     </div>
-                    <div class="section-score"><?php echo $reading_score; ?></div>
-                </div>
+                <?php endif; ?>
             </div>
         </div>
 
