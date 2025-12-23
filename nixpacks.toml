@@ -1,5 +1,5 @@
 [phases.setup]
-nixPkgs = ["php82", "php82Extensions.mysqli", "php82Extensions.pdo", "php82Extensions.mbstring", "php82Extensions.session"]
+nixPkgs = ["php82", "php82Extensions.mysqli", "php82Extensions.pdo", "php82Extensions.mbstring", "php82Extensions.session", "php82Extensions.gd"]
 
 [phases.build]
 cmds = ["echo 'PHP with mysqli extension ready'"]
