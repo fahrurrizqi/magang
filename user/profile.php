@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     $error = "Username is already taken by another user.";
                 } else {
                     // Update profile
-                    $stmt = $conn->prepare("UPDATE users SET full_name = ?, username = ? WHERE id = ?");
+                    $stmt = $conn->prepare("UPDATE users SET full_name = ?, username = ? WHERE id_user = ?");
                     $stmt->bind_param("ssi", $full_name, $username, $_SESSION['user_id']);
 
                     if ($stmt->execute()) {
@@ -60,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $error = "New password must be at least 6 characters long.";
             } else {
                 // Verify current password
-                $stmt = $conn->prepare("SELECT password FROM users WHERE id = ?");
+                $stmt = $conn->prepare("SELECT password FROM users WHERE id_user = ?");
                 $stmt->bind_param("i", $_SESSION['user_id']);
                 $stmt->execute();
                 $result = $stmt->get_result();
@@ -71,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     if (password_verify($current_password, $user['password'])) {
                         // Update password
                         $hashed_password = password_hash($new_password, PASSWORD_DEFAULT);
-                        $update_stmt = $conn->prepare("UPDATE users SET password = ? WHERE id = ?");
+                        $update_stmt = $conn->prepare("UPDATE users SET password = ? WHERE id_user = ?");
                         $update_stmt->bind_param("si", $hashed_password, $_SESSION['user_id']);
 
                         if ($update_stmt->execute()) {
@@ -91,7 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 }
 
 // Get current user data
-$stmt = $conn->prepare("SELECT username, full_name, created_at FROM users WHERE id = ?");
+$stmt = $conn->prepare("SELECT username, full_name, created_at FROM users WHERE id_user = ?");
 $stmt->bind_param("i", $_SESSION['user_id']);
 $stmt->execute();
 $user_data = $stmt->get_result()->fetch_assoc();

@@ -19,9 +19,9 @@ if ($res->num_rows > 0) {
     echo "Admin user '$username' updated. Password: $password";
 } else {
     // Insert
-    $stmt = $conn->prepare("INSERT INTO users (full_name, username, email, password, role) VALUES (?, ?, ?, ?, 'admin')");
+    $stmt = $conn->prepare("INSERT INTO users (full_name, username, password, role) VALUES (?, ?, ?, 'admin')");
     $name = "Test Admin";
-    $stmt->bind_param("ssss", $name, $username, $email, $hashed_password);
+    $stmt->bind_param("sss", $name, $username, $hashed_password);
     if ($stmt->execute()) {
         echo "Admin user '$username' created. Password: $password";
     } else {
