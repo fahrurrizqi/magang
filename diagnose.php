@@ -21,7 +21,20 @@ echo "<!DOCTYPE html>
 </head>
 <body>";
 
-echo "<h1>🛠️ System Diagnosis</h1>";
+// Register shutdown function to catch fatal errors
+register_shutdown_function(function () {
+    $error = error_get_last();
+    if ($error !== NULL && in_array($error['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR])) {
+        echo "<div class='section' style='background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;'>
+                <h2>☠️ FATAL ERROR DETECTED</h2>
+                <p><strong>Message:</strong> {$error['message']}</p>
+                <p><strong>File:</strong> {$error['file']}</p>
+                <p><strong>Line:</strong> {$error['line']}</p>
+              </div>";
+    }
+});
+
+echo "<h1>🛠️ System Diagnosis (Enhanced)</h1>";
 
 // ---------------------------------------------------------
 // SECTION 1: Environment Check
