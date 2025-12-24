@@ -256,8 +256,12 @@ if ($test_history->num_rows == 0) {
                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                     <span
                                         class="badge bg-light text-muted border"><?php echo date('M d, Y', strtotime($test['completed_at'])); ?></span>
-                                    <span
-                                        class="badge bg-primary"><?php echo $test['test_type'] == 'exam' ? 'Official' : 'Practice'; ?></span>
+                                    <?php
+                                    $is_exam = $test['test_type'] == 'exam';
+                                    $badge_class = $is_exam ? 'bg-primary' : 'bg-warning text-dark';
+                                    $label = $is_exam ? 'Official Test' : 'Practice Test';
+                                    ?>
+                                    <span class="badge <?php echo $badge_class; ?>"><?php echo $label; ?></span>
                                 </div>
                                 <div class="d-flex justify-content-between align-items-end">
                                     <div>
