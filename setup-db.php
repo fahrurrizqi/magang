@@ -115,6 +115,20 @@ $create_queries = [
         FOREIGN KEY (`id_teks`) REFERENCES `teks_bacaan`(`id_teks`) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
 
+    // Test questions (Active session questions)
+    "CREATE TABLE `test_questions` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `test_session` VARCHAR(100) NOT NULL,
+        `user_id` INT NOT NULL,
+        `question_id` INT NOT NULL,
+        `section` VARCHAR(50) NOT NULL,
+        `question_order` INT NOT NULL,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX `idx_session` (`test_session`),
+        INDEX `idx_user` (`user_id`),
+        INDEX `idx_session_section` (`test_session`, `section`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
     // Jawaban user
     "CREATE TABLE `jawaban_user` (
         `id` INT AUTO_INCREMENT PRIMARY KEY,
