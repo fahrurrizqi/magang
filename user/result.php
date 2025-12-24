@@ -59,7 +59,8 @@ function getExistingTestResults($test_session)
 if ($test_session) {
     $existing_results = getExistingTestResults($test_session);
 
-    if ($existing_results && $test_type == 'exam') {
+    if ($existing_results) {
+        // Load from DB for both Exam and Trial if available
         $listening_correct = $existing_results['listening_correct'];
         $structure_correct = $existing_results['structure_correct'];
         $reading_correct = $existing_results['reading_correct'];
@@ -70,6 +71,7 @@ if ($test_session) {
     } else {
         // Calculate on the fly for Trial or if data missing
         if ($test_type == 'trial' && $trial_section) {
+            // ... (rest of calculation logic is fine) ...
             // Only calculate the specific section
             if ($trial_section == 'listening') {
                 $listening_correct = calculateSectionScore($_SESSION['user_id'], $test_session, 'listening');
@@ -95,21 +97,37 @@ if ($test_session) {
             $reading_score = calculateReadingScore($reading_correct);
             $total_score = calculateTotalScore($listening_score, $structure_score, $reading_score);
 
-            if ($test_type == 'exam' && $test_session) {
+            if (($test_type == 'exam' || $test_type == 'trial') && $test_session) {
                 // Calculate duration
                 $start_time = $_SESSION['test_start_time'] ?? time();
                 $duration_seconds = time() - $start_time;
 
-                saveTestResults($_SESSION['user_id'], $test_session, $test_type, $listening_correct, $structure_correct, $reading_correct, $listening_score, $structure_score, $reading_score, $total_score, $duration_seconds);
+                // Ensure no null values for DB
+                $lc = $listening_correct ?? 0;
+                $sc = $structure_correct ?? 0;
+                $rc = $reading_correct ?? 0;
+                $ls = $listening_score ?? 0;
+                $ss = $structure_score ?? 0;
+                $rs = $reading_score ?? 0;
+                $tot = $total_score ?? 0;
+
+                saveTestResults($_SESSION['user_id'], $test_session, $test_type, $lc, $sc, $rc, $ls, $ss, $rs, $tot, $duration_seconds);
             }
         }
     }
-    // Demo Mode fallback
-    $demo_data = getDemoTestData($_SESSION['user_id'], 'DEMO');
-    $listening_score = $demo_data['listening_score'];
-    $structure_score = $demo_data['structure_score'];
-    $reading_score = $demo_data['reading_score'];
-    $total_score = $demo_data['total_score'];
+
+    // Demo Mode fallback ONLY if no results found/calculated
+    // ...
+
+
+    // Demo Mode fallback ONLY if no results found/calculated
+    if ($total_score === null && $listening_score === null) {
+        $demo_data = getDemoTestData($_SESSION['user_id'], 'DEMO');
+        $listening_score = $demo_data['listening_score'];
+        $structure_score = $demo_data['structure_score'];
+        $reading_score = $demo_data['reading_score'];
+        $total_score = $demo_data['total_score'];
+    }
 }
 
 // Helper functions (Keeping essential ones inline or reference existing)
@@ -363,7 +381,7 @@ try {
                 </div>
             </div>
             <div class="score-right">
-                <?php if ($listening_score !== null): ?>
+                <?php if (!empty($listening_score)): ?>
                     <div class="section-row">
                         <div class="section-name">
                             <i class="fas fa-headphones text-primary" style="width: 28px;"></i>
@@ -373,7 +391,7 @@ try {
                     </div>
                 <?php endif; ?>
 
-                <?php if ($structure_score !== null): ?>
+                <?php if (!empty($structure_score)): ?>
                     <div class="section-row">
                         <div class="section-name">
                             <i class="fas fa-pencil-alt text-warning" style="width: 28px; color: #f59e0b;"></i>
@@ -383,7 +401,7 @@ try {
                     </div>
                 <?php endif; ?>
 
-                <?php if ($reading_score !== null): ?>
+                <?php if (!empty($reading_score)): ?>
                     <div class="section-row">
                         <div class="section-name">
                             <i class="fas fa-book-open text-success" style="width: 28px; color: #10b981;"></i>
