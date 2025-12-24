@@ -4,6 +4,11 @@
  * Automatically detects Railway environment variables
  */
 
+// Global Error Reporting for Debugging
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+
 // Railway MySQL environment variables
 if (getenv('MYSQLHOST')) {
     // Railway environment
