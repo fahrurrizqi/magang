@@ -12,6 +12,13 @@ if (getenv('MYSQLHOST')) {
     $db_user = getenv('MYSQLUSER');
     $db_pass = getenv('MYSQLPASSWORD');
     $db_name = getenv('MYSQLDATABASE');
+} elseif (getenv('RAILWAY_ENVIRONMENT')) {
+    // Railway detected but env vars missing - use hardcoded (TEMPORARY)
+    $db_host = 'mysql.railway.internal';
+    $db_port = '3306';
+    $db_user = 'root';
+    $db_pass = 'FnQmNJprfeToXqeOjRSpZxngfpPfHdDb';
+    $db_name = 'railway';
 } else {
     // Local development
     $db_host = 'localhost';
