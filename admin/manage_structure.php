@@ -30,12 +30,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $difficulty = $_POST['difficulty'] ?? 'medium';
             
             // Auto-generate question number (get next available number)
-            $max_query = $conn->query("SELECT MAX(id_soal) as max_num FROM soal_structure");
+            $max_query = $conn->query("SELECT MAX(id_soal) as max_id, MAX(nomor_soal) as max_nomor FROM soal_structure");
             $max_result = $max_query->fetch_assoc();
-            $id_soal = ($max_result['max_num'] ?? 0) + 1;
+            $id_soal = ($max_result['max_id'] ?? 0) + 1;
+            $nomor_soal = ($max_result['max_nomor'] ?? 0) + 1;
             
-            $stmt = $conn->prepare("INSERT INTO soal_structure (id_soal, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, penjelasan, difficulty) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-            $stmt->bind_param("issssssss", $id_soal, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $penjelasan, $difficulty);
+            $stmt = $conn->prepare("INSERT INTO soal_structure (id_soal, nomor_soal, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, penjelasan, difficulty) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt->bind_param("iissssssss", $id_soal, $nomor_soal, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $penjelasan, $difficulty);
             
             if ($stmt->execute()) {
                 $success = "Question added successfully with number: " . $id_soal;
