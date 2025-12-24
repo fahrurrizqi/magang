@@ -77,7 +77,7 @@ if (!empty($filter_date)) {
 $where_clause = !empty($where_conditions) ? 'WHERE ' . implode(' AND ', $where_conditions) : '';
 
 // Get total count
-$count_query = "SELECT COUNT(*) as total FROM test_results tr JOIN users u ON tr.id_user = u.id $where_clause";
+$count_query = "SELECT COUNT(*) as total FROM test_results tr JOIN users u ON tr.id_user = u.id_user $where_clause";
 if (!empty($params)) {
     $count_stmt = $conn->prepare($count_query);
     $count_stmt->bind_param($param_types, ...$params);
@@ -93,7 +93,7 @@ $total_pages = ceil($total_results / $per_page);
 $results_query = "
     SELECT tr.*, u.full_name, u.username 
     FROM test_results tr 
-    JOIN users u ON tr.id_user = u.id 
+    JOIN users u ON tr.id_user = u.id_user 
     $where_clause
     ORDER BY tr.completed_at DESC 
     LIMIT $per_page OFFSET $offset
