@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $role = $_POST['role'];
 
             // Check if username already exists
-            $check_stmt = $conn->prepare("SELECT id FROM users WHERE username = ?");
+            $check_stmt = $conn->prepare("SELECT id_user FROM users WHERE username = ?");
             $check_stmt->bind_param("s", $username);
             $check_stmt->execute();
 
@@ -49,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $role = $_POST['role'];
 
             // Check if username already exists (excluding current user)
-            $check_stmt = $conn->prepare("SELECT id FROM users WHERE username = ? AND id != ?");
+            $check_stmt = $conn->prepare("SELECT id_user FROM users WHERE username = ? AND id_user != ?");
             $check_stmt->bind_param("si", $username, $id);
             $check_stmt->execute();
 
@@ -59,10 +59,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 // Update password if provided
                 if (!empty($_POST['password'])) {
                     $hashed_password = password_hash($_POST['password'], PASSWORD_DEFAULT);
-                    $stmt = $conn->prepare("UPDATE users SET username = ?, password = ?, full_name = ?, role = ? WHERE id = ?");
+                    $stmt = $conn->prepare("UPDATE users SET username = ?, password = ?, full_name = ?, role = ? WHERE id_user = ?");
                     $stmt->bind_param("ssssi", $username, $hashed_password, $full_name, $role, $id);
                 } else {
-                    $stmt = $conn->prepare("UPDATE users SET username = ?, full_name = ?, role = ? WHERE id = ?");
+                    $stmt = $conn->prepare("UPDATE users SET username = ?, full_name = ?, role = ? WHERE id_user = ?");
                     $stmt->bind_param("sssi", $username, $full_name, $role, $id);
                 }
 
@@ -89,7 +89,7 @@ if (isset($_GET['delete'])) {
         $conn->query("DELETE FROM test_results WHERE id_user = $id");
 
         // Delete user
-        if ($conn->query("DELETE FROM users WHERE id = $id")) {
+        if ($conn->query("DELETE FROM users WHERE id_user = $id")) {
             $success = "User deleted successfully!";
         } else {
             $error = "Failed to delete user: " . $conn->error;
@@ -101,7 +101,7 @@ if (isset($_GET['delete'])) {
 $edit_user = null;
 if (isset($_GET['edit'])) {
     $edit_id = (int) $_GET['edit'];
-    $edit_stmt = $conn->prepare("SELECT * FROM users WHERE id = ?");
+    $edit_stmt = $conn->prepare("SELECT *, id_user as id FROM users WHERE id_user = ?");
     $edit_stmt->bind_param("i", $edit_id);
     $edit_stmt->execute();
     $edit_user = $edit_stmt->get_result()->fetch_assoc();
@@ -150,15 +150,15 @@ $total_pages = ceil($total_users / $per_page);
 
 // Get users with test statistics
 $users_query = "
-    SELECT u.*, 
+    SELECT u.id_user as id, u.*, 
            COUNT(DISTINCT tr.id) as test_count,
            AVG(tr.total_score) as avg_score,
            MAX(tr.total_score) as best_score,
            MAX(tr.completed_at) as last_test
     FROM users u 
-    LEFT JOIN test_results tr ON u.id = tr.id_user 
+    LEFT JOIN test_results tr ON u.id_user = tr.id_user 
     $where_clause
-    GROUP BY u.id 
+    GROUP BY u.id_user 
     ORDER BY u.created_at DESC 
     LIMIT $per_page OFFSET $offset
 ";

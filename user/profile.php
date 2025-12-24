@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $error = "Full name and username are required.";
             } else {
                 // Check if username is already taken by another user
-                $check_stmt = $conn->prepare("SELECT id FROM users WHERE username = ? AND id != ?");
+                $check_stmt = $conn->prepare("SELECT id_user FROM users WHERE username = ? AND id_user != ?");
                 $check_stmt->bind_param("si", $username, $_SESSION['user_id']);
                 $check_stmt->execute();
 

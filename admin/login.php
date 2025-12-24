@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $username = $_POST['username'];
     $password = $_POST['password'];
 
-    $stmt = $conn->prepare("SELECT id, username, password, full_name, role FROM users WHERE username = ? AND role = 'admin'");
+    $stmt = $conn->prepare("SELECT id_user as id, username, password, full_name, role FROM users WHERE username = ? AND role = 'admin'");
     $stmt->bind_param("s", $username);
     $stmt->execute();
     $result = $stmt->get_result();
