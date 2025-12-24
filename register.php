@@ -45,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $error = "Username can only contain letters, numbers, and underscores.";
         } else {
             // Check if username already exists
-            $stmt = $conn->prepare("SELECT id FROM users WHERE username = ?");
+            $stmt = $conn->prepare("SELECT id_user FROM users WHERE username = ?");
             if (!$stmt) {
                 throw new Exception("Database prepare error: " . $conn->error);
             }
