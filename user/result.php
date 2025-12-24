@@ -96,7 +96,11 @@ if ($test_session) {
             $total_score = calculateTotalScore($listening_score, $structure_score, $reading_score);
 
             if ($test_type == 'exam' && $test_session) {
-                saveTestResults($_SESSION['user_id'], $test_session, $test_type, $listening_correct, $structure_correct, $reading_correct, $listening_score, $structure_score, $reading_score, $total_score);
+                // Calculate duration
+                $start_time = $_SESSION['test_start_time'] ?? time();
+                $duration_seconds = time() - $start_time;
+
+                saveTestResults($_SESSION['user_id'], $test_session, $test_type, $listening_correct, $structure_correct, $reading_correct, $listening_score, $structure_score, $reading_score, $total_score, $duration_seconds);
             }
         }
     }
@@ -127,12 +131,12 @@ function calculateSectionScore($user_id, $test_session, $section)
     return $correct;
 }
 
-function saveTestResults($uid, $session, $type, $lc, $sc, $rc, $ls, $ss, $rs, $total)
+function saveTestResults($uid, $session, $type, $lc, $sc, $rc, $ls, $ss, $rs, $total, $duration = 0)
 {
     global $conn;
     // (Simplifying for brevity - assume exist check done)
-    $stmt = $conn->prepare("INSERT INTO test_results (id_user, test_session, test_type, listening_correct, structure_correct, reading_correct, listening_score, structure_score, reading_score, total_score, completed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE listening_score=?, structure_score=?, reading_score=?, total_score=?, completed_at=NOW()");
-    $stmt->bind_param("issiiiiiiisiii", $uid, $session, $type, $lc, $sc, $rc, $ls, $ss, $rs, $total, $ls, $ss, $rs, $total);
+    $stmt = $conn->prepare("INSERT INTO test_results (id_user, test_session, test_type, listening_correct, structure_correct, reading_correct, listening_score, structure_score, reading_score, total_score, duration_seconds, completed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE listening_score=?, structure_score=?, reading_score=?, total_score=?, duration_seconds=?, completed_at=NOW()");
+    $stmt->bind_param("issiiiiiiiiiisi", $uid, $session, $type, $lc, $sc, $rc, $ls, $ss, $rs, $total, $duration, $ls, $ss, $rs, $total, $duration);
     $stmt->execute();
 }
 
