@@ -107,25 +107,23 @@ $total_questions = $questions->num_rows;
     <link href="../includes/modern-theme.css" rel="stylesheet">
     <style>
         body {
-            background: linear-gradient(135deg, var(--light-gray) 0%, var(--white) 100%);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--background) 0%, var(--surface) 100%);
+            font-family: 'Inter', 'Poppins', sans-serif;
         }
         
-
-        
         .admin-content {
-            background: var(--white);
+            background: var(--surface);
             min-height: 100vh;
             padding: 2rem;
         }
         
         .admin-header {
-            background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
             color: white;
             padding: 1.5rem 2rem;
             margin: -2rem -2rem 2rem -2rem;
             border-radius: 13px 13px 0 0;
-            border-bottom: 3px solid var(--maroon-dark);
+            border-bottom: 3px solid var(--primary-dark);
         }
         
         .admin-header h1 {
@@ -135,47 +133,47 @@ $total_questions = $questions->num_rows;
         }
         
         .content-card {
-            background: var(--white);
-            border: 2px solid var(--maroon-primary);
+            background: var(--surface);
+            border: 1px solid var(--border);
             border-radius: 15px;
             padding: 2rem;
             margin-bottom: 2rem;
-            box-shadow: var(--shadow);
+            box-shadow: var(--shadow-md);
             transition: all 0.3s ease;
         }
         
         .content-card:hover {
-            box-shadow: var(--shadow-hover);
+            box-shadow: var(--shadow-lg);
         }
         
         .content-card h4 {
-            color: var(--maroon-primary);
+            color: var(--primary);
             font-weight: bold;
             margin-bottom: 1.5rem;
             padding-bottom: 0.75rem;
-            border-bottom: 2px solid var(--border-gray);
+            border-bottom: 2px solid var(--border);
         }
         
         .edit-form {
-            background: var(--white);
-            border: 3px solid var(--maroon-primary);
+            background: var(--surface);
+            border: 1px solid var(--border);
             border-radius: 15px;
             padding: 2rem;
             margin-bottom: 2rem;
-            box-shadow: var(--shadow-hover);
-            border-left: 6px solid var(--maroon-secondary);
+            box-shadow: var(--shadow-md);
+            border-left: 6px solid var(--primary);
         }
         
         .table-container {
-            background: var(--white);
-            border: 2px solid var(--maroon-primary);
+            background: var(--surface);
+            border: 1px solid var(--border);
             border-radius: 15px;
             overflow: hidden;
-            box-shadow: var(--shadow);
+            box-shadow: var(--shadow-sm);
         }
         
         .table thead th {
-            background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
             color: white;
             border: none;
             padding: 1.25rem;
@@ -186,16 +184,16 @@ $total_questions = $questions->num_rows;
         
         .table tbody td {
             padding: 1.25rem;
-            border-bottom: 1px solid var(--border-gray);
+            border-bottom: 1px solid var(--border);
             vertical-align: middle;
         }
         
         .table tbody tr:hover {
-            background: rgba(128, 0, 32, 0.05);
+            background: #eff6ff;
         }
         
         .badge-maroon {
-            background: linear-gradient(135deg, var(--maroon-primary), var(--maroon-secondary));
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
             color: white;
             padding: 0.5rem 1rem;
             border-radius: 20px;
@@ -203,13 +201,14 @@ $total_questions = $questions->num_rows;
         }
         
         .stats-badge {
-            background: var(--white);
-            border: 2px solid var(--maroon-primary);
+            background: var(--surface);
+            border: 2px solid var(--white/20);
             border-radius: 20px;
             padding: 0.5rem 1rem;
-            color: var(--maroon-primary);
+            color: var(--primary);
             font-weight: 600;
             margin-left: 0.5rem;
+            background: rgba(255,255,255,0.9);
         }
     </style>
 </head>
