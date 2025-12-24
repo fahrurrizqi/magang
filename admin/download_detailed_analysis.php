@@ -24,7 +24,7 @@ if (empty($test_session)) {
 $stmt = $conn->prepare("
     SELECT tr.*, u.full_name, u.username, u.id as student_id
     FROM test_results tr
-    JOIN users u ON tr.id_user = u.id
+    JOIN users u ON tr.id_user = u.id_user
     WHERE tr.test_session = ?
 ");
 $stmt->bind_param("s", $test_session);

@@ -19,7 +19,7 @@ if (!$syllabus_id) {
 $stmt = $conn->prepare("
     SELECT us.*, u.full_name, u.username, tr.listening_score, tr.structure_score, tr.reading_score, tr.total_score
     FROM user_syllabus us
-    JOIN users u ON us.user_id = u.id
+    JOIN users u ON us.user_id = u.id_user
     JOIN test_results tr ON us.test_session = tr.test_session
     WHERE us.id = ?
 ");

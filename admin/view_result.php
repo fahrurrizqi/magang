@@ -29,7 +29,7 @@ if (!$result_id) {
 $result_query = $conn->prepare("
     SELECT tr.*, u.full_name, u.username 
     FROM test_results tr 
-    JOIN users u ON tr.id_user = u.id 
+    JOIN users u ON tr.id_user = u.id_user 
     WHERE tr.id = ?
 ");
 $result_query->bind_param("i", $result_id);
