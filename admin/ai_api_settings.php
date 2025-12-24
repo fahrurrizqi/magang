@@ -350,15 +350,23 @@ $website_title = getWebsiteTitle();
                                                         placeholder="Enter API key...">
                                                 </td>
                                                 <td style="min-width:180px;">
-                                                    <select class="form-select" name="<?php echo strtolower($prov); ?>_llm"
-                                                        id="<?php echo strtolower($prov); ?>_llm">
-                                                        <?php foreach ($meta['llms'] as $llm): ?>
-                                                            <option value="<?php echo $llm; ?>" <?php if ($api_settings[$prov]['llm'] == $llm)
-                                                                   echo 'selected'; ?>>
-                                                                <?php echo $llm; ?>
-                                                            </option>
-                                                        <?php endforeach; ?>
-                                                    </select>
+                                                    <?php if ($prov === 'OpenRouter'): ?>
+                                                        <input type="text" class="form-control"
+                                                            name="<?php echo strtolower($prov); ?>_llm"
+                                                            id="<?php echo strtolower($prov); ?>_llm"
+                                                            value="<?php echo htmlspecialchars($api_settings[$prov]['llm']); ?>"
+                                                            placeholder="e.g. google/gemini-3-flash-preview">
+                                                    <?php else: ?>
+                                                        <select class="form-select" name="<?php echo strtolower($prov); ?>_llm"
+                                                            id="<?php echo strtolower($prov); ?>_llm">
+                                                            <?php foreach ($meta['llms'] as $llm): ?>
+                                                                <option value="<?php echo $llm; ?>" <?php if ($api_settings[$prov]['llm'] == $llm)
+                                                                       echo 'selected'; ?>>
+                                                                    <?php echo $llm; ?>
+                                                                </option>
+                                                            <?php endforeach; ?>
+                                                        </select>
+                                                    <?php endif; ?>
                                                 </td>
                                                 <td style="min-width:150px;">
                                                     <button type="button" class="btn btn-test btn-sm"
