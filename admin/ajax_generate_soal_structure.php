@@ -12,77 +12,166 @@ if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role
 
 $prompt = $_POST['prompt'] ?? 'general grammar';
 $difficulty = $_POST['difficulty'] ?? 'medium';
-$jumlah = (int)($_POST['jumlah'] ?? 5);
+$jumlah = (int) ($_POST['jumlah'] ?? 5);
 $instructions = $_POST['instructions'] ?? '';
 
 // Sample TOEFL Written Expression questions with proper HTML format
-$sample_questions = [
-    [
-        'pertanyaan' => 'Each of the students <strong>(A)</strong> <u>have completed</u> their assignments <strong>(B)</strong> <u>before</u> the deadline <strong>(C)</strong> <u>was announced</u> by <strong>(D)</strong> <u>the professor</u>.',
-        'jawaban' => 'A',
-        'penjelasan' => '"Each" adalah singular, sehingga seharusnya menggunakan "has completed" bukan "have completed".'
-    ],
-    [
-        'pertanyaan' => 'The committee <strong>(A)</strong> <u>are discussing</u> the proposal <strong>(B)</strong> <u>that was submitted</u> <strong>(C)</strong> <u>last week</u> by <strong>(D)</strong> <u>the research team</u>.',
-        'jawaban' => 'A',
-        'penjelasan' => '"Committee" adalah collective noun yang diperlakukan sebagai singular, sehingga seharusnya "is discussing".'
-    ],
-    [
-        'pertanyaan' => 'Neither the manager <strong>(A)</strong> <u>nor his assistants</u> <strong>(B)</strong> <u>was able</u> to <strong>(C)</strong> <u>solve</u> the problem <strong>(D)</strong> <u>effectively</u>.',
-        'jawaban' => 'B',
-        'penjelasan' => 'Dalam konstruksi "neither...nor", verb harus sesuai dengan subjek terdekat. "assistants" adalah plural, jadi seharusnya "were able".'
-    ],
-    [
-        'pertanyaan' => 'The book <strong>(A)</strong> <u>which</u> I borrowed <strong>(B)</strong> <u>from the library</u> <strong>(C)</strong> <u>are</u> very <strong>(D)</strong> <u>informative</u>.',
-        'jawaban' => 'C',
-        'penjelasan' => '"Book" adalah singular, sehingga seharusnya menggunakan "is" bukan "are".'
-    ],
-    [
-        'pertanyaan' => 'Despite <strong>(A)</strong> <u>of the heavy rain</u>, the outdoor concert <strong>(B)</strong> <u>was held</u> <strong>(C)</strong> <u>as scheduled</u> <strong>(D)</strong> <u>yesterday evening</u>.',
-        'jawaban' => 'A',
-        'penjelasan' => '"Despite" tidak memerlukan preposisi "of". Seharusnya "Despite the heavy rain" atau "In spite of the heavy rain".'
-    ],
-    [
-        'pertanyaan' => 'The students <strong>(A)</strong> <u>who</u> <strong>(B)</strong> <u>studies hard</u> usually <strong>(C)</strong> <u>achieve</u> better <strong>(D)</strong> <u>results</u>.',
-        'jawaban' => 'B',
-        'penjelasan' => '"Students" adalah plural, sehingga seharusnya "study hard" bukan "studies hard".'
-    ],
-    [
-        'pertanyaan' => 'If I <strong>(A)</strong> <u>would have</u> more time, I <strong>(B)</strong> <u>would visit</u> <strong>(C)</strong> <u>all the museums</u> <strong>(D)</strong> <u>in the city</u>.',
-        'jawaban' => 'A',
-        'penjelasan' => 'Dalam conditional sentence type 2, seharusnya "If I had" bukan "If I would have".'
-    ],
-    [
-        'pertanyaan' => 'The professor <strong>(A)</strong> <u>explained</u> the theory <strong>(B)</strong> <u>so clear</u> that <strong>(C)</strong> <u>everyone understood</u> <strong>(D)</strong> <u>the concept</u>.',
-        'jawaban' => 'B',
-        'penjelasan' => 'Seharusnya menggunakan adverb "clearly" untuk memodifikasi verb "explained", bukan adjective "clear".'
-    ],
-    [
-        'pertanyaan' => 'Between <strong>(A)</strong> <u>you and I</u>, this project <strong>(B)</strong> <u>requires</u> <strong>(C)</strong> <u>more attention</u> than <strong>(D)</strong> <u>we initially thought</u>.',
-        'jawaban' => 'A',
-        'penjelasan' => 'Setelah preposisi "between", seharusnya menggunakan object pronoun "me", jadi "between you and me".'
-    ],
-    [
-        'pertanyaan' => 'The data <strong>(A)</strong> <u>shows</u> that <strong>(B)</strong> <u>most students</u> prefer <strong>(C)</strong> <u>online learning</u> <strong>(D)</strong> <u>to traditional methods</u>.',
-        'jawaban' => 'A',
-        'penjelasan' => '"Data" adalah plural form, sehingga seharusnya "show" bukan "shows".'
-    ]
-];
-
-$selected_questions = [];
-for ($i = 0; $i < min($jumlah, count($sample_questions)); $i++) {
-    $selected_questions[] = $sample_questions[$i];
+// Get active API settings
+$active_api = getSiteSetting('active_ai_api', '');
+if (!$active_api) {
+    echo json_encode(['success' => false, 'error' => 'No active AI API configured.']);
+    exit;
 }
 
-// If more questions requested than available samples, repeat some
-if ($jumlah > count($sample_questions)) {
-    $remaining = $jumlah - count($sample_questions);
-    for ($i = 0; $i < $remaining; $i++) {
-        $index = $i % count($sample_questions);
-        $question = $sample_questions[$index];
-        $question['pertanyaan'] = str_replace('Question', 'Question (Repeated)', $question['pertanyaan']);
-        $selected_questions[] = $question;
+$api_data = json_decode(getSiteSetting($active_api, ''), true);
+$provider = $api_data['provider'] ?? '';
+$api_key = $api_data['api_key'] ?? '';
+$model = $api_data['llm'] ?? '';
+
+if (empty($api_key) || empty($model)) {
+    echo json_encode(['success' => false, 'error' => 'API key or model not configured.']);
+    exit;
+}
+
+$system_prompt = "You are an expert TOEFL Structure and Written Expression test creator. Generate $jumlah multiple-choice questions based on the topic: '$prompt'. 
+Difficulty: $difficulty.
+Instructions: $instructions
+
+Each question must have:
+1. 'pertanyaan': The sentence with a blank (________) or underlined words.
+2. 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d': Four options.
+3. 'jawaban_benar': The correct option (A, B, C, or D).
+4. 'penjelasan': A brief explanation of why the answer is correct (in Indonesian).
+
+Respond with a single valid JSON object. The object must have a single key named \"soal\" which contains an array of question objects. Example format:
+{\"soal\": [
+    {\"pertanyaan\": \"...\", \"opsi_a\": \"...\", \"opsi_b\": \"...\", \"opsi_c\": \"...\", \"opsi_d\": \"...\", \"jawaban_benar\": \"A\", \"penjelasan\": \"...\"}
+]}";
+
+$user_prompt = "Generate $jumlah TOEFL structure questions about '$prompt'.";
+
+$response_data = [];
+
+try {
+    switch ($provider) {
+        case 'OpenAI':
+            $response_data = callOpenAI($api_key, $model, $system_prompt, $user_prompt);
+            break;
+        case 'Gemini':
+            $response_data = callGemini($api_key, $model, $system_prompt, $user_prompt);
+            break;
+        case 'Groq':
+            $response_data = callGroq($api_key, $model, $system_prompt, $user_prompt);
+            break;
+        case 'OpenRouter':
+            $response_data = callOpenRouter($api_key, $model, $system_prompt, $user_prompt);
+            break;
+        default:
+            throw new Exception('Unsupported API provider.');
     }
+
+    if (!$response_data['success']) {
+        throw new Exception($response_data['error']);
+    }
+
+    $json_string = $response_data['data'];
+    $decoded_response = json_decode($json_string, true);
+
+    // JSON repair for weak models
+    if (json_last_error() !== JSON_ERROR_NONE) {
+        $json_start = strpos($json_string, '{');
+        $json_end = strrpos($json_string, '}');
+        if ($json_start !== false && $json_end !== false) {
+            $json_string = substr($json_string, $json_start, $json_end - $json_start + 1);
+            $decoded_response = json_decode($json_string, true);
+        }
+    }
+
+    if (json_last_error() !== JSON_ERROR_NONE || !isset($decoded_response['soal']) || !is_array($decoded_response['soal'])) {
+        throw new Exception('Invalid JSON response from AI: ' . substr($json_string, 0, 100) . '...');
+    }
+
+    echo json_encode(['success' => true, 'soal' => $decoded_response['soal']]);
+
+} catch (Exception $e) {
+    echo json_encode(['success' => false, 'error' => $e->getMessage()]);
 }
 
-echo json_encode(['success' => true, 'soal' => $selected_questions]);
+// Reuse helper functions from config/settings or include them if not present. 
+// Since this file didn't have them, we need to make sure they are available.
+// However, the best practice is to move these to a helper file, but for now I will duplicate the lightweight versions or check if I can include them.
+// 'ajax_generate_soal_listening.php' defines them at the bottom. I will add them here too to be safe.
+
+function makeCurlRequest($url, $data, $headers, $provider = 'openai')
+{
+    $ch = curl_init();
+    curl_setopt_array($ch, [
+        CURLOPT_URL => $url,
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => json_encode($data),
+        CURLOPT_HTTPHEADER => $headers,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 60,
+        CURLOPT_SSL_VERIFYPEER => false
+    ]);
+
+    $response = curl_exec($ch);
+    $error = curl_error($ch);
+    $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    if ($error)
+        return ['success' => false, 'error' => 'Curl: ' . $error];
+    if ($http_code !== 200)
+        return ['success' => false, 'error' => "HTTP $http_code: " . substr($response, 0, 100)];
+
+    $decoded = json_decode($response, true);
+    if (!$decoded)
+        return ['success' => false, 'error' => 'Invalid JSON'];
+
+    $content = '';
+    if ($provider === 'gemini') {
+        $content = $decoded['candidates'][0]['content']['parts'][0]['text'] ?? '';
+    } else {
+        $content = $decoded['choices'][0]['message']['content'] ?? '';
+    }
+
+    return $content ? ['success' => true, 'data' => $content] : ['success' => false, 'error' => 'Empty response'];
+}
+
+function callOpenAI($k, $m, $s, $u)
+{
+    return makeCurlRequest(
+        'https://api.openai.com/v1/chat/completions',
+        ['model' => $m, 'messages' => [['role' => 'system', 'content' => $s], ['role' => 'user', 'content' => $u]], 'response_format' => ['type' => 'json_object']],
+        ['Content-Type: application/json', 'Authorization: Bearer ' . $k]
+    );
+}
+
+function callGemini($k, $m, $s, $u)
+{
+    return makeCurlRequest(
+        "https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$k",
+        ['contents' => [['parts' => [['text' => $s . "\n\n" . $u]]]], 'generationConfig' => ['response_mime_type' => 'application/json']],
+        ['Content-Type: application/json'],
+        'gemini'
+    );
+}
+
+function callGroq($k, $m, $s, $u)
+{
+    return makeCurlRequest(
+        'https://api.groq.com/openai/v1/chat/completions',
+        ['model' => $m, 'messages' => [['role' => 'system', 'content' => $s], ['role' => 'user', 'content' => $u]], 'response_format' => ['type' => 'json_object']],
+        ['Content-Type: application/json', 'Authorization: Bearer ' . $k]
+    );
+}
+
+function callOpenRouter($k, $m, $s, $u)
+{
+    return makeCurlRequest(
+        'https://openrouter.ai/api/v1/chat/completions',
+        ['model' => $m, 'messages' => [['role' => 'system', 'content' => $s], ['role' => 'user', 'content' => $u]], 'response_format' => ['type' => 'json_object']],
+        ['Content-Type: application/json', 'Authorization: Bearer ' . $k, 'HTTP-Referer: ' . ($_SERVER['HTTP_HOST'] ?? 'localhost')]
+    );
+}
