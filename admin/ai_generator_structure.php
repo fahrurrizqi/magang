@@ -24,25 +24,23 @@ $website_title = getWebsiteTitle();
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
         body {
-            background: linear-gradient(135deg, var(--light-gray) 0%, var(--white) 100%);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--background) 0%, var(--surface) 100%);
+            font-family: 'Inter', 'Poppins', sans-serif;
         }
 
-
-
         .admin-content {
-            background: var(--white);
+            background: var(--surface);
             min-height: 100vh;
             padding: 2rem;
         }
 
         .admin-header {
-            background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
             color: white;
             padding: 1.5rem 2rem;
             margin: -2rem -2rem 2rem -2rem;
             border-radius: 13px 13px 0 0;
-            border-bottom: 3px solid var(--maroon-dark);
+            border-bottom: 3px solid var(--primary-dark);
         }
 
         .admin-header h1 {
@@ -52,84 +50,86 @@ $website_title = getWebsiteTitle();
         }
 
         .content-card {
-            background: var(--white);
-            border: 2px solid var(--maroon-primary);
+            background: var(--surface);
+            border: 1px solid var(--border);
             border-radius: 15px;
             padding: 2rem;
             margin-bottom: 2rem;
-            box-shadow: var(--shadow);
+            box-shadow: var(--shadow-md);
             transition: all 0.3s ease;
         }
 
         .content-card:hover {
-            box-shadow: var(--shadow-hover);
+            box-shadow: var(--shadow-lg);
         }
 
         .content-card h4 {
-            color: var(--maroon-primary);
+            color: var(--primary);
             font-weight: bold;
             margin-bottom: 1.5rem;
             padding-bottom: 0.75rem;
-            border-bottom: 2px solid var(--border-gray);
+            border-bottom: 2px solid var(--border);
         }
 
         .wysiwyg-toolbar {
-            border: 2px solid var(--maroon-primary);
+            border: 2px solid var(--border);
+            border-bottom: none;
             padding: 1rem;
-            background: linear-gradient(135deg, rgba(128, 0, 32, 0.05) 0%, rgba(160, 0, 42, 0.05) 100%);
+            background: #f8fafc;
             border-radius: 12px 12px 0 0;
         }
 
         .wysiwyg-toolbar button {
             margin-right: 0.5rem;
-            border: 2px solid var(--maroon-primary);
-            color: var(--maroon-primary);
-            background: var(--white);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            background: var(--surface);
             border-radius: 8px;
             padding: 0.5rem 0.75rem;
             transition: all 0.3s ease;
         }
 
         .wysiwyg-toolbar button:hover {
-            background: var(--maroon-primary);
+            background: var(--primary-light);
             color: white;
+            border-color: var(--primary-light);
             transform: translateY(-2px);
         }
 
         .wysiwyg-editor {
-            border: 2px solid var(--maroon-primary);
-            border-top: none;
+            border: 2px solid var(--border);
             padding: 1.5rem;
             min-height: 150px;
             border-radius: 0 0 12px 12px;
-            background-color: var(--white);
+            background-color: var(--surface);
             font-size: 1rem;
             line-height: 1.6;
         }
 
         .wysiwyg-editor:focus {
             outline: none;
-            box-shadow: 0 0 0 3px rgba(128, 0, 32, 0.1);
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
         }
 
         .question-block {
-            background: var(--white);
-            border: 2px solid var(--maroon-primary);
+            background: var(--surface);
+            border: 1px solid var(--border);
             border-radius: 15px;
             padding: 2rem;
             margin-bottom: 1.5rem;
-            box-shadow: var(--shadow);
+            box-shadow: var(--shadow-sm);
             transition: all 0.3s ease;
-            border-left: 6px solid var(--maroon-secondary);
+            border-left: 6px solid var(--primary);
         }
 
         .question-block:hover {
-            box-shadow: var(--shadow-hover);
+            box-shadow: var(--shadow-md);
             transform: translateY(-2px);
         }
 
         .question-block h6 {
-            color: var(--maroon-primary);
+            color: var(--primary);
             font-weight: bold;
             font-size: 1.2rem;
         }
@@ -138,29 +138,29 @@ $website_title = getWebsiteTitle();
             font-size: 1.1rem;
             line-height: 1.6;
             margin-bottom: 1rem;
-            color: var(--text-dark);
-            background: rgba(128, 0, 32, 0.02);
+            color: var(--text-main);
+            background: #eff6ff;
             padding: 1rem;
             border-radius: 8px;
-            border-left: 4px solid var(--maroon-primary);
+            border-left: 4px solid var(--primary-light);
         }
 
         .generator-form {
-            background: linear-gradient(135deg, rgba(128, 0, 32, 0.02) 0%, rgba(160, 0, 42, 0.02) 100%);
-            border: 2px solid var(--maroon-primary);
+            background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+            border: 1px solid var(--border);
             border-radius: 15px;
             padding: 2rem;
         }
 
         .form-label {
-            color: var(--maroon-primary);
+            color: var(--text-main);
             font-weight: 600;
             margin-bottom: 0.75rem;
         }
 
         .form-control,
         .form-select {
-            border: 2px solid var(--border-gray);
+            border: 2px solid var(--border);
             border-radius: 8px;
             padding: 0.75rem;
             transition: all 0.3s ease;
@@ -168,41 +168,43 @@ $website_title = getWebsiteTitle();
 
         .form-control:focus,
         .form-select:focus {
-            border-color: var(--maroon-primary);
-            box-shadow: 0 0 0 3px rgba(128, 0, 32, 0.1);
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
         }
 
         .btn-generate {
-            background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
-            border: 2px solid var(--maroon-primary);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            border: none;
             color: white;
             padding: 1rem 2rem;
             font-weight: 600;
             border-radius: 12px;
             transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(37, 99, 235, 0.2);
         }
 
         .btn-generate:hover {
-            background: linear-gradient(135deg, var(--maroon-secondary) 0%, var(--maroon-dark) 100%);
+            background: linear-gradient(135deg, var(--primary-dark) 0%, #1e3a8a 100%);
             transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(128, 0, 32, 0.3);
+            box-shadow: 0 6px 12px rgba(37, 99, 235, 0.3);
             color: white;
         }
 
         .btn-save {
-            background: linear-gradient(135deg, #28a745, #20c997);
-            border: 2px solid #28a745;
+            background: linear-gradient(135deg, var(--success) 0%, #059669 100%);
+            border: none;
             color: white;
             padding: 1rem 2rem;
             font-weight: 600;
             border-radius: 12px;
             transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(16, 185, 129, 0.2);
         }
 
         .btn-save:hover {
-            background: linear-gradient(135deg, #218838, #1e7e34);
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
             transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(40, 167, 69, 0.3);
+            box-shadow: 0 6px 12px rgba(16, 185, 129, 0.3);
             color: white;
         }
     </style>
