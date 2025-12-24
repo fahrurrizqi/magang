@@ -24,7 +24,7 @@ function getDetailedAnalysis($user_id, $test_session)
     $stmt = $conn->prepare("
         SELECT u.full_name, u.username, tr.* 
         FROM test_results tr
-        JOIN users u ON tr.id_user = u.id
+        JOIN users u ON tr.id_user = u.id_user
         WHERE tr.test_session = ? AND tr.id_user = ?
     ");
     $stmt->bind_param("si", $test_session, $user_id);
