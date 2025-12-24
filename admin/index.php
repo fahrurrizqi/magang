@@ -36,9 +36,8 @@ $stats['tests'] = $result->fetch_assoc()['total'];
 
 // Recent test results
 $recent_tests = $conn->query("
-    SELECT tr.*, u.full_name, u.username 
     FROM test_results tr 
-    JOIN users u ON tr.id_user = u.id 
+    JOIN users u ON tr.id_user = u.id_user 
     ORDER BY tr.completed_at DESC 
     LIMIT 10
 ");
@@ -323,7 +322,8 @@ $recent_tests = $conn->query("
                                                             </div>
                                                             <div>
                                                                 <div class="fw-bold text-dark">
-                                                                    <?php echo htmlspecialchars($test['full_name']); ?></div>
+                                                                    <?php echo htmlspecialchars($test['full_name']); ?>
+                                                                </div>
                                                                 <small
                                                                     class="text-muted"><?php echo htmlspecialchars($test['username']); ?></small>
                                                             </div>
