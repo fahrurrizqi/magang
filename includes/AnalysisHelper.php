@@ -122,6 +122,7 @@ function analyzeSectionUnified($user_id, $test_session, $section, $table, $group
         JOIN $table s ON ju.id_soal = s.id_soal
         WHERE ju.id_user = ? AND ju.test_session = ? AND ju.section = ?
         GROUP BY s.$group_col
+        HAVING COUNT(*) > 0 AND type IS NOT NULL
         ORDER BY incorrect DESC
     ";
 
@@ -200,13 +201,27 @@ function getAdaptiveRecommendation($section, $type, $total_score)
         return getFundamentalRecommendation($section);
     }
 
-    // Standard Recommendations (Subset of DetailedAnalysisHelper)
+    // Standard Recommendations (Full Micro-Skills Taxonomy)
     $tips = [
         'Listening' => [
             'Main Idea' => 'Focus on the first line of the conversation. The main topic is usually established immediately.',
-            'Detail' => 'Take notes on specific names, numbers, and places while listening.',
+            'main_idea' => 'Focus on the first line of the conversation. The main topic is usually established immediately.',
+            'Detail Question' => 'Take notes on specific names, numbers, and places while listening.',
+            'detail_question' => 'Take notes on specific names, numbers, and places while listening.',
             'Inference' => 'Listen for tone and emphasis. The answer is not stated directly but implied.',
-            'Negative' => 'Watch out for "not", "un-", or "dis-" prefixes. Double negatives are common triggers.'
+            'inference' => 'Listen for tone and emphasis. The answer is not stated directly but implied.',
+            'Speaker Purpose' => 'Listen for keywords like "to explain", "to demonstrate", "to argue that..."',
+            'speaker_purpose' => 'Listen for keywords like "to explain", "to demonstrate", "to argue that..."',
+            'Speaker Attitude' => 'Pay attention to tone, stress patterns, and word choice to identify the speaker\'s feelings.',
+            'speaker_attitude' => 'Pay attention to tone, stress patterns, and word choice to identify the speaker\'s feelings.',
+            'Function' => 'Understand WHY the speaker said something, not just WHAT they said.',
+            'function' => 'Understand WHY the speaker said something, not just WHAT they said.',
+            'Connection' => 'Listen for transition words: however, therefore, in addition, on the other hand.',
+            'connection' => 'Listen for transition words: however, therefore, in addition, on the other hand.',
+            'Idiomatic Expression' => 'Learn common idioms and practice recognizing non-literal meanings.',
+            'idiomatic_expression' => 'Learn common idioms and practice recognizing non-literal meanings.',
+            'Negative Statement' => 'Watch out for "not", "hardly", "rarely", "neither". Double negatives are common.',
+            'negative_statement' => 'Watch out for "not", "hardly", "rarely", "neither". Double negatives are common.'
         ],
         'Structure' => [
             'Sentence Completion' => 'Review subject-verb agreement and clause markers (because, although, etc.).',
@@ -216,10 +231,25 @@ function getAdaptiveRecommendation($section, $type, $total_score)
         ],
         'Reading' => [
             'Main Idea' => 'Read the first sentence of each paragraph. The topic sentence usually holds the key.',
-            'Vocabulary' => 'Use context clues in the sentence to guess the meaning of unknown words.',
-            'Detail' => 'Scan the text for keywords from the question before reading the options.',
+            'main_idea' => 'Read the first sentence of each paragraph. The topic sentence usually holds the key.',
+            'Stated Detail' => 'Scan the text for keywords from the question before reading the options.',
+            'stated_detail' => 'Scan the text for keywords from the question before reading the options.',
+            'Negative Fact (EXCEPT/NOT)' => 'For EXCEPT questions, eliminate options that ARE mentioned in the passage.',
+            'negative_fact' => 'For EXCEPT questions, eliminate options that ARE mentioned in the passage.',
             'Inference' => 'Look for evidence in the text to support your conclusion; avoid assumptions outside the text.',
-            'Reference' => 'Identify the pronoun (it, they, this) and look at the immediately preceding noun.'
+            'inference' => 'Look for evidence in the text to support your conclusion; avoid assumptions outside the text.',
+            'Vocabulary in Context' => 'Use context clues in the sentence to guess the meaning of unknown words.',
+            'vocabulary_context' => 'Use context clues in the sentence to guess the meaning of unknown words.',
+            'Vocabulary' => 'Use context clues in the sentence to guess the meaning of unknown words.',
+            'Reference' => 'Identify the pronoun (it, they, this) and look at the immediately preceding noun.',
+            'reference' => 'Identify the pronoun (it, they, this) and look at the immediately preceding noun.',
+            'Sentence Insertion' => 'Look for pronoun references and logical flow markers to find where the sentence fits.',
+            'sentence_insertion' => 'Look for pronoun references and logical flow markers to find where the sentence fits.',
+            'Rhetorical Purpose' => 'Ask yourself: Why did the author include this example, fact, or quote?',
+            'rhetorical_purpose' => 'Ask yourself: Why did the author include this example, fact, or quote?',
+            'Factual Information' => 'Verify each option against the passage. The answer is stated, not inferred.',
+            'factual_information' => 'Verify each option against the passage. The answer is stated, not inferred.',
+            'Detail' => 'Scan the text for keywords from the question before reading the options.'
         ]
     ];
 
