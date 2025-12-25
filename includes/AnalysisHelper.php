@@ -96,11 +96,12 @@ function analyzeSectionUnified($user_id, $test_session, $section, $table, $group
 
         while ($row = $result->fetch_assoc()) {
             $type = $row['type'];
-            if (empty($type))
-                continue;
+            if (empty($type)) {
+                $type = 'General ' . ucfirst($section);
+            }
 
             if ($section == 'structure') {
-                $type = ($type == 'A') ? 'Sentence Completion' : 'Error Recognition';
+                $type = ($type == 'A') ? 'Sentence Completion' : (($type == 'B') ? 'Error Recognition' : $type);
             }
 
             $percentage_wrong = ($row['total'] > 0) ? round(($row['incorrect'] / $row['total']) * 100, 1) : 0;
@@ -128,6 +129,17 @@ function analyzeSectionUnified($user_id, $test_session, $section, $table, $group
             $data['percentage_correct'] = round(($total_correct_section / $total_attempts_section) * 100, 1);
         }
 
+        // Special Case: If score is 0 or very low, but no weaknesses captured (shouldn't happen with above fix, but safety net)
+        if (empty($data['weaknesses']) && $data['percentage_correct'] < 50 && $total_attempts_section > 0) {
+            $data['weaknesses'][] = [
+                'section' => ucfirst($section),
+                'type' => 'General Practice',
+                'incorrect_count' => $total_attempts_section - $total_correct_section,
+                'total' => $total_attempts_section,
+                'percentage_wrong' => 100 - $data['percentage_correct']
+            ];
+        }
+
         // Limit top weakness for "At a glance"
         if (!empty($data['weaknesses'])) {
             // Sort local weaknesses by count or percentage? 
@@ -137,6 +149,8 @@ function analyzeSectionUnified($user_id, $test_session, $section, $table, $group
                 return $b['incorrect_count'] <=> $a['incorrect_count'];
             });
             $data['top_weakness'] = $data['weaknesses'][0]['type'];
+        } elseif ($data['percentage_correct'] < 50) {
+            $data['top_weakness'] = 'General Practice';
         }
 
     } catch (Exception $e) {

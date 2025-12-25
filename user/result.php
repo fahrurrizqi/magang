@@ -465,17 +465,18 @@ try {
                             </div>
 
                             <div class="ms-4">
-                                <?php if ($top_weakness): ?>
+                                <?php if ($top_weakness && $top_weakness !== 'N/A'): ?>
                                     <div class="text-sm text-muted mb-1">Focus Area:</div>
                                     <div class="font-weight-medium text-dark">
                                         <?php echo $top_weakness; ?>
                                     </div>
-                                    <!-- Use fundamental tip if available in recommendations? -->
-                                    <!-- We simplified result.php to rely on helper's recommendation array which is global list -->
-                                    <!-- But here we want section specific cue. -->
-                                    <!-- Let's just show the weakness name as requested: "Focus on Short Conversation" -->
                                 <?php else: ?>
-                                    <div class="text-muted small">No significant weakness detected. Keep it up!</div>
+                                    <?php if ($pct < 60): ?>
+                                        <div class="text-danger small font-weight-bold">Performance is low. Please review basic
+                                            concepts.</div>
+                                    <?php else: ?>
+                                        <div class="text-muted small">No significant weakness detected. Keep it up!</div>
+                                    <?php endif; ?>
                                 <?php endif; ?>
                             </div>
                         </div>
