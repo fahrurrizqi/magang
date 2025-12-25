@@ -163,7 +163,7 @@ $level = getScoreLevel($total_score);
 // Run Analysis
 $analysis = ['weaknesses' => [], 'recommendations' => []];
 try {
-    $analysis = getWeaknessAnalysis($_SESSION['user_id'], $test_session);
+    $analysis = getWeaknessAnalysis($_SESSION['user_id'], $test_session, $total_score);
 } catch (Exception $e) {
     // Silently fail analysis if schema is missing or other errors
     error_log("Analysis failed: " . $e->getMessage());
@@ -420,30 +420,67 @@ try {
                 <!-- Weakness Card -->
                 <div class="analysis-card">
                     <div class="card-title">
-                        <i class="fas fa-exclamation-circle text-danger" style="font-size: 1.5rem;"></i>
-                        Areas for Improvement
+                        <i class="fas fa-chart-pie text-primary" style="font-size: 1.5rem;"></i>
+                        Section Analysis
                     </div>
 
-                    <?php if (empty($analysis['weaknesses'])): ?>
-                        <div class="p-3 text-center text-muted">
-                            <i class="fas fa-check-circle text-success mb-2" style="font-size: 2rem;"></i><br>
-                            Great job! No significant weaknesses detected.
-                        </div>
-                    <?php else: ?>
-                        <?php foreach ($analysis['weaknesses'] as $w): ?>
-                            <div class="weakness-item">
-                                <div class="weakness-header">
-                                    <?php echo $w['section']; ?>: <?php echo $w['type']; ?>
-                                    <span style="font-size: 0.8em; opacity: 0.8; font-weight: normal; margin-left: 5px;">
-                                        (<?php echo $w['incorrect_count']; ?> mistakes)
-                                    </span>
-                                </div>
-                                <div class="study-tip">
-                                    This area needs attention. Review the concepts related to <?php echo strtolower($w['type']); ?>.
-                                </div>
+                    <?php
+                    $sections_map = ['listening' => 'Listening', 'structure' => 'Structure', 'reading' => 'Reading'];
+                    foreach ($sections_map as $sec_key => $sec_label):
+                        $status_data = $analysis['section_status'][$sec_key] ?? ['percentage_correct' => 0, 'top_weakness' => 'N/A'];
+                        $pct = $status_data['percentage_correct'];
+                        $top_weakness = $status_data['top_weakness'];
+
+                        // Determination Logic
+                        // Red: < 40% OR has a top weakness listed (implies critical errors)
+                        // Actually, let's use score purely for color, or weakness presence?
+                        // User said: "Red... (33%) - Look at X"
+                        // Green: > 60%
+                
+                        $color_class = 'text-success';
+                        $bg_class = 'bg-success-subtle'; // Bootstrap 5 style or custom
+                        $icon = 'fa-check-circle';
+                        $keterangan = 'Good Performance';
+
+                        if ($pct < 40) {
+                            $color_class = 'text-danger';
+                            $icon = 'fa-exclamation-circle';
+                            $keterangan = 'Needs Improvement';
+                        } elseif ($pct < 60) {
+                            $color_class = 'text-warning';
+                            $icon = 'fa-minus-circle';
+                            $keterangan = 'Fair';
+                        }
+
+                        // Override if a weakness is explicitly flagged in top 5? 
+                        // The helper returns top weakness for the section regardless of global ranking.
+                
+                        ?>
+                        <div class="mb-4 pb-3 border-bottom last-no-border">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0 font-weight-bold <?php echo $color_class; ?>">
+                                    <i class="fas <?php echo $icon; ?> me-2"></i> <?php echo $sec_label; ?>
+                                </h6>
+                                <span class="badge bg-light text-dark border"><?php echo $pct; ?>%</span>
                             </div>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
+
+                            <div class="ms-4">
+                                <?php if ($top_weakness): ?>
+                                    <div class="text-sm text-muted mb-1">Focus Area:</div>
+                                    <div class="font-weight-medium text-dark">
+                                        <?php echo $top_weakness; ?>
+                                    </div>
+                                    <!-- Use fundamental tip if available in recommendations? -->
+                                    <!-- We simplified result.php to rely on helper's recommendation array which is global list -->
+                                    <!-- But here we want section specific cue. -->
+                                    <!-- Let's just show the weakness name as requested: "Focus on Short Conversation" -->
+                                <?php else: ?>
+                                    <div class="text-muted small">No significant weakness detected. Keep it up!</div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+
                 </div>
 
                 <!-- Recommendations Card -->

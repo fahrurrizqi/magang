@@ -3,123 +3,163 @@
 
 /**
  * Generates a detailed weakness analysis for a given test session
+ * Synchronized with DetailedAnalysisHelper logic for consistency.
  */
-function getWeaknessAnalysis($user_id, $test_session)
+function getWeaknessAnalysis($user_id, $test_session, $total_score = 0)
 {
     global $conn;
 
     $analysis = [
         'weaknesses' => [],
-        'recommendations' => []
+        'recommendations' => [],
+        'section_status' => [] // New: Explicit status for each section
     ];
 
-    // 1. Analyze Listening
-    // Group by question_type if available, otherwise by Part (A, B, C)
-    // Since soal_listening has question_type, let's try to use it.
-    // Also include Part logic as fallback or primary high-level grouping.
+    // 1. Analyze All Sections (Unified Logic)
+    // We use the same query logic as DetailedAnalysisHelper but simplified for Basic view
+    $sections = ['listening', 'structure', 'reading'];
+    $all_weaknesses = [];
 
-    $listening_weaknesses = analyzeSection($user_id, $test_session, 'listening', 'soal_listening', 'question_type');
-    $structure_weaknesses = analyzeSection($user_id, $test_session, 'structure', 'soal_structure', 'part', true); // true for structure mapping
-    $reading_weaknesses = analyzeSection($user_id, $test_session, 'reading', 'soal_reading', 'question_type');
+    foreach ($sections as $section) {
+        $table = 'soal_' . $section;
+        $group_col = ($section == 'structure') ? 'part' : 'question_type';
+        $total_qs = ($section == 'listening') ? 50 : (($section == 'structure') ? 40 : 50);
 
-    // Merge all weaknesses
-    $all_weaknesses = array_merge(
-        formatWeaknesses('Listening', $listening_weaknesses),
-        formatWeaknesses('Structure', $structure_weaknesses),
-        formatWeaknesses('Reading', $reading_weaknesses)
-    );
+        $section_data = analyzeSectionUnified($user_id, $test_session, $section, $table, $group_col, $total_qs);
 
-    // Sort by incorrect count (descending) to prioritize biggest weaknesses
+        // Store section overview
+        $analysis['section_status'][$section] = [
+            'percentage_correct' => $section_data['percentage_correct'],
+            'top_weakness' => $section_data['top_weakness'] ?? null
+        ];
+
+        // Collect all weaknesses for global ranking
+        foreach ($section_data['weaknesses'] as $w) {
+            $all_weaknesses[] = $w;
+        }
+    }
+
+    // 2. Sort by Severity (Percentage Wrong) to prioritize biggest issues
+    // DetailedAnalysis logic uses percentage_wrong, so we stick to that.
     usort($all_weaknesses, function ($a, $b) {
-        return $b['incorrect_count'] - $a['incorrect_count'];
+        return $b['percentage_wrong'] <=> $a['percentage_wrong'];
     });
 
-    // Take top 3-5 weaknesses
+    // 3. Take Top 5 for detailed "Areas for Improvement"
     $analysis['weaknesses'] = array_slice($all_weaknesses, 0, 5);
 
-    // Generate recommendations based on top weaknesses
+    // 4. Generate recommendations with Adaptive Difficulty
     foreach ($analysis['weaknesses'] as $weakness) {
-        $analysis['recommendations'][] = getRecommendation($weakness['section'], $weakness['type']);
+        $analysis['recommendations'][] = getAdaptiveRecommendation($weakness['section'], $weakness['type'], $total_score);
     }
 
     return $analysis;
 }
 
 /**
- * Core analysis function for a section
+ * Unified analysis function (Logic matches DetailedAnalysisHelper)
  */
-function analyzeSection($user_id, $test_session, $section, $table, $group_col, $is_structure = false)
+function analyzeSectionUnified($user_id, $test_session, $section, $table, $group_col, $total_questions_in_section)
 {
     global $conn;
 
-    // We want to count INCORRECT answers for each type
-    // We also need the total attempts for that type to calculate percentage if needed
+    $data = [
+        'percentage_correct' => 0,
+        'weaknesses' => [],
+        'top_weakness' => null
+    ];
 
+    // Get breakdown by type
     $sql = "
         SELECT 
             s.$group_col as type,
-            COUNT(*) as total_attempts,
-            SUM(CASE WHEN TRIM(UPPER(ju.jawaban)) != TRIM(UPPER(s.jawaban_benar)) THEN 1 ELSE 0 END) as incorrect_count
+            COUNT(*) as total,
+            SUM(CASE WHEN TRIM(UPPER(ju.jawaban)) = TRIM(UPPER(s.jawaban_benar)) THEN 1 ELSE 0 END) as correct,
+            SUM(CASE WHEN TRIM(UPPER(ju.jawaban)) != TRIM(UPPER(s.jawaban_benar)) THEN 1 ELSE 0 END) as incorrect
         FROM jawaban_user ju
         JOIN $table s ON ju.id_soal = s.id_soal
         WHERE ju.id_user = ? AND ju.test_session = ? AND ju.section = ?
         GROUP BY s.$group_col
-        HAVING incorrect_count > 0
-        ORDER BY incorrect_count DESC
+        ORDER BY incorrect DESC
     ";
 
     try {
         $stmt = $conn->prepare($sql);
-        if (!$stmt) {
-            return []; // Column likely missing
-        }
+        if (!$stmt)
+            return $data;
         $stmt->bind_param("iss", $user_id, $test_session, $section);
         $stmt->execute();
         $result = $stmt->get_result();
-    } catch (Exception $e) {
-        return []; // Return empty on error
-    }
 
-    $data = [];
-    while ($row = $result->fetch_assoc()) {
-        $type = $row['type'];
-        if (empty($type))
-            continue;
+        $total_correct_section = 0;
+        $total_attempts_section = 0;
 
-        // For structure, map 'A' and 'B' to readable names
-        if ($is_structure) {
-            $type = ($type == 'A') ? 'Sentence Completion' : 'Error Recognition';
+        while ($row = $result->fetch_assoc()) {
+            $type = $row['type'];
+            if (empty($type))
+                continue;
+
+            if ($section == 'structure') {
+                $type = ($type == 'A') ? 'Sentence Completion' : 'Error Recognition';
+            }
+
+            $percentage_wrong = ($row['total'] > 0) ? round(($row['incorrect'] / $row['total']) * 100, 1) : 0;
+
+            // Only consider it a "weakness" if they got some wrong
+            if ($row['incorrect'] > 0) {
+                $w = [
+                    'section' => ucfirst($section),
+                    'type' => ucfirst($type),
+                    'incorrect_count' => $row['incorrect'],
+                    'total' => $row['total'],
+                    'percentage_wrong' => $percentage_wrong
+                ];
+                $data['weaknesses'][] = $w;
+            }
+
+            $total_correct_section += $row['correct'];
+            $total_attempts_section += $row['total'];
         }
 
-        $data[] = [
-            'type' => $type,
-            'incorrect_count' => $row['incorrect_count'],
-            'total_attempts' => $row['total_attempts']
-        ];
+        // Calculate Section Percentage (based on mapped questions, roughly)
+        // Or we can rely on result table, but recalculating here ensures sync.
+        // Let's use the attempts we found.
+        if ($total_attempts_section > 0) {
+            $data['percentage_correct'] = round(($total_correct_section / $total_attempts_section) * 100, 1);
+        }
+
+        // Limit top weakness for "At a glance"
+        if (!empty($data['weaknesses'])) {
+            // Sort local weaknesses by count or percentage? 
+            // DetailedAnalysis uses percentage, but often raw count is more impactful for "biggest area".
+            // Let's stick to count for "Primary Weakness" to fix most points.
+            usort($data['weaknesses'], function ($a, $b) {
+                return $b['incorrect_count'] <=> $a['incorrect_count'];
+            });
+            $data['top_weakness'] = $data['weaknesses'][0]['type'];
+        }
+
+    } catch (Exception $e) {
+        // fail silently
     }
 
     return $data;
 }
 
-function formatWeaknesses($section_name, $data)
-{
-    $formatted = [];
-    foreach ($data as $item) {
-        $formatted[] = [
-            'section' => $section_name,
-            'type' => ucfirst($item['type']),
-            'incorrect_count' => $item['incorrect_count'],
-            'total' => $item['total_attempts']
-        ];
-    }
-    return $formatted;
-}
-
 /**
- * Returns specific study tips based on weakness type
+ * Returns adaptive study tips based on score
  */
-function getRecommendation($section, $type)
+function getAdaptiveRecommendation($section, $type, $total_score)
 {
+    // Adaptive Logic:
+    // < 350: Elementary. Needs fundamental tips.
+    // > 350: Regular tips.
+
+    if ($total_score > 0 && $total_score < 350) {
+        return getFundamentalRecommendation($section);
+    }
+
+    // Standard Recommendations (Subset of DetailedAnalysisHelper)
     $tips = [
         'Listening' => [
             'Main Idea' => 'Focus on the first line of the conversation. The main topic is usually established immediately.',
@@ -142,11 +182,10 @@ function getRecommendation($section, $type)
         ]
     ];
 
-    // Normalize keys
     $section_key = $section;
     $type_key = $type;
 
-    // Fuzzy match or default
+    // Fuzzy match
     foreach ($tips[$section_key] as $key => $tip) {
         if (stripos($type_key, $key) !== false) {
             return [
@@ -156,16 +195,32 @@ function getRecommendation($section, $type)
         }
     }
 
-    // Default tips if specific type not found
-    $defaults = [
-        'Listening' => 'Practice listening to academic lectures and fast-paced conversations.',
-        'Structure' => 'Review a grammar workbook, focusing on standard written English rules.',
-        'Reading' => 'Increase your reading speed by skimming for main ideas first.'
-    ];
-
     return [
         'type' => "$section: $type_key",
-        'tip' => $defaults[$section_key] ?? 'Review general strategies for this section.'
+        'tip' => 'Review general strategies for this section.'
     ];
+}
+
+/**
+ * Fundamental recommendations for low scores (<350)
+ * These replace specific technical advice with "Survival Skills"
+ */
+function getFundamentalRecommendation($section)
+{
+    $fund_tips = [
+        'Listening' => [
+            'type' => 'Listening: Basic Skills',
+            'tip' => 'Don\'t panic if you miss a word. Focus on catching just the main verb (action) and the noun (person/thing).'
+        ],
+        'Structure' => [
+            'type' => 'Structure: Fundamentals',
+            'tip' => 'Start with the basics: Every sentence needs a Subject and a Verb. Find those first before looking for errors.'
+        ],
+        'Reading' => [
+            'type' => 'Reading: Vocabulary',
+            'tip' => 'Focus on building your vocabulary. Try to learn the 100 most common academic words.'
+        ]
+    ];
+    return $fund_tips[$section] ?? ['type' => $section, 'tip' => 'Practice the basics.'];
 }
 ?>
