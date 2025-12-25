@@ -132,6 +132,19 @@ if (!$question) {
     exit();
 }
 
+// Fetch User's Previous Answer
+$user_answer = '';
+if (isset($question['id_soal'])) {
+    $stmt = $conn->prepare("SELECT jawaban FROM jawaban_user WHERE test_session = ? AND id_soal = ? AND section = ?");
+    $stmt->bind_param("sis", $_SESSION['test_session'], $question['id_soal'], $section);
+    $stmt->execute();
+    $res = $stmt->get_result();
+    if ($res->num_rows > 0) {
+        $row = $res->fetch_assoc();
+        $user_answer = $row['jawaban'];
+    }
+}
+
 // Fetch Section Progress (Question Map)
 $progress_map = getSectionProgress($_SESSION['test_session'], $section);
 
@@ -602,11 +615,13 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                     <div class="options-list">
                         <?php foreach (['A', 'B', 'C', 'D'] as $opt):
                             $opt_val = $question['opsi_' . strtolower($opt)];
+                            $is_selected = ($user_answer == $opt);
                             ?>
-                            <div class="option-item" onclick="selectOption('<?php echo $opt; ?>')">
+                            <div class="option-item <?php echo $is_selected ? 'selected' : ''; ?>"
+                                onclick="selectOption('<?php echo $opt; ?>')">
                                 <div class="option-marker"><?php echo $opt; ?></div>
                                 <span class="flex-grow-1"><?php echo htmlspecialchars($opt_val); ?></span>
-                                <input type="radio" name="answer" value="<?php echo $opt; ?>" class="d-none" required>
+                                <input type="radio" name="answer" value="<?php echo $opt; ?>" class="d-none" required <?php echo $is_selected ? 'checked' : ''; ?>>
                             </div>
                         <?php endforeach; ?>
                     </div>
