@@ -48,9 +48,20 @@ function getWeaknessAnalysis($user_id, $test_session, $total_score = 0)
     // 3. Take Top 5 for detailed "Areas for Improvement"
     $analysis['weaknesses'] = array_slice($all_weaknesses, 0, 5);
 
-    // 4. Generate recommendations with Adaptive Difficulty
-    foreach ($analysis['weaknesses'] as $weakness) {
-        $analysis['recommendations'][] = getAdaptiveRecommendation($weakness['section'], $weakness['type'], $total_score);
+    // 4. Generate recommendations with AI (Indonesian) or Adaptive Difficulty (English)
+    // Try AI first
+    if ($total_score > 0 && !empty($analysis['weaknesses'])) {
+        $ai_recs = getAIRecommendations($user_id, $test_session, $analysis['weaknesses'], $total_score);
+
+        if ($ai_recs && !empty($ai_recs)) {
+            // Success! Use AI recommendations
+            $analysis['recommendations'] = $ai_recs;
+        } else {
+            // Fall back to static adaptive recommendations
+            foreach ($analysis['weaknesses'] as $weakness) {
+                $analysis['recommendations'][] = getAdaptiveRecommendation($weakness['section'], $weakness['type'], $total_score);
+            }
+        }
     }
 
     return $analysis;
@@ -68,6 +79,37 @@ function analyzeSectionUnified($user_id, $test_session, $section, $table, $group
         'weaknesses' => [],
         'top_weakness' => null
     ];
+
+    // CRITICAL FIX: Get authoritative percentage from test_results first
+    // This prevents showing 0% for sections that weren't attempted (e.g., trial mode)
+    try {
+        $result_col_map = [
+            'listening' => 'listening_correct',
+            'structure' => 'structure_correct',
+            'reading' => 'reading_correct'
+        ];
+
+        $col_name = $result_col_map[$section] ?? null;
+        if ($col_name) {
+            $stmt = $conn->prepare("SELECT {$col_name} FROM test_results WHERE test_session = ? AND id_user = ?");
+            $stmt->bind_param("si", $test_session, $user_id);
+            $stmt->execute();
+            $result = $stmt->get_result();
+
+            if ($row = $result->fetch_assoc()) {
+                $correct_count = $row[$col_name];
+                // Calculate percentage based on total questions for this section
+                $section_totals = ['listening' => 50, 'structure' => 40, 'reading' => 50];
+                $total = $section_totals[$section] ?? $total_questions_in_section;
+
+                if ($total > 0) {
+                    $data['percentage_correct'] = round(($correct_count / $total) * 100, 1);
+                }
+            }
+        }
+    } catch (Exception $e) {
+        error_log("Error fetching section percentage: " . $e->getMessage());
+    }
 
     // Get breakdown by type
     $sql = "
@@ -96,12 +138,11 @@ function analyzeSectionUnified($user_id, $test_session, $section, $table, $group
 
         while ($row = $result->fetch_assoc()) {
             $type = $row['type'];
-            if (empty($type)) {
-                $type = 'General ' . ucfirst($section);
-            }
+            if (empty($type))
+                continue;
 
             if ($section == 'structure') {
-                $type = ($type == 'A') ? 'Sentence Completion' : (($type == 'B') ? 'Error Recognition' : $type);
+                $type = ($type == 'A') ? 'Sentence Completion' : 'Error Recognition';
             }
 
             $percentage_wrong = ($row['total'] > 0) ? round(($row['incorrect'] / $row['total']) * 100, 1) : 0;
@@ -122,22 +163,10 @@ function analyzeSectionUnified($user_id, $test_session, $section, $table, $group
             $total_attempts_section += $row['total'];
         }
 
-        // Calculate Section Percentage (based on mapped questions, roughly)
-        // Or we can rely on result table, but recalculating here ensures sync.
-        // Let's use the attempts we found.
-        if ($total_attempts_section > 0) {
+        // If we couldn't get percentage from test_results, calculate from attempts
+        // But only if there were actual attempts
+        if ($data['percentage_correct'] == 0 && $total_attempts_section > 0) {
             $data['percentage_correct'] = round(($total_correct_section / $total_attempts_section) * 100, 1);
-        }
-
-        // Special Case: If score is 0 or very low, but no weaknesses captured (shouldn't happen with above fix, but safety net)
-        if (empty($data['weaknesses']) && $data['percentage_correct'] < 50 && $total_attempts_section > 0) {
-            $data['weaknesses'][] = [
-                'section' => ucfirst($section),
-                'type' => 'General Practice',
-                'incorrect_count' => $total_attempts_section - $total_correct_section,
-                'total' => $total_attempts_section,
-                'percentage_wrong' => 100 - $data['percentage_correct']
-            ];
         }
 
         // Limit top weakness for "At a glance"
@@ -149,8 +178,6 @@ function analyzeSectionUnified($user_id, $test_session, $section, $table, $group
                 return $b['incorrect_count'] <=> $a['incorrect_count'];
             });
             $data['top_weakness'] = $data['weaknesses'][0]['type'];
-        } elseif ($data['percentage_correct'] < 50) {
-            $data['top_weakness'] = 'General Practice';
         }
 
     } catch (Exception $e) {
@@ -213,6 +240,97 @@ function getAdaptiveRecommendation($section, $type, $total_score)
         'type' => "$section: $type_key",
         'tip' => 'Review general strategies for this section.'
     ];
+}
+
+/**
+ * Generate AI-powered personalized recommendations (Indonesian)
+ * Falls back to static tips if AI fails
+ */
+function getAIRecommendations($user_id, $test_session, $weaknesses, $total_score)
+{
+    // Require ai_helper
+    require_once __DIR__ . '/ai_helper.php';
+
+    try {
+        $config = getActiveAIProvider();
+        if (!$config) {
+            error_log("AI Provider not configured, using static tips");
+            return null; // Fall back to static
+        }
+
+        // Build prompt
+        $weakness_list = "";
+        foreach ($weaknesses as $w) {
+            $weakness_list .= "- {$w['section']}: {$w['type']} ({$w['incorrect_count']} kesalahan)\n";
+        }
+
+        $level = getScoreLevel($total_score);
+        $level_name = $level[0] ?? 'Intermediate';
+
+        $prompt = <<<PROMPT
+Anda adalah tutor TOEFL ITP yang berpengalaman. Siswa baru saja menyelesaikan tes dengan hasil berikut:
+
+**Skor Total**: {$total_score}/677 (Level: {$level_name})
+
+**Area Kelemahan**:
+{$weakness_list}
+
+Tugas Anda:
+1. Berikan 3-5 saran belajar yang SPESIFIK dan ACTIONABLE dalam Bahasa Indonesia
+2. Fokus pada area kelemahan yang disebutkan di atas
+3. Gunakan bahasa yang mendukung tapi jujur
+4. Setiap saran harus bisa dilakukan HARI INI oleh siswa
+5. Berikan tips praktis, bukan teori umum
+
+Format output:
+Kembalikan dalam format JSON array seperti ini:
+[
+  {
+    "type": "Listening: Short Conversation",
+    "tip": "Dengarkan podcast bahasa Inggris 15 menit setiap hari. Fokus pada percakapan pendek antara 2 orang."
+  }
+]
+
+PENTING: Kembalikan HANYA JSON array, tanpa penjelasan tambahan.
+PROMPT;
+
+        $response = callAI($prompt, $config, 1500);
+
+        // Parse JSON response
+        $json_start = strpos($response, '[');
+        $json_end = strrpos($response, ']');
+
+        if ($json_start === false || $json_end === false) {
+            error_log("AI response doesn't contain JSON array");
+            return null;
+        }
+
+        $json_str = substr($response, $json_start, $json_end - $json_start + 1);
+        $parsed = json_decode($json_str, true);
+
+        if (!$parsed || !is_array($parsed)) {
+            error_log("Failed to parse AI recommendations");
+            return null;
+        }
+
+        // Validate structure
+        $validated = [];
+        foreach ($parsed as $rec) {
+            if (isset($rec['type']) && isset($rec['tip'])) {
+                $validated[] = $rec;
+            }
+        }
+
+        if (empty($validated)) {
+            return null;
+        }
+
+        return $validated;
+
+    } catch (Exception $e) {
+        error_log("AI Recommendation Error: " . $e->getMessage());
+        return null; // Fall back to static
+    }
 }
 
 /**
