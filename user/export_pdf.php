@@ -61,7 +61,7 @@ if ($preview_mode) {
         $stmt = $conn->prepare("
             SELECT tr.*, u.full_name, u.username 
             FROM test_results tr 
-            JOIN users u ON tr.id_user = u.id 
+            JOIN users u ON tr.id_user = u.id_user 
             WHERE tr.test_session = ?
         ");
         $stmt->bind_param("s", $test_session);
@@ -70,7 +70,7 @@ if ($preview_mode) {
         $stmt = $conn->prepare("
             SELECT tr.*, u.full_name, u.username 
             FROM test_results tr 
-            JOIN users u ON tr.id_user = u.id 
+            JOIN users u ON tr.id_user = u.id_user 
             WHERE tr.test_session = ? AND tr.id_user = ?
         ");
         $stmt->bind_param("si", $test_session, $_SESSION['user_id']);
@@ -569,9 +569,24 @@ $html = ob_get_clean();
 
 // Only generate PDF if not in preview mode, or if preview requested explicit PDF
 if (!$preview_mode) {
+    // Temporary: Use HTML download instead of PDF
+    $filename = 'Certificate_' . preg_replace('/[^a-zA-Z0-9]/', '_', $result['full_name']) . '.html';
+
+    header('Content-Description: File Transfer');
+    header('Content-Type: text/html');
+    header('Content-Disposition: attachment; filename="' . $filename . '"');
+    header('Content-Transfer-Encoding: binary');
+    header('Expires: 0');
+    header('Cache-Control: must-revalidate');
+    header('Pragma: public');
+
+    echo $html;
+    exit;
+    /*
     require_once '../includes/PdfHelper.php';
     $filename = 'Certificate_' . preg_replace('/[^a-zA-Z0-9]/', '_', $result['full_name']) . '.pdf';
     attemptPdfGeneration($html, $filename, 'L'); // Landscape for certificate
+    */
 } else {
     echo $html;
 }

@@ -370,15 +370,18 @@ function generateDetailedSyllabus($weaknesses, $total_score)
 
             // Focus on weaknesses in this section
             $section_weaknesses = $grouped[$focus_section];
+            $weakness_type = 'General';
+
             if (!empty($section_weaknesses)) {
                 $primary_weakness = $section_weaknesses[0];
-                $week_plan['daily_activities'] = generateWeeklyActivities($focus_section, $primary_weakness['type']);
+                $weakness_type = $primary_weakness['type'];
+                $week_plan['daily_activities'] = generateWeeklyActivities($focus_section, $weakness_type);
             } else {
                 $week_plan['daily_activities'] = generateWeeklyActivities($focus_section, 'General');
             }
 
             $week_plan['goals'] = [
-                "Master {$primary_weakness['type']} questions",
+                "Master {$weakness_type} questions",
                 'Increase accuracy by 10-15%',
                 'Reduce response time per question'
             ];

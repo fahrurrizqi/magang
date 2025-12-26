@@ -774,6 +774,22 @@ ob_start();
 </html>
 <?php
 $html = ob_get_clean();
+
+// Temporary: Use HTML download instead of PDF
+$filename = 'Analysis_' . preg_replace('/[^a-zA-Z0-9]/', '_', $analysis['student_info']['name']) . '.html';
+
+header('Content-Description: File Transfer');
+header('Content-Type: text/html');
+header('Content-Disposition: attachment; filename="' . $filename . '"');
+header('Content-Transfer-Encoding: binary');
+header('Expires: 0');
+header('Cache-Control: must-revalidate');
+header('Pragma: public');
+
+echo $html;
+exit;
+
+/*
 require_once '../includes/PdfHelper.php';
 
 // Generate filename
@@ -781,4 +797,5 @@ $filename = 'Analysis_' . preg_replace('/[^a-zA-Z0-9]/', '_', $analysis['student
 
 // Generate PDF
 attemptPdfGeneration($html, $filename);
+*/
 ?>
