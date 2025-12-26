@@ -2,6 +2,7 @@
 session_start();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
+require_once '../includes/skill_taxonomy.php';
 
 // Debugging
 ini_set('display_errors', 1);
@@ -48,8 +49,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
             // Simple insert with auto increment (with auto-fix schema)
             try {
-                $stmt = $conn->prepare("INSERT INTO soal_reading (id_teks, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar) VALUES (?, ?, ?, ?, ?, ?, ?)");
-                $stmt->bind_param("issssss", $id_teks, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar);
+                $question_type = !empty($_POST['question_type']) ? $_POST['question_type'] : null;
+                $stmt = $conn->prepare("INSERT INTO soal_reading (id_teks, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, question_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+                $stmt->bind_param("isssssss", $id_teks, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $question_type);
 
                 if ($stmt->execute()) {
                     $success = "Question added successfully with ID: " . $conn->insert_id;
@@ -63,8 +65,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     $conn->query("ALTER TABLE soal_reading MODIFY COLUMN id_soal INT AUTO_INCREMENT PRIMARY KEY");
 
                     // Retry insert
-                    $stmt = $conn->prepare("INSERT INTO soal_reading (id_teks, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar) VALUES (?, ?, ?, ?, ?, ?, ?)");
-                    $stmt->bind_param("issssss", $id_teks, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar);
+                    $stmt = $conn->prepare("INSERT INTO soal_reading (id_teks, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, question_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+                    $stmt->bind_param("isssssss", $id_teks, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $question_type);
 
                     if ($stmt->execute()) {
                         $success = "Question added successfully (Schema fixed automatically)! ID: " . $conn->insert_id;
@@ -74,6 +76,28 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 } else {
                     $error = "Failed to add question: " . $e->getMessage();
                 }
+            }
+                    $error = "Failed to add question: " . $e->getMessage();
+                }
+            }
+        } elseif ($_POST['action'] == 'edit_question') {
+            $id_soal = $_POST['id_soal'];
+            $id_teks = $_POST['id_teks'];
+            $pertanyaan = trim($_POST['pertanyaan']);
+            $opsi_a = trim($_POST['opsi_a']);
+            $opsi_b = trim($_POST['opsi_b']);
+            $opsi_c = trim($_POST['opsi_c']);
+            $opsi_d = trim($_POST['opsi_d']);
+            $jawaban_benar = $_POST['jawaban_benar'];
+            $question_type = !empty($_POST['question_type']) ? $_POST['question_type'] : null;
+
+            $stmt = $conn->prepare("UPDATE soal_reading SET id_teks=?, pertanyaan=?, opsi_a=?, opsi_b=?, opsi_c=?, opsi_d=?, jawaban_benar=?, question_type=? WHERE id_soal=?");
+            $stmt->bind_param("isssssssi", $id_teks, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $question_type, $id_soal);
+
+            if ($stmt->execute()) {
+                $success = "Question updated successfully!";
+            } else {
+                $error = "Failed to update question: " . $conn->error;
             }
         }
     }
@@ -106,6 +130,16 @@ if (isset($_GET['delete_question'])) {
 
 // Get data for display
 $passages = $conn->query("SELECT * FROM teks_bacaan ORDER BY id_teks");
+
+// Get specific question for editing
+$edit_question = null;
+if (isset($_GET['edit_question'])) {
+    $edit_id = (int) $_GET['edit_question'];
+    $edit_stmt = $conn->prepare("SELECT * FROM soal_reading WHERE id_soal = ?");
+    $edit_stmt->bind_param("i", $edit_id);
+    $edit_stmt->execute();
+    $edit_question = $edit_stmt->get_result()->fetch_assoc();
+}
 
 // Get questions with simplified query
 $questions_query = "
@@ -301,6 +335,91 @@ $stats = $conn->query("
                     </div>
                 <?php endif; ?>
 
+                <!-- Edit Question Form -->
+                <?php if ($edit_question): ?>
+                    <div class="content-card">
+                        <h4><i class="fas fa-edit me-2"></i>Edit Question</h4>
+                        <form method="POST">
+                            <input type="hidden" name="action" value="edit_question">
+                            <input type="hidden" name="id_soal" value="<?php echo $edit_question['id_soal']; ?>">
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label class="form-label">Passage</label>
+                                    <select name="id_teks" class="form-select" required>
+                                        <option value="">Select Passage</option>
+                                        <option value="0" <?php echo $edit_question['id_teks'] == 0 ? 'selected' : ''; ?>>AI Generated Content</option>
+                                        <?php
+                                        if ($passages) {
+                                            $passages->data_seek(0);
+                                            while ($passage = $passages->fetch_assoc()):
+                                                ?>
+                                                <option value="<?php echo $passage['id_teks']; ?>" <?php echo $edit_question['id_teks'] == $passage['id_teks'] ? 'selected' : ''; ?>>
+                                                    <?php echo htmlspecialchars($passage['judul']); ?>
+                                                </option>
+                                            <?php endwhile;
+                                        } ?>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Skill Type</label>
+                                    <select name="question_type" class="form-select">
+                                        <option value="">-- Select Skill --</option>
+                                        <?php 
+                                        $skills = getSkillOptions('reading');
+                                        foreach ($skills as $key => $label): ?>
+                                            <option value="<?php echo $key; ?>" <?php echo $edit_question['question_type'] == $key ? 'selected' : ''; ?>>
+                                                <?php echo htmlspecialchars($label); ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <label class="form-label">Question</label>
+                                <textarea name="pertanyaan" class="form-control" rows="2" required><?php echo htmlspecialchars($edit_question['pertanyaan']); ?></textarea>
+                            </div>
+                            <div class="row mt-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Option A</label>
+                                    <input type="text" name="opsi_a" class="form-control" value="<?php echo htmlspecialchars($edit_question['opsi_a']); ?>" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Option B</label>
+                                    <input type="text" name="opsi_b" class="form-control" value="<?php echo htmlspecialchars($edit_question['opsi_b']); ?>" required>
+                                </div>
+                            </div>
+                            <div class="row mt-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Option C</label>
+                                    <input type="text" name="opsi_c" class="form-control" value="<?php echo htmlspecialchars($edit_question['opsi_c']); ?>" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Option D</label>
+                                    <input type="text" name="opsi_d" class="form-control" value="<?php echo htmlspecialchars($edit_question['opsi_d']); ?>" required>
+                                </div>
+                            </div>
+                            <div class="row mt-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Correct Answer</label>
+                                    <select name="jawaban_benar" class="form-select" required>
+                                        <option value="A" <?php echo $edit_question['jawaban_benar'] == 'A' ? 'selected' : ''; ?>>A</option>
+                                        <option value="B" <?php echo $edit_question['jawaban_benar'] == 'B' ? 'selected' : ''; ?>>B</option>
+                                        <option value="C" <?php echo $edit_question['jawaban_benar'] == 'C' ? 'selected' : ''; ?>>C</option>
+                                        <option value="D" <?php echo $edit_question['jawaban_benar'] == 'D' ? 'selected' : ''; ?>>D</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <button type="submit" class="btn btn-warning">
+                                    <i class="fas fa-save me-2"></i>Update Question
+                                </button>
+                                <a href="manage_reading.php" class="btn btn-secondary ms-2">Cancel</a>
+                            </div>
+                        </form>
+                    </div>
+                <?php endif; ?>
+
                 <!-- Add Passage -->
                 <div class="content-card">
                     <h4><i class="fas fa-plus me-2"></i>Add Reading Passage</h4>
@@ -350,6 +469,17 @@ $stats = $conn->query("
                                             </option>
                                         <?php endwhile;
                                     } ?>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Skill Type (Micro-skill)</label>
+                                <select name="question_type" class="form-select">
+                                    <option value="">-- Select Skill --</option>
+                                    <?php 
+                                    $skills = getSkillOptions('reading');
+                                    foreach ($skills as $key => $label): ?>
+                                        <option value="<?php echo $key; ?>"><?php echo htmlspecialchars($label); ?></option>
+                                    <?php endforeach; ?>
                                 </select>
                             </div>
                             <div class="col-md-6">
@@ -463,6 +593,7 @@ $stats = $conn->query("
                                         <th>Passage</th>
                                         <th>Question</th>
                                         <th>Options</th>
+                                        <th>Skill Type</th>
                                         <th>Answer</th>
                                         <th>Actions</th>
                                     </tr>
@@ -492,9 +623,20 @@ $stats = $conn->query("
                                                         <?php echo substr(htmlspecialchars($question['opsi_d']), 0, 15); ?>...
                                                     </small>
                                                 </td>
-                                                <td><span class="badge-maroon"><?php echo $question['jawaban_benar']; ?></span>
+                                                <td>
+                                                    <span class="badge-maroon"><?php echo $question['jawaban_benar']; ?></span>
+                                                    <div class="mt-1">
+                                                    <?php if (!empty($question['question_type'])): ?>
+                                                        <span class="badge bg-info text-dark"><?php echo getSkillLabel('reading', $question['question_type']); ?></span>
+                                                    <?php else: ?>
+                                                        <span class="badge bg-secondary" style="font-size: 0.7em;">Untagged</span>
+                                                    <?php endif; ?>
+                                                    </div>
                                                 </td>
                                                 <td>
+                                                    <a href="?edit_question=<?php echo $question['id_soal']; ?>" class="btn btn-sm btn-warning mb-1" title="Edit">
+                                                        <i class="fas fa-edit"></i>
+                                                    </a>
                                                     <a href="?delete_question=<?php echo $question['id_soal']; ?>"
                                                         class="btn btn-sm btn-danger"
                                                         onclick="return confirm('Delete this question?')" title="Delete">

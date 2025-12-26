@@ -4,6 +4,7 @@ ini_set('display_errors', 1);
 session_start();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
+require_once '../includes/skill_taxonomy.php';
 
 // Get website settings
 $website_title = getWebsiteTitle();
@@ -107,14 +108,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $opsi_c = trim($_POST['opsi_c']);
             $opsi_d = trim($_POST['opsi_d']);
             $jawaban_benar = $_POST['jawaban_benar'];
+            $question_type = !empty($_POST['question_type']) ? $_POST['question_type'] : null;
 
             // Auto-generate question number (get next available number)
             $max_query = $conn->query("SELECT MAX(id_soal) as max_num FROM soal_listening");
             $max_result = $max_query->fetch_assoc();
             $id_soal = ($max_result['max_num'] ?? 0) + 1;
 
-            $stmt = $conn->prepare("INSERT INTO soal_listening (id_audio, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, id_soal) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-            $stmt->bind_param("issssssi", $id_audio, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $id_soal);
+            $stmt = $conn->prepare("INSERT INTO soal_listening (id_audio, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, id_soal, question_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt->bind_param("issssssis", $id_audio, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $id_soal, $question_type);
 
             if ($stmt->execute()) {
                 $success = "Question added successfully with number: " . $id_soal;
@@ -161,14 +163,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     $opsi_c = trim($_POST['opsi_c']);
                     $opsi_d = trim($_POST['opsi_d']);
                     $jawaban_benar = $_POST['jawaban_benar'];
+                    $question_type = !empty($_POST['question_type']) ? $_POST['question_type'] : null;
 
                     // Auto-generate question number
                     $max_query = $conn->query("SELECT MAX(id_soal) as max_num FROM soal_listening");
                     $max_result = $max_query->fetch_assoc();
                     $id_soal = ($max_result['max_num'] ?? 0) + 1;
 
-                    $stmt = $conn->prepare("INSERT INTO soal_listening (id_audio, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, id_soal) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-                    $stmt->bind_param("issssssi", $audio_id, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $id_soal);
+                    $stmt = $conn->prepare("INSERT INTO soal_listening (id_audio, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, id_soal, question_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                    $stmt->bind_param("issssssis", $audio_id, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $id_soal, $question_type);
 
                     if ($stmt->execute()) {
                         $success = "Audio and question added successfully! Audio ID: " . $audio_id . ", Question Number: " . $id_soal;
@@ -188,10 +191,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $opsi_c = trim($_POST['opsi_c']);
             $opsi_d = trim($_POST['opsi_d']);
             $jawaban_benar = $_POST['jawaban_benar'];
+            $question_type = !empty($_POST['question_type']) ? $_POST['question_type'] : null;
 
             // Keep the existing question number when editing
-            $stmt = $conn->prepare("UPDATE soal_listening SET id_audio = ?, pertanyaan = ?, opsi_a = ?, opsi_b = ?, opsi_c = ?, opsi_d = ?, jawaban_benar = ? WHERE id_soal = ?");
-            $stmt->bind_param("issssssi", $id_audio, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $id_soal);
+            $stmt = $conn->prepare("UPDATE soal_listening SET id_audio = ?, pertanyaan = ?, opsi_a = ?, opsi_b = ?, opsi_c = ?, opsi_d = ?, jawaban_benar = ?, question_type = ? WHERE id_soal = ?");
+            $stmt->bind_param("isssssssi", $id_audio, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $question_type, $id_soal);
 
             if ($stmt->execute()) {
                 $success = "Question updated successfully!";
@@ -775,6 +779,20 @@ $questions = $conn->query("
                                             </select>
                                         </div>
                                     </div>
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Skill Type (Micro-skill)</label>
+                                            <select name="question_type" class="form-select">
+                                                <option value="">-- Select Skill --</option>
+                                                <?php
+                                                $skills = getSkillOptions('listening');
+                                                foreach ($skills as $key => $label): ?>
+                                                    <option value="<?php echo $key; ?>"><?php echo htmlspecialchars($label); ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                    </div>
                                     <div class="d-flex gap-2">
                                         <button type="submit" class="btn btn-success">
                                             <i class="fas fa-plus me-2"></i>Add Question
@@ -795,6 +813,7 @@ $questions = $conn->query("
                                                 <th>Question #</th>
                                                 <th>Question Text</th>
                                                 <th>Options</th>
+                                                <th>Skill Type</th>
                                                 <th>Correct Answer</th>
                                                 <th>Actions</th>
                                             </tr>
@@ -815,6 +834,14 @@ $questions = $conn->query("
                                                                 <?php echo htmlspecialchars($question['opsi_c']); ?><br>
                                                                 <strong>D:</strong> <?php echo htmlspecialchars($question['opsi_d']); ?>
                                                             </small>
+                                                        </td>
+                                                        <td>
+                                                            <?php if (!empty($question['question_type'])): ?>
+                                                                <span
+                                                                    class="badge bg-info text-dark"><?php echo getSkillLabel('listening', $question['question_type']); ?></span>
+                                                            <?php else: ?>
+                                                                <span class="badge bg-secondary">Untagged</span>
+                                                            <?php endif; ?>
                                                         </td>
                                                         <td><span class="badge-maroon"><?php echo $question['jawaban_benar']; ?></span>
                                                         </td>
