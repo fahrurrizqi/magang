@@ -106,6 +106,16 @@ function importStructureQuestions($questions)
             }
 
         } catch (Exception $e) {
+            // Auto-fix for missing AUTO_INCREMENT (Error 1364)
+            if ($conn->errno == 1364 && strpos($conn->error, "id_soal") !== false) {
+                $conn->query("ALTER TABLE soal_structure MODIFY COLUMN id_soal INT AUTO_INCREMENT PRIMARY KEY");
+                // Retry
+                if ($stmt->execute()) {
+                    $imported++;
+                    continue;
+                }
+            }
+
             $failed++;
             $errors[] = $e->getMessage();
         }
@@ -154,6 +164,15 @@ function importReadingQuestions($questions, $passage_id)
             }
 
         } catch (Exception $e) {
+            // Auto-fix for missing AUTO_INCREMENT
+            if ($conn->errno == 1364 && strpos($conn->error, "id_soal") !== false) {
+                $conn->query("ALTER TABLE soal_reading MODIFY COLUMN id_soal INT AUTO_INCREMENT PRIMARY KEY");
+                if ($stmt->execute()) {
+                    $imported++;
+                    continue;
+                }
+            }
+
             $failed++;
             $errors[] = $e->getMessage();
         }
@@ -202,6 +221,15 @@ function importListeningQuestions($questions, $audio_id)
             }
 
         } catch (Exception $e) {
+            // Auto-fix for missing AUTO_INCREMENT
+            if ($conn->errno == 1364 && strpos($conn->error, "id_soal") !== false) {
+                $conn->query("ALTER TABLE soal_listening MODIFY COLUMN id_soal INT AUTO_INCREMENT PRIMARY KEY");
+                if ($stmt->execute()) {
+                    $imported++;
+                    continue;
+                }
+            }
+
             $failed++;
             $errors[] = $e->getMessage();
         }

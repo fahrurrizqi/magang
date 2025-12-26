@@ -191,7 +191,8 @@ $website_logo = getWebsiteLogo();
                 <select class="form-select" id="contextSelect">
                     <option value="">-- Select --</option>
                 </select>
-                <div class="form-text" id="contextHelp">Select the passage or audio file these questions belong to.</div>
+                <div class="form-text" id="contextHelp">Select the passage or audio file these questions belong to.
+                </div>
             </div>
 
             <div class="mb-3">
@@ -303,7 +304,7 @@ $website_logo = getWebsiteLogo();
             const container = document.getElementById('contextContainer');
             const select = document.getElementById('contextSelect');
             const label = document.getElementById('contextLabel');
-            
+
             if (selectedSection === 'structure') {
                 container.style.display = 'none';
                 return;
@@ -326,10 +327,10 @@ $website_logo = getWebsiteLogo();
                 if (result.success) {
                     select.innerHTML = '<option value="">-- Select --</option>';
                     if (result.data.length === 0) {
-                         const emptyOption = document.createElement('option');
-                         emptyOption.text = `No ${selectedSection === 'reading' ? 'passages' : 'audio files'} found. Please create one first.`;
-                         emptyOption.disabled = true;
-                         select.appendChild(emptyOption);
+                        const emptyOption = document.createElement('option');
+                        emptyOption.text = `No ${selectedSection === 'reading' ? 'passages' : 'audio files'} found. Please create one first.`;
+                        emptyOption.disabled = true;
+                        select.appendChild(emptyOption);
                     } else {
                         result.data.forEach(item => {
                             const option = document.createElement('option');
@@ -492,7 +493,7 @@ Correct: B
 
                 // Import to database
                 const contextId = document.getElementById('contextSelect').value;
-                
+
                 // Validate context selection for non-structure sections
                 if (selectedSection !== 'structure' && !contextId) {
                     alert(`Please select a ${selectedSection === 'reading' ? 'Reading Passage' : 'Listening Audio'} first!`);
@@ -570,8 +571,16 @@ Correct: B
                     <h4><i class="fas fa-check-circle me-2"></i>Import Successful!</h4>
                     <p class="mb-0">
                         Successfully imported <strong>${data.imported_count}</strong> question(s).
-                        ${data.failed_count > 0 ? `<br>Failed: ${data.failed_count} question(s).` : ''}
+                        ${data.failed_count > 0 ? `<br><span class="text-danger">Failed: ${data.failed_count} question(s).</span>` : ''}
                     </p>
+                    ${data.errors && data.errors.length > 0 ? `
+                        <div class="mt-3">
+                            <h6 class="text-danger">Error Details:</h6>
+                            <ul class="text-danger small mb-0" style="max-height: 200px; overflow-y: auto;">
+                                ${data.errors.map(err => `<li>${escapeHtml(err)}</li>`).join('')}
+                            </ul>
+                        </div>
+                    ` : ''}
                 </div>
             `;
             resultsSection.style.display = 'block';
