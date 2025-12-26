@@ -80,81 +80,8 @@ if ($_SESSION['test_type'] == 'exam') {
 
 // Handle Answer Submission
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    // Check for Skip Section
-    if (isset($_POST['skip_section']) && $_POST['skip_section'] == 1) {
-        // Logic to skip section with ~33% correct answers
-        $correct_rate = 1 / 3;
-
-        // Fetch all questions for this session and section
-        $stmt = $conn->prepare("SELECT question_id FROM test_questions WHERE test_session = ? AND section = ? ORDER BY question_order");
-        $stmt->bind_param("ss", $_SESSION['test_session'], $section);
-        $stmt->execute();
-        $res = $stmt->get_result();
-        $questions = $res->fetch_all(MYSQLI_ASSOC);
-
-        // helper to get correct answer key from DB
-        function getCorrectKey($conn, $qid, $sec)
-        {
-            $table = '';
-            if ($sec == 'listening')
-                $table = 'soal_listening';
-            elseif ($sec == 'structure')
-                $table = 'soal_structure';
-            elseif ($sec == 'reading')
-                $table = 'soal_reading';
-
-            $stmt = $conn->prepare("SELECT jawaban_benar FROM $table WHERE id_soal = ?");
-            $stmt->bind_param("i", $qid);
-            $stmt->execute();
-            $res = $stmt->get_result();
-            if ($res->num_rows > 0)
-                return $res->fetch_assoc()['jawaban_benar'];
-            return 'A'; // fallsafe
-        }
-
-        $cnt = 0;
-        foreach ($questions as $q) {
-            $qid = $q['question_id'];
-            $correct_key = getCorrectKey($conn, $qid, $section);
-            $options = ['A', 'B', 'C', 'D'];
-
-            // Determine if we should answer correctly
-            // Simple pattern: Every 3rd question is correct? Or random?
-            // User asked "number with 1/3 correct answers". 
-            // Let's do a probabilistic approach or strict counter.
-            // Strict counter ensures exactly 1/3 (or close).
-
-            $cnt++;
-            if ($cnt % 3 == 0) {
-                $ans = $correct_key;
-            } else {
-                // Pick wrong answer
-                $wrong_opts = array_diff($options, [$correct_key]);
-                $ans = $wrong_opts[array_rand($wrong_opts)];
-            }
-
-            // Save answer
-            saveUserAnswer($_SESSION['user_id'], $_SESSION['test_session'], $qid, $ans);
-        }
-
-        // Redirect logic (same as finish)
-        $total_qs = getTotalQuestions($_SESSION['test_session'], $section);
-        // We simulate finishing the section
-        if ($test_type == 'trial') {
-            header("Location: result.php?type=trial&section=$section");
-        } else {
-            if ($section == 'listening') {
-                $_SESSION['section_start_time'] = time();
-                header("Location: test.php?section=structure&q=1&type=exam");
-            } elseif ($section == 'structure') {
-                $_SESSION['section_start_time'] = time();
-                header("Location: test.php?section=reading&q=1&type=exam");
-            } else {
-                header("Location: result.php?type=exam");
-            }
-        }
-        exit();
-    }
+    // Check for Skip Section - REMOVED for production
+    // if (isset($_POST['skip_section']) ... ) block deleted
 
     $answer = $_POST['answer'];
     $question_id = $_POST['question_id'];
@@ -602,17 +529,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             <?php endfor; ?>
         </div>
 
-        <!-- Skip Section Button (Testing Only) -->
-        <div class="mt-4 pt-3 border-top">
-            <form method="POST" onsubmit="return confirm('Are you sure you want to skip this section? This will auto-fill answers with ~33% accuracy.');">
-                <input type="hidden" name="question_id" value="<?php echo $question['id_soal']; ?>">
-                <input type="hidden" name="section" value="<?php echo $section; ?>">
-                <input type="hidden" name="skip_section" value="1">
-                <button type="submit" class="btn btn-warning w-100 btn-sm">
-                    <i class="fas fa-forward me-2"></i> Skip Section (Test)
-                </button>
-            </form>
-        </div>
+        <!-- Skip Section Button Removed -->
 
 
 
