@@ -1,5 +1,6 @@
 <?php
 // includes/AnalysisHelper.php
+require_once __DIR__ . '/skill_taxonomy.php';
 
 /**
  * Generates a detailed weakness analysis for a given test session
@@ -144,6 +145,10 @@ function analyzeSectionUnified($user_id, $test_session, $section, $table, $group
 
             if ($section == 'structure') {
                 $type = ($type == 'A') ? 'Sentence Completion' : 'Error Recognition';
+            } elseif ($section == 'listening' || $section == 'reading') {
+                $type = getSkillLabel($section, $type);
+            } else {
+                $type = ucfirst(str_replace('_', ' ', $type));
             }
 
             $percentage_wrong = ($row['total'] > 0) ? round(($row['incorrect'] / $row['total']) * 100, 1) : 0;
