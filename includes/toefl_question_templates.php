@@ -5,12 +5,13 @@
  * Based on official TOEFL ITP Practice Test materials
  */
 
-class TOEFLQuestionTemplates {
-    
+class TOEFLQuestionTemplates
+{
+
     /**
      * LISTENING COMPREHENSION TEMPLATES
      */
-    
+
     // Part A: Short Conversations (1 question per audio, 30 total)
     public static $listening_part_a_questions = [
         "What does the [speaker] mean?",
@@ -29,7 +30,7 @@ class TOEFLQuestionTemplates {
         "Where are the speakers?",
         "Who is the [speaker]?",
     ];
-    
+
     // Part B: Longer Conversations (3-4 questions per audio, 2-3 conversations)
     public static $listening_part_b_questions = [
         "What is the main topic of this conversation?",
@@ -41,7 +42,7 @@ class TOEFLQuestionTemplates {
         "According to the conversation, what is [detail]?",
         "What can be inferred about the [speaker]?",
     ];
-    
+
     // Part C: Talks and Lectures (3-4 questions per audio, 3-4 talks)
     public static $listening_part_c_questions = [
         "What is the main topic of this talk?",
@@ -54,30 +55,48 @@ class TOEFLQuestionTemplates {
         "Who is the speaker?",
         "In what course is this lecture probably being given?",
     ];
-    
+
     /**
      * STRUCTURE & WRITTEN EXPRESSION TEMPLATES
      */
-    
+
     // Part A: Sentence Completion (15 questions)
     // Focus areas for incomplete sentences
     public static $structure_grammar_patterns = [
         'conjunctions' => [
-            'Although', 'Despite', 'Because', 'When', 'While', 'If', 
-            'Unless', 'Since', 'As', 'Even though', 'Whereas'
+            'Although',
+            'Despite',
+            'Because',
+            'When',
+            'While',
+            'If',
+            'Unless',
+            'Since',
+            'As',
+            'Even though',
+            'Whereas'
         ],
         'verb_tenses' => [
-            'simple_past', 'present_perfect', 'past_perfect', 
-            'future', 'conditional', 'passive_voice'
+            'simple_past',
+            'present_perfect',
+            'past_perfect',
+            'future',
+            'conditional',
+            'passive_voice'
         ],
         'word_order' => [
-            'inversi', 'adjective_clauses', 'adverb_placement'
+            'inversi',
+            'adjective_clauses',
+            'adverb_placement'
         ],
         'comparative' => [
-            'as...as', 'more...than', 'the most', 'less...than'
+            'as...as',
+            'more...than',
+            'the most',
+            'less...than'
         ],
     ];
-    
+
     // Part B: Error Identification (25 questions)
     // Common error types
     public static $error_identification_types = [
@@ -90,14 +109,14 @@ class TOEFLQuestionTemplates {
         'pronoun_reference' => 'Bridges were covered to protect it',
         'adjective_vs_adverb' => 'She speaks very good English',
     ];
-    
+
     /**
      * READING COMPREHENSION TEMPLATES
      */
-    
+
     // Question Type Templates (following strict TOEFL ITP pattern)
     public static $reading_question_types = [
-        
+
         // Type 1: Main Idea (ALWAYS first question of passage)
         'main_idea' => [
             "What is the main topic of this passage?",
@@ -106,21 +125,21 @@ class TOEFLQuestionTemplates {
             "The author's main purpose in this passage is to",
             "The passage is primarily concerned with",
         ],
-        
+
         // Type 2: Vocabulary (2-3 per passage)
         'vocabulary' => [
             "The word \"[WORD]\" in line [X] is closest in meaning to",
             "The phrase \"[PHRASE]\" in line [X] could best be replaced by",
             "The word \"[WORD]\" in line [X] is most similar to",
         ],
-        
+
         // Type 3: Reference (1-2 per passage)
         'reference' => [
             "The word \"[PRONOUN]\" in line [X] refers to",
             "The phrase \"[PHRASE]\" in line [X] refers to",
             "What does \"[PHRASE]\" in line [X] refer to?",
         ],
-        
+
         // Type 4: Inference (2-3 per passage)
         'inference' => [
             "It can be inferred from the passage that",
@@ -129,7 +148,7 @@ class TOEFLQuestionTemplates {
             "What can be inferred about [TOPIC]?",
             "The passage supports which of the following conclusions?",
         ],
-        
+
         // Type 5: Detail (3-4 per passage)
         'detail' => [
             "According to the passage,",
@@ -138,7 +157,7 @@ class TOEFLQuestionTemplates {
             "The author mentions which of the following about [TOPIC]?",
             "The passage indicates that",
         ],
-        
+
         // Type 6: Negative/EXCEPT (1 per passage, often last)
         'negative' => [
             "All of the following are mentioned in the passage EXCEPT",
@@ -147,7 +166,7 @@ class TOEFLQuestionTemplates {
             "Which of the following is NOT discussed in the passage?",
             "The author does NOT mention",
         ],
-        
+
         // Type 7: Purpose/Tone (occasional)
         'purpose' => [
             "The author mentions [DETAIL] in order to",
@@ -155,7 +174,7 @@ class TOEFLQuestionTemplates {
             "The tone of the passage can best be described as",
         ],
     ];
-    
+
     /**
      * Answer Option Guidelines
      */
@@ -177,37 +196,57 @@ class TOEFLQuestionTemplates {
             'plausibility' => 'high',
         ],
     ];
-    
+
     /**
      * TOEFL ITP Academic Topics (for Reading & Listening)
      */
     public static $academic_topics = [
         'science' => [
-            'biology', 'chemistry', 'physics', 'astronomy', 
-            'geology', 'environmental_science', 'paleontology'
+            'biology',
+            'chemistry',
+            'physics',
+            'astronomy',
+            'geology',
+            'environmental_science',
+            'paleontology'
         ],
         'history' => [
-            'american_history', 'world_history', 'ancient_civilizations',
-            'cultural_history', 'economic_history'
+            'american_history',
+            'world_history',
+            'ancient_civilizations',
+            'cultural_history',
+            'economic_history'
         ],
         'arts' => [
-            'music', 'visual_arts', 'literature', 'architecture',
-            'performing_arts', 'photography'
+            'music',
+            'visual_arts',
+            'literature',
+            'architecture',
+            'performing_arts',
+            'photography'
         ],
         'social_sciences' => [
-            'psychology', 'sociology', 'anthropology', 'economics',
-            'political_science', 'education'
+            'psychology',
+            'sociology',
+            'anthropology',
+            'economics',
+            'political_science',
+            'education'
         ],
         'general' => [
-            'technology', 'business', 'language', 'geography'
+            'technology',
+            'business',
+            'language',
+            'geography'
         ],
     ];
-    
+
     /**
      * Helper method to get question template by type
      */
-    public static function getQuestionTemplate($section, $part, $type) {
-        switch($section) {
+    public static function getQuestionTemplate($section, $part, $type)
+    {
+        switch ($section) {
             case 'listening':
                 if ($part == 'A') {
                     return self::$listening_part_a_questions;
@@ -216,47 +255,48 @@ class TOEFLQuestionTemplates {
                 } else {
                     return self::$listening_part_c_questions;
                 }
-                break;
-                
+
+
             case 'reading':
                 return self::$reading_question_types[$type] ?? [];
-                
+
             default:
                 return [];
         }
     }
-    
+
     /**
      * Validate if question follows TOEFL ITP format
      */
-    public static function validateQuestionFormat($question, $section, $part = null) {
+    public static function validateQuestionFormat($question, $section, $part = null)
+    {
         $validation = [
             'is_valid' => true,
             'errors' => [],
         ];
-        
+
         // Check question length
         $word_count = str_word_count($question);
-        
+
         if ($section == 'listening') {
             if ($word_count > 15) {
                 $validation['is_valid'] = false;
                 $validation['errors'][] = "Question too long for listening section (max 15 words)";
             }
-            
+
             if ($part == 'A' && !preg_match('/(What does|What will|What can be inferred|Where does)/', $question)) {
                 $validation['is_valid'] = false;
                 $validation['errors'][] = "Question doesn't follow Part A template";
             }
         }
-        
+
         if ($section == 'reading') {
             // First question should ask about main idea
             if (strpos($question, 'main') === false && strpos($question, 'primarily') === false) {
                 $validation['errors'][] = "First reading question should ask about main idea";
             }
         }
-        
+
         return $validation;
     }
 }

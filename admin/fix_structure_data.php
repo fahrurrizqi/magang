@@ -1,14 +1,12 @@
 <?php
 require_once '../includes/config.php';
-require_once '../includes/functions.php';
-
 // Check if user is admin
-if (!is_admin()) {
+if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
     header('Location: ../login.php');
     exit;
 }
 
-$conn = connect_db();
+// $conn is already available from config.php
 
 $message = '';
 $error = '';

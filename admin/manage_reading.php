@@ -77,9 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                     $error = "Failed to add question: " . $e->getMessage();
                 }
             }
-                    $error = "Failed to add question: " . $e->getMessage();
-                }
-            }
+
         } elseif ($_POST['action'] == 'edit_question') {
             $id_soal = $_POST['id_soal'];
             $id_teks = $_POST['id_teks'];
