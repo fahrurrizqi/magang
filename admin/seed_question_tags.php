@@ -25,7 +25,13 @@ $listening_types_part_a = ['Detail Question', 'Inference', 'Idiomatic Expression
 $listening_types_part_bc = ['Main Idea', 'Detail Question', 'Inference', 'Speaker Purpose'];
 
 // Get all listening questions
-$stmt = $conn->prepare("SELECT id_soal, tipe_part FROM soal_listening WHERE question_type IS NULL OR question_type = ''");
+// Get all listening questions joined with audio to know the part
+$stmt = $conn->prepare("
+    SELECT sl.id_soal, al.tipe_part 
+    FROM soal_listening sl 
+    JOIN audio_listening al ON sl.id_audio = al.id_audio 
+    WHERE sl.question_type IS NULL OR sl.question_type = ''
+");
 $stmt->execute();
 $result = $stmt->get_result();
 
