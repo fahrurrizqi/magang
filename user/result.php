@@ -127,6 +127,11 @@ if ($test_session) {
         $structure_score = $demo_data['structure_score'];
         $reading_score = $demo_data['reading_score'];
         $total_score = $demo_data['total_score'];
+
+        // Populate correct counts relative to score for analysis to work vaguely
+        $listening_correct = round($listening_score / 10 * 0.7);
+        $structure_correct = round($structure_score / 10 * 0.7);
+        $reading_correct = round($reading_score / 10 * 0.7);
     }
 }
 
@@ -427,53 +432,44 @@ try {
                     <?php
                     $sections_map = ['listening' => 'Listening', 'structure' => 'Structure', 'reading' => 'Reading'];
                     foreach ($sections_map as $sec_key => $sec_label):
-                        $status_data = $analysis['section_status'][$sec_key] ?? ['percentage_correct' => 0, 'top_weakness' => 'N/A'];
+                        $status_data = $analysis['section_status'][$sec_key] ?? ['percentage_correct' => 0, 'top_weakness' => null];
                         $pct = $status_data['percentage_correct'];
                         $top_weakness = $status_data['top_weakness'];
 
-                        // Determination Logic
-                        // Red: < 40% OR has a top weakness listed (implies critical errors)
-                        // Actually, let's use score purely for color, or weakness presence?
-                        // User said: "Red... (33%) - Look at X"
-                        // Green: > 60%
-                
+                        // fallback logic: if score low but no weakness details (missing tags), show generic advice
+                        if ($pct < 50 && empty($top_weakness)) {
+                            $top_weakness = "General Practice Needed";
+                        }
+
                         $color_class = 'text-success';
-                        $bg_class = 'bg-success-subtle'; // Bootstrap 5 style or custom
                         $icon = 'fa-check-circle';
-                        $keterangan = 'Good Performance';
+                        $bg_class = 'bg-success-subtle';
 
                         if ($pct < 40) {
                             $color_class = 'text-danger';
                             $icon = 'fa-exclamation-circle';
-                            $keterangan = 'Needs Improvement';
+                            $bg_class = 'bg-danger-subtle';
                         } elseif ($pct < 60) {
                             $color_class = 'text-warning';
                             $icon = 'fa-minus-circle';
-                            $keterangan = 'Fair';
+                            $bg_class = 'bg-warning-subtle';
                         }
-
-                        // Override if a weakness is explicitly flagged in top 5? 
-                        // The helper returns top weakness for the section regardless of global ranking.
-                
                         ?>
                         <div class="mb-4 pb-3 border-bottom last-no-border">
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <h6 class="mb-0 font-weight-bold <?php echo $color_class; ?>">
                                     <i class="fas <?php echo $icon; ?> me-2"></i> <?php echo $sec_label; ?>
                                 </h6>
-                                <span class="badge bg-light text-dark border"><?php echo $pct; ?>%</span>
+                                <span class="badge <?php echo $bg_class; ?> text-dark border"><?php echo $pct; ?>%</span>
                             </div>
 
                             <div class="ms-4">
                                 <?php if ($top_weakness): ?>
-                                    <div class="text-sm text-muted mb-1">Focus Area:</div>
-                                    <div class="font-weight-medium text-dark">
+                                    <div class="text-xs text-muted mb-1 text-uppercase font-weight-bold"
+                                        style="letter-spacing: 0.5px; font-size: 0.75rem;">Focus Area</div>
+                                    <div class="font-weight-bold text-dark">
                                         <?php echo $top_weakness; ?>
                                     </div>
-                                    <!-- Use fundamental tip if available in recommendations? -->
-                                    <!-- We simplified result.php to rely on helper's recommendation array which is global list -->
-                                    <!-- But here we want section specific cue. -->
-                                    <!-- Let's just show the weakness name as requested: "Focus on Short Conversation" -->
                                 <?php else: ?>
                                     <div class="text-muted small">No significant weakness detected. Keep it up!</div>
                                 <?php endif; ?>

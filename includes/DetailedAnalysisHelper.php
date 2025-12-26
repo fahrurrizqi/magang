@@ -104,11 +104,42 @@ function getDetailedAnalysis($user_id, $test_session)
     }
     $analysis['strength_areas'] = $strengths;
 
+    // Quick Wins (Top 1 weakness per section)
+    $quick_wins = [];
+    $section_order = ['listening', 'structure', 'reading'];
+
+    foreach ($section_order as $sec) {
+        $sec_weaknesses = $analysis['section_breakdown'][$sec]['type_breakdown'] ?? [];
+
+        // Filter only those with incorrect answers
+        $sec_weaknesses = array_filter($sec_weaknesses, function ($w) {
+            return $w['incorrect'] > 0;
+        });
+
+        if (!empty($sec_weaknesses)) {
+            // Sort by incorrect count (impact)
+            usort($sec_weaknesses, function ($a, $b) {
+                return $b['incorrect'] <=> $a['incorrect'];
+            });
+
+            $top = $sec_weaknesses[0];
+            $quick_wins[] = [
+                'section' => ucfirst($sec),
+                'focus' => $top['type'],
+                'impact' => "Fixing this improves score by approx. " . round(($top['incorrect'] / $top['total']) * 10) . " points", // Rough estimate
+                'severity' => getSeverityLevel($top['percentage_wrong'])
+            ];
+        } else {
+            // Optional: Add a "strength" win? No, user asked for Focus Areas.
+        }
+    }
+    $analysis['quick_wins'] = $quick_wins;
+
     // Generate comprehensive recommendations
     $analysis['recommendations'] = generateComprehensiveRecommendations($all_weaknesses);
 
     // Generate detailed study syllabus (8-12 weeks)
-    $analysis['study_syllabus'] = generateDetailedSyllabus($all_weaknesses, $result['total_score']);
+    $analysis['study_syllabus'] = generateDetailedSyllabus($all_weaknesses, $analysis['overall_performance']);
 
     return $analysis;
 }
@@ -176,6 +207,14 @@ function getDetailedSectionAnalysis($user_id, $test_session, $section, $table, $
     }
 
     return $data;
+}
+
+/**
+ * Helper to safely get value from array or return default
+ */
+function safe_get($array, $key, $default = null)
+{
+    return isset($array[$key]) ? $array[$key] : $default;
 }
 
 /**
@@ -314,8 +353,21 @@ function generateComprehensiveRecommendations($weaknesses)
 /**
  * Generate detailed 8-12 week study syllabus based on weaknesses
  */
-function generateDetailedSyllabus($weaknesses, $total_score)
+function generateDetailedSyllabus($weaknesses, $performance_data)
 {
+    // Extract scores
+    $total_score = $performance_data['total_score'];
+    $scores = [
+        'Listening' => $performance_data['listening_score'],
+        'Structure' => $performance_data['structure_score'],
+        'Reading' => $performance_data['reading_score']
+    ];
+
+    // Determine weakest skill
+    $min_score = min($scores);
+    $weakest_skills = array_keys($scores, $min_score);
+    $primary_weakness_area = $weakest_skills[0]; // e.g. 'Listening'
+
     // Determine study duration based on score
     $weeks = 8;
     if ($total_score < 450)
@@ -346,67 +398,63 @@ function generateDetailedSyllabus($weaknesses, $total_score)
             'goals' => []
         ];
 
-        // Week 1-2: Foundation and assessment
+        // Weeks 1-2: Emergency Phase (Focus on Weakest Skill)
         if ($week <= 2) {
-            $week_plan['theme'] = ($week == 1) ? 'Foundation & Assessment' : 'Building Core Skills';
+            $week_plan['theme'] = "Emergency Focus: $primary_weakness_area Foundation";
+
+            // Generate tailored activities for the weakest skill
+            $w_type = !empty($grouped[$primary_weakness_area]) ? $grouped[$primary_weakness_area][0]['type'] : 'General';
+            $focused_acts = generateWeeklyActivities($primary_weakness_area, $w_type);
+
+            // Adjust to be 80% focus
             $week_plan['daily_activities'] = [
-                'Day 1' => 'Complete diagnostic test for weakest section. Review basic TOEFL format.',
-                'Day 2' => 'Study grammar fundamentals: tenses, subject-verb agreement, articles.',
-                'Day 3' => 'Listening practice: 20 questions focusing on main idea identification.',
-                'Day 4' => 'Reading practice: Vocabulary building (50 new words) and skimming techniques.',
-                'Day 5' => 'Structure practice: 30 sentence completion exercises.',
-                'Day 6' => 'Mixed practice: 10 questions each section. Review errors.',
-                'Day 7' => 'Rest day or light review of the week\'s materials.'
+                'Day 1' => "Diagnostic: exact identification of $primary_weakness_area issues.",
+                'Day 2' => $focused_acts['Day 1'] ?? "Focus on $primary_weakness_area basics.",
+                'Day 3' => $focused_acts['Day 2'] ?? "Practice $primary_weakness_area questions.",
+                'Day 4' => $focused_acts['Day 3'] ?? "intensive $primary_weakness_area drills.",
+                'Day 5' => "Cross-training: Light practice on other two sections (20 mins).",
+                'Day 6' => "Review errors from Day 2-4. Create personal error log.",
+                'Day 7' => "Rest and motivation."
             ];
-            $week_plan['goals'] = ['Understand TOEFL format', 'Identify specific weakness patterns', 'Build foundational skills'];
-        }
-        // Week 3-6: Targeted weakness training
-        elseif ($week <= 6) {
-            $focus_index = ($week - 3) % 3;
-            $sections = ['Listening', 'Structure', 'Reading'];
-            $focus_section = $sections[$focus_index];
-
-            $week_plan['theme'] = "Intensive $focus_section Training";
-
-            // Focus on weaknesses in this section
-            $section_weaknesses = $grouped[$focus_section];
-            $weakness_type = 'General';
-
-            if (!empty($section_weaknesses)) {
-                $primary_weakness = $section_weaknesses[0];
-                $weakness_type = $primary_weakness['type'];
-                $week_plan['daily_activities'] = generateWeeklyActivities($focus_section, $weakness_type);
-            } else {
-                $week_plan['daily_activities'] = generateWeeklyActivities($focus_section, 'General');
-            }
 
             $week_plan['goals'] = [
-                "Master {$weakness_type} questions",
-                'Increase accuracy by 10-15%',
-                'Reduce response time per question'
+                "Stop the bleeding in $primary_weakness_area",
+                "Understand fundamental rules of $primary_weakness_area",
+                "Complete at least 50 practice questions"
             ];
         }
-        // Week 7-8 (or up to 12): Integration and practice
+        // Weeks 3-4: Secondary Weakness & Integration
+        elseif ($week <= 4) {
+            // Find second weakest or rotate
+            $remaining = array_diff(['Listening', 'Structure', 'Reading'], [$primary_weakness_area]);
+            $secondary = array_values($remaining)[($week % 2)]; // Toggle between others
+
+            $week_plan['theme'] = "Skill Building: $secondary and Integration";
+            $week_plan['daily_activities'] = generateWeeklyActivities($secondary, 'General');
+
+            // Add maintenance for primary weakness
+            $week_plan['daily_activities']['Day 5'] = "Maintenance: 30 mins of $primary_weakness_area practice.";
+
+            $week_plan['goals'] = ["Improve competence in $secondary", "Maintain gains in $primary_weakness_area"];
+        }
+        // Weeks 5+: Balanced Rotation
         else {
-            $week_plan['theme'] = 'Full-Length Practice & Integration';
-            $week_plan['daily_activities'] = [
-                'Day 1' => 'Full-length practice test (all sections). Time yourself strictly.',
-                'Day 2' => 'Detailed review of practice test errors. Identify remaining weaknesses.',
-                'Day 3' => 'Focused practice on 2-3 remaining weak areas (30-40 questions).',
-                'Day 4' => 'Speed drills: Complete each section 10% faster than allocated time.',
-                'Day 5' => 'Review all notes and strategies. Create summary cheat sheet.',
-                'Day 6' => 'Light practice: 20 questions mixed sections. Boost confidence.',
-                'Day 7' => 'Rest and mental preparation. Review test-taking strategies.'
-            ];
-            $week_plan['goals'] = ['Complete full-length tests', 'Improve time management', 'Consolidate all skills'];
+            $cycle = ($week - 5) % 3;
+            $focus_section = ['Listening', 'Structure', 'Reading'][$cycle];
+            $week_plan['theme'] = "Advanced Module: $focus_section";
+
+            $w_type = !empty($grouped[$focus_section]) ? $grouped[$focus_section][0]['type'] : 'General';
+            $week_plan['daily_activities'] = generateWeeklyActivities($focus_section, $w_type);
+
+            $week_plan['goals'] = ["Master advanced $focus_section questions", "time management optimization"];
         }
 
         // Add practice test recommendation
         if ($week % 2 == 0) {
             $week_plan['practice_tests'][] = 'Complete one section practice test (50-60 min)';
         }
-        if ($week == 4 || $week == 8) {
-            $week_plan['practice_tests'][] = 'Complete full-length TOEFL ITP practice exam';
+        if ($week == 4 || $week == 8 || $week == 12) {
+            $week_plan['practice_tests'][] = 'Complete Full-Length TOEFL ITP Practice Exam';
         }
 
         $syllabus[] = $week_plan;

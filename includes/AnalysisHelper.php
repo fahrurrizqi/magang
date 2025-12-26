@@ -140,8 +140,9 @@ function analyzeSectionUnified($user_id, $test_session, $section, $table, $group
 
         while ($row = $result->fetch_assoc()) {
             $type = $row['type'];
-            if (empty($type))
-                continue;
+            if (empty($type)) {
+                $type = 'General ' . ucfirst($section);
+            }
 
             if ($section == 'structure') {
                 $type = ($type == 'A') ? 'Sentence Completion' : 'Error Recognition';
