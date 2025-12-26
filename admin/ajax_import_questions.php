@@ -69,6 +69,11 @@ function importStructureQuestions($questions)
     $failed = 0;
     $errors = [];
 
+    // Get current max nomor_soal
+    $result = $conn->query("SELECT MAX(nomor_soal) as max_num FROM soal_structure");
+    $row = $result->fetch_assoc();
+    $next_num = ($row['max_num'] ?? 0) + 1;
+
     foreach ($questions as $q) {
         // Skip if error exists
         if (isset($q['error'])) {
@@ -83,24 +88,52 @@ function importStructureQuestions($questions)
 
             $stmt = $conn->prepare("
                 INSERT INTO soal_structure 
-                (pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, part, difficulty) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, 'medium')
+                (pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, part, difficulty, nomor_soal) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'medium', ?)
             ");
 
             $stmt->bind_param(
-                "sssssss",
+                "sssssssi",
                 $q['question'],
                 $q['option_a'],
                 $q['option_b'],
                 $q['option_c'],
                 $q['option_d'],
                 $q['correct_answer'],
-                $part
+                $part,
+                $next_num
             );
 
             if ($stmt->execute()) {
                 $imported++;
+                $next_num++; // Increment for next question
             } else {
+                // If duplicate key error on nomor_soal, try auto-repairing the sequence
+                if ($conn->errno == 1062 && strpos($conn->error, 'nomor_soal') !== false) {
+                    // Re-fetch max num and retry once
+                    $result = $conn->query("SELECT MAX(nomor_soal) as max_num FROM soal_structure");
+                    $next_num = ($result->fetch_assoc()['max_num'] ?? 0) + 1;
+
+                    // Re-bind with new number
+                    $stmt->bind_param(
+                        "sssssssi",
+                        $q['question'],
+                        $q['option_a'],
+                        $q['option_b'],
+                        $q['option_c'],
+                        $q['option_d'],
+                        $q['correct_answer'],
+                        $part,
+                        $next_num
+                    );
+
+                    if ($stmt->execute()) {
+                        $imported++;
+                        $next_num++;
+                        continue;
+                    }
+                }
+
                 $failed++;
                 $errors[] = "Failed to insert: " . $stmt->error;
             }
