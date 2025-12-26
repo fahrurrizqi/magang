@@ -22,7 +22,7 @@ if (empty($test_session)) {
 
 // Get test result basic info
 $stmt = $conn->prepare("
-    SELECT tr.*, u.full_name, u.username, u.id as student_id
+    SELECT tr.*, u.full_name, u.username, u.id_user as student_id
     FROM test_results tr
     JOIN users u ON tr.id_user = u.id_user
     WHERE tr.test_session = ?
