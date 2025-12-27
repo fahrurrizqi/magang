@@ -120,18 +120,26 @@ if ($test_session) {
     // ...
 
 
-    // Demo Mode fallback ONLY if no results found/calculated
-    if ($total_score === null && $listening_score === null) {
+    // Demo Mode fallback ONLY if specifically in DEMO mode
+    if ($total_score === null && $listening_score === null && (isset($_SESSION['is_demo']) && $_SESSION['is_demo'] === true)) {
         $demo_data = getDemoTestData($_SESSION['user_id'], 'DEMO');
         $listening_score = $demo_data['listening_score'];
         $structure_score = $demo_data['structure_score'];
         $reading_score = $demo_data['reading_score'];
         $total_score = $demo_data['total_score'];
 
-        // Populate correct counts relative to score for analysis to work vaguely
         $listening_correct = round($listening_score / 10 * 0.7);
         $structure_correct = round($structure_score / 10 * 0.7);
         $reading_correct = round($reading_score / 10 * 0.7);
+    } elseif ($total_score === null) {
+        // If no results found and NOT demo -> assume verified zero
+        $listening_correct = 0;
+        $structure_correct = 0;
+        $reading_correct = 0;
+        $listening_score = 24; // Min score
+        $structure_score = 20; // Min score
+        $reading_score = 21;   // Min score
+        $total_score = 217;    // Min total
     }
 }
 
