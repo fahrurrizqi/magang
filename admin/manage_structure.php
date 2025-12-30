@@ -20,6 +20,7 @@ $success = '';
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if (isset($_POST['action'])) {
         if ($_POST['action'] == 'add_question') {
+            $part = $_POST['part'] ?? 'A';
             $pertanyaan = trim($_POST['pertanyaan']);
             $opsi_a = trim($_POST['opsi_a']);
             $opsi_b = trim($_POST['opsi_b']);
@@ -35,8 +36,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $id_soal = ($max_result['max_id'] ?? 0) + 1;
             $nomor_soal = ($max_result['max_nomor'] ?? 0) + 1;
             
-            $stmt = $conn->prepare("INSERT INTO soal_structure (id_soal, nomor_soal, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, penjelasan, difficulty) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-            $stmt->bind_param("iissssssss", $id_soal, $nomor_soal, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $penjelasan, $difficulty);
+            $stmt = $conn->prepare("INSERT INTO soal_structure (id_soal, part, nomor_soal, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, penjelasan, difficulty) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt->bind_param("isissssssss", $id_soal, $part, $nomor_soal, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $penjelasan, $difficulty);
             
             if ($stmt->execute()) {
                 $success = "Question added successfully with number: " . $id_soal;
@@ -47,6 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         
         elseif ($_POST['action'] == 'edit_question') {
             $id_soal = $_POST['id_soal'];
+            $part = $_POST['part'] ?? 'A';
             $pertanyaan = trim($_POST['pertanyaan']);
             $opsi_a = trim($_POST['opsi_a']);
             $opsi_b = trim($_POST['opsi_b']);
@@ -56,8 +58,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $penjelasan = trim($_POST['penjelasan']);
             $difficulty = $_POST['difficulty'] ?? 'medium';
             
-            $stmt = $conn->prepare("UPDATE soal_structure SET pertanyaan = ?, opsi_a = ?, opsi_b = ?, opsi_c = ?, opsi_d = ?, jawaban_benar = ?, penjelasan = ?, difficulty = ? WHERE id_soal = ?");
-            $stmt->bind_param("ssssssssi", $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $penjelasan, $difficulty, $id_soal);
+            $stmt = $conn->prepare("UPDATE soal_structure SET part = ?, pertanyaan = ?, opsi_a = ?, opsi_b = ?, opsi_c = ?, opsi_d = ?, jawaban_benar = ?, penjelasan = ?, difficulty = ? WHERE id_soal = ?");
+            $stmt->bind_param("sssssssssi", $part, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $penjelasan, $difficulty, $id_soal);
             
             if ($stmt->execute()) {
                 $success = "Question updated successfully!";
@@ -90,9 +92,17 @@ if (isset($_GET['edit'])) {
 }
 
 
+// Handle part filter
+$part_filter = isset($_GET['part']) ? $_GET['part'] : '';
+$where_clause = '';
+if ($part_filter && in_array($part_filter, ['A', 'B'])) {
+    $where_clause = " WHERE part = '" . $conn->real_escape_string($part_filter) . "'";
+}
+
 // Get questions
-$questions = $conn->query("SELECT * FROM soal_structure ORDER BY id_soal DESC");
-$total_questions = $questions->num_rows;
+$questions = $conn->query("SELECT * FROM soal_structure" . $where_clause . " ORDER BY id_soal DESC");
+$total_questions_query = $conn->query("SELECT COUNT(*) as total FROM soal_structure");
+$total_questions = $total_questions_query->fetch_assoc()['total'];
 
 ?>
 <!DOCTYPE html>
@@ -259,12 +269,15 @@ $total_questions = $questions->num_rows;
                             <input type="hidden" name="action" value="add_question">
                             
                             <div class="row mb-3">
-                                <div class="col-md-8">
-                                    <label class="form-label">Question</label>
-                                    <textarea name="pertanyaan" class="form-control" rows="3" required placeholder="Enter the structure question. Use underlines (_____) for blanks that need to be filled."></textarea>
-                                    <small class="text-muted">Tip: Use underlines (_____) to indicate where students should choose the correct answer.</small>
+                                <div class="col-md-6">
+                                    <label class="form-label">Part Type</label>
+                                    <select name="part" class="form-select" required>
+                                        <option value="A">Part A - Structure (Grammar)</option>
+                                        <option value="B">Part B - Written Expression (Error Identification)</option>
+                                    </select>
+                                    <small class="text-muted">Part A tests grammar completion, Part B tests error identification</small>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-3">
                                     <label class="form-label">Difficulty Level</label>
                                     <select name="difficulty" class="form-select" required>
                                         <option value="easy">Easy</option>
@@ -272,6 +285,12 @@ $total_questions = $questions->num_rows;
                                         <option value="hard">Hard</option>
                                     </select>
                                 </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Question</label>
+                                <textarea name="pertanyaan" class="form-control" rows="3" required placeholder="Enter the structure question. Use underlines (_____) for blanks that need to be filled."></textarea>
+                                <small class="text-muted">Tip: Use underlines (_____) to indicate where students should choose the correct answer.</small>
                             </div>
                             
                             <div class="row mb-3">
@@ -330,11 +349,14 @@ $total_questions = $questions->num_rows;
                             <input type="hidden" name="id_soal" value="<?php echo $edit_question['id_soal']; ?>">
                             
                             <div class="row mb-3">
-                                <div class="col-md-8">
-                                    <label class="form-label">Question</label>
-                                    <textarea name="pertanyaan" class="form-control" rows="3" required><?php echo htmlspecialchars($edit_question['pertanyaan']); ?></textarea>
+                                <div class="col-md-6">
+                                    <label class="form-label">Part Type</label>
+                                    <select name="part" class="form-select" required>
+                                        <option value="A" <?php echo ($edit_question['part'] ?? 'A') == 'A' ? 'selected' : ''; ?>>Part A - Structure (Grammar)</option>
+                                        <option value="B" <?php echo ($edit_question['part'] ?? 'A') == 'B' ? 'selected' : ''; ?>>Part B - Written Expression (Error Identification)</option>
+                                    </select>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-3">
                                     <label class="form-label">Difficulty Level</label>
                                     <select name="difficulty" class="form-select" required>
                                         <option value="easy" <?php echo ($edit_question['difficulty'] ?? 'medium') == 'easy' ? 'selected' : ''; ?>>Easy</option>
@@ -342,6 +364,11 @@ $total_questions = $questions->num_rows;
                                         <option value="hard" <?php echo ($edit_question['difficulty'] ?? 'medium') == 'hard' ? 'selected' : ''; ?>>Hard</option>
                                     </select>
                                 </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Question</label>
+                                <textarea name="pertanyaan" class="form-control" rows="3" required><?php echo htmlspecialchars($edit_question['pertanyaan']); ?></textarea>
                             </div>
                             
                             <div class="row mb-3">
@@ -399,7 +426,20 @@ $total_questions = $questions->num_rows;
                 <div class="content-card">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h4><i class="fas fa-list me-2"></i>Structure Questions</h4>
-                        <span class="text-muted">Showing <?php echo $questions->num_rows; ?> of <?php echo $total_questions; ?> questions</span>
+                        <div>
+                            <form method="GET" class="d-inline-flex align-items-center">
+                                <label class="me-2">Filter by Part:</label>
+                                <select name="part" class="form-select form-select-sm me-2" style="width: auto;" onchange="this.form.submit()">
+                                    <option value="">All Parts</option>
+                                    <option value="A" <?php echo $part_filter === 'A' ? 'selected' : ''; ?>>Part A - Structure</option>
+                                    <option value="B" <?php echo $part_filter === 'B' ? 'selected' : ''; ?>>Part B - Written Expression</option>
+                                </select>
+                                <?php if ($part_filter): ?>
+                                    <a href="manage_structure.php" class="btn btn-sm btn-secondary"><i class="fas fa-times"></i></a>
+                                <?php endif; ?>
+                            </form>
+                            <span class="text-muted ms-3">Showing <?php echo $questions->num_rows; ?> of <?php echo $total_questions; ?> questions</span>
+                        </div>
                     </div>
                     
                     <div class="table-container">
@@ -408,6 +448,7 @@ $total_questions = $questions->num_rows;
                             <thead>
                                 <tr>
                                     <th>ID</th>
+                                    <th>Part</th>
                                     <th>Question</th>
                                     <th>Options</th>
                                     <th>Correct</th>
@@ -421,6 +462,14 @@ $total_questions = $questions->num_rows;
                                         <tr>
                                             <td>
                                                 <span class="badge-maroon"><?php echo $question['id_soal']; ?></span>
+                                            </td>
+                                            <td>
+                                                <?php 
+                                                $part = $question['part'] ?? 'A';
+                                                $part_label = $part == 'A' ? 'Structure' : 'Written Exp';
+                                                $part_class = $part == 'A' ? 'bg-primary' : 'bg-info';
+                                                ?>
+                                                <span class="badge <?php echo $part_class; ?>"><?php echo $part_label; ?></span>
                                             </td>
                                             <td>
                                                 <div style="max-width: 300px;">

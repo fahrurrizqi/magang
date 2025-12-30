@@ -259,14 +259,24 @@ if (isset($_GET['edit_question'])) {
     $edit_question = $edit_stmt->get_result()->fetch_assoc();
 }
 
+// Handle part filter
+$part_filter = isset($_GET['part']) ? $_GET['part'] : '';
+$where_clause = '';
+if ($part_filter && in_array($part_filter, ['A', 'B', 'C'])) {
+    $where_clause = " WHERE al.tipe_part = '" . $conn->real_escape_string($part_filter) . "'";
+}
+
 // Get data for display
 $audio_list = $conn->query("SELECT * FROM audio_listening ORDER BY tipe_part, id_audio");
 $questions = $conn->query("
     SELECT sl.*, al.judul as audio_title, al.tipe_part 
     FROM soal_listening sl 
     JOIN audio_listening al ON sl.id_audio = al.id_audio 
-    ORDER BY sl.id_soal
+    " . $where_clause . "
+    ORDER BY al.tipe_part, sl.id_soal
 ");
+$total_questions_query = $conn->query("SELECT COUNT(*) as total FROM soal_listening");
+$total_questions = $total_questions_query->fetch_assoc()['total'];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -951,13 +961,37 @@ $questions = $conn->query("
 
                 <!-- Questions List -->
                 <div class="content-card">
-                    <h4><i class="fas fa-question-circle me-2"></i>Questions</h4>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4><i class="fas fa-question-circle me-2"></i>Questions</h4>
+                        <div>
+                            <form method="GET" class="d-inline-flex align-items-center">
+                                <label class="me-2">Filter by Part:</label>
+                                <select name="part" class="form-select form-select-sm me-2" style="width: auto;"
+                                    onchange="this.form.submit()">
+                                    <option value="">All Parts</option>
+                                    <option value="A" <?php echo $part_filter === 'A' ? 'selected' : ''; ?>>Part A - Short
+                                        Dialogues</option>
+                                    <option value="B" <?php echo $part_filter === 'B' ? 'selected' : ''; ?>>Part B - Long
+                                        Conversations</option>
+                                    <option value="C" <?php echo $part_filter === 'C' ? 'selected' : ''; ?>>Part C -
+                                        Talks/Lectures</option>
+                                </select>
+                                <?php if ($part_filter): ?>
+                                    <a href="manage_listening.php" class="btn btn-sm btn-secondary"><i
+                                            class="fas fa-times"></i></a>
+                                <?php endif; ?>
+                            </form>
+                            <span class="text-muted ms-3">Showing <?php echo $questions->num_rows; ?> of
+                                <?php echo $total_questions; ?> questions</span>
+                        </div>
+                    </div>
                     <div class="table-container">
                         <div class="table-responsive">
                             <table class="table table-hover mb-0">
                                 <thead>
                                     <tr>
                                         <th>No.</th>
+                                        <th>Part</th>
                                         <th>Audio</th>
                                         <th>Question</th>
                                         <th>Options</th>
@@ -973,7 +1007,16 @@ $questions = $conn->query("
                                         <tr>
                                             <td><?php echo $question['id_soal']; ?></td>
                                             <td>
-                                                <small>Part <?php echo $question['tipe_part']; ?></small><br>
+                                                <?php
+                                                $part = $question['tipe_part'];
+                                                $part_labels = ['A' => 'Short Dialogue', 'B' => 'Long Conv', 'C' => 'Talk/Lecture'];
+                                                $part_classes = ['A' => 'bg-primary', 'B' => 'bg-info', 'C' => 'bg-success'];
+                                                ?>
+                                                <span class="badge <?php echo $part_classes[$part] ?? 'bg-secondary'; ?>">
+                                                    <?php echo $part_labels[$part] ?? "Part $part"; ?>
+                                                </span>
+                                            </td>
+                                            <td>
                                                 <?php echo htmlspecialchars($question['audio_title']); ?>
                                             </td>
                                             <td><?php echo substr(htmlspecialchars($question['pertanyaan']), 0, 50); ?>...
