@@ -26,9 +26,11 @@ $failed = 0;
 $errors = [];
 
 try {
+    $part = $input['part'] ?? 'A';  // Get part from input, default to 'A'
+
     switch ($section) {
         case 'structure':
-            $result = importStructureQuestions($questions);
+            $result = importStructureQuestions($questions, $part);
             break;
         case 'reading':
             if (empty($context_id))
@@ -62,7 +64,7 @@ try {
     ]);
 }
 
-function importStructureQuestions($questions)
+function importStructureQuestions($questions, $part = 'A')
 {
     global $conn;
     $imported = 0;
@@ -83,8 +85,8 @@ function importStructureQuestions($questions)
         }
 
         try {
-            // Auto-detect part A or B based on question text
-            $part = detectStructurePart($q['question']);
+            // Use the part parameter passed from frontend
+            // No need for auto-detection anymore
 
             $stmt = $conn->prepare("
                 INSERT INTO soal_structure 

@@ -185,6 +185,16 @@ $website_logo = getWebsiteLogo();
                 </div>
             </div>
 
+            <!-- Part Selector for Structure -->
+            <div id="partContainer" class="mb-4" style="display: block;">
+                <label for="partSelect" class="form-label fw-bold">Structure Part:</label>
+                <select class="form-select" id="partSelect">
+                    <option value="A">Part A - Structure (Grammar)</option>
+                    <option value="B">Part B - Written Expression (Error Identification)</option>
+                </select>
+                <div class="form-text">Select which part these Structure questions belong to.</div>
+            </div>
+
             <!-- Context Selector (Dynamic) -->
             <div id="contextContainer" class="mb-4" style="display: none;">
                 <label for="contextSelect" class="form-label fw-bold" id="contextLabel">Select Context:</label>
@@ -301,16 +311,21 @@ $website_logo = getWebsiteLogo();
         updateContextSelector();
 
         async function updateContextSelector() {
-            const container = document.getElementById('contextContainer');
+            const contextContainer = document.getElementById('contextContainer');
+            const partContainer = document.getElementById('partContainer');
             const select = document.getElementById('contextSelect');
             const label = document.getElementById('contextLabel');
 
+            // Handle part selector visibility
             if (selectedSection === 'structure') {
-                container.style.display = 'none';
+                partContainer.style.display = 'block';
+                contextContainer.style.display = 'none';
                 return;
+            } else {
+                partContainer.style.display = 'none';
             }
 
-            container.style.display = 'block';
+            contextContainer.style.display = 'block';
             select.innerHTML = '<option value="">Loading...</option>';
             select.disabled = true;
 
@@ -493,6 +508,7 @@ Correct: B
 
                 // Import to database
                 const contextId = document.getElementById('contextSelect').value;
+                const part = document.getElementById('partSelect').value;
 
                 // Validate context selection for non-structure sections
                 if (selectedSection !== 'structure' && !contextId) {
@@ -509,7 +525,8 @@ Correct: B
                     body: JSON.stringify({
                         section: selectedSection,
                         questions: questionsToImport,
-                        context_id: contextId
+                        context_id: contextId,
+                        part: part  // Add part for structure questions
                     })
                 });
 
