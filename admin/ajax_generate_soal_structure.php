@@ -75,16 +75,50 @@ try {
     }
 
     $json_string = $response_data['data'];
+
+    // Remove markdown code blocks if present
+    $json_string = preg_replace('/^```json\s*|\s*```$/', '', trim($json_string));
+
+    // Find the first { or [ to ensure we don't include preamble text
+    $first_brace = strpos($json_string, '{');
+    $first_bracket = strpos($json_string, '[');
+
+    if ($first_brace === false && $first_bracket === false) {
+        throw new Exception('Invalid response format from AI: No JSON found.');
+    }
+
+    $start_pos = 0;
+    if ($first_brace !== false && ($first_bracket === false || $first_brace < $first_bracket)) {
+        $start_pos = $first_brace;
+    } else {
+        $start_pos = $first_bracket;
+    }
+
+    $json_string = substr($json_string, $start_pos);
+
+    // Attempt to decode
     $decoded_response = json_decode($json_string, true);
 
-    // JSON repair for weak models
+    // JSON repair for weak models (simple truncation fix)
     if (json_last_error() !== JSON_ERROR_NONE) {
-        $json_start = strpos($json_string, '{');
-        $json_end = strrpos($json_string, '}');
-        if ($json_start !== false && $json_end !== false) {
-            $json_string = substr($json_string, $json_start, $json_end - $json_start + 1);
-            $decoded_response = json_decode($json_string, true);
+        // Try to find the last valid closing brace/bracket
+        $last_brace = strrpos($json_string, '}');
+        $last_bracket = strrpos($json_string, ']');
+
+        $end_pos = strlen($json_string);
+        if ($last_brace !== false && $last_brace > $last_bracket) {
+            $end_pos = $last_brace + 1;
+        } elseif ($last_bracket !== false) {
+            $end_pos = $last_bracket + 1;
         }
+
+        $json_string = substr($json_string, 0, $end_pos);
+        $decoded_response = json_decode($json_string, true);
+    }
+
+    // Handle case where AI returns direct array instead of object with "soal" key
+    if (is_array($decoded_response) && !isset($decoded_response['soal']) && isset($decoded_response[0]['pertanyaan'])) {
+        $decoded_response = ['soal' => $decoded_response];
     }
 
     if (json_last_error() !== JSON_ERROR_NONE || !isset($decoded_response['soal']) || !is_array($decoded_response['soal'])) {

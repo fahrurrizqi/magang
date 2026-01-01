@@ -350,7 +350,7 @@ $passages = $conn->query("SELECT * FROM teks_bacaan ORDER BY id_teks DESC");
                                             } ?>
                                         </select>
                                     </div>
-                                    <div class="col-md-4">
+                                    <div class="col-md-3">
                                         <label class="form-label">Additional Prompt</label>
                                         <input type="text" class="form-control" name="prompt"
                                             placeholder="Example: Focus on main ideas">
@@ -360,9 +360,9 @@ $passages = $conn->query("SELECT * FROM teks_bacaan ORDER BY id_teks DESC");
                                         <input type="number" class="form-control" name="jumlah" min="1" max="10"
                                             value="5" required>
                                     </div>
-                                    <div class="col-md-3 d-flex align-items-end">
+                                    <div class="col-md-2 d-flex align-items-end">
                                         <button type="button" class="btn btn-generate w-100" id="btn-generate-soal">
-                                            <i class="fas fa-magic me-2"></i>Generate Questions
+                                            <i class="fas fa-magic me-2"></i>Generate
                                         </button>
                                     </div>
                                 </div>

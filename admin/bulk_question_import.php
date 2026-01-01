@@ -209,17 +209,23 @@ $website_logo = getWebsiteLogo();
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <label for="questionsText" class="form-label mb-0"><strong>Paste Questions Here:</strong></label>
                     <div class="d-flex gap-2">
+                        <div class="form-check form-switch pt-1 me-2">
+                            <input class="form-check-input" type="checkbox" id="smartParse">
+                            <label class="form-check-label text-primary fw-bold" for="smartParse">
+                                <i class="fas fa-brain me-1"></i>Smart AI Parse
+                            </label>
+                        </div>
                         <button class="btn btn-outline-primary btn-sm" id="btnDownloadTemplate">
                             <i class="fas fa-download me-1"></i>Download Template
                         </button>
-                        <input type="file" id="fileInput" accept=".txt" style="display: none;">
+                        <input type="file" id="fileInput" accept=".txt,.doc,.docx,.pdf" style="display: none;">
                         <button class="btn btn-outline-success btn-sm" id="btnUploadFile">
                             <i class="fas fa-file-upload me-1"></i>Upload Text File
                         </button>
                     </div>
                 </div>
                 <textarea class="form-control paste-area" id="questionsText"
-                    placeholder="Paste your questions here or upload a .txt file..."></textarea>
+                    placeholder="Paste your questions here or upload a file. With Smart AI Parse, you can paste any format!"></textarea>
             </div>
 
             <!-- Paraphrase Options -->
@@ -430,10 +436,11 @@ Correct: B
             this.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Parsing...';
 
             try {
+                const smartParse = document.getElementById('smartParse').checked;
                 const response = await fetch('ajax_parse_questions.php', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: `text=${encodeURIComponent(text)}&section=${selectedSection}`
+                    body: `text=${encodeURIComponent(text)}&section=${selectedSection}&smart_parse=${smartParse ? '1' : '0'}`
                 });
 
                 const data = await response.json();
