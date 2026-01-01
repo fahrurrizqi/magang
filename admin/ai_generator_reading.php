@@ -357,13 +357,15 @@ $passages = $conn->query("SELECT * FROM teks_bacaan ORDER BY id_teks DESC");
                                     </div>
                                     <div class="col-md-2">
                                         <label class="form-label">Number of Questions</label>
-                                        <input type="number" class="form-control" name="jumlah" min="1" max="10" </div>
-                                        <div class="col-md-3 d-flex align-items-end">
-                                            <button type="button" class="btn btn-generate w-100" id="btn-generate-soal">
-                                                <i class="fas fa-magic me-2"></i>Generate Questions
-                                            </button>
-                                        </div>
+                                        <input type="number" class="form-control" name="jumlah" min="1" max="10"
+                                            value="5" required>
                                     </div>
+                                    <div class="col-md-3 d-flex align-items-end">
+                                        <button type="button" class="btn btn-generate w-100" id="btn-generate-soal">
+                                            <i class="fas fa-magic me-2"></i>Generate Questions
+                                        </button>
+                                    </div>
+                                </div>
                             </form>
                             <div id="result-soal" style="display:none;">
                                 <form id="form-save-soal">
