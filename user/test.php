@@ -570,11 +570,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                                     </div>
                                     <?php if (count($audio_questions) > 1): ?>
                                         <div class="text-xs text-gray-500 font-normal mt-1">
-                                            Questions for this audio:
-                                            <?php
-                                            $q_nums = array_column($audio_questions, 'question_order');
-                                            echo min($q_nums) . ' - ' . max($q_nums);
-                                            ?>
+                                            <?php echo count($audio_questions); ?> questions for this audio
                                         </div>
                                     <?php endif; ?>
                                 </div>
