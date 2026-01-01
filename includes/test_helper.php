@@ -88,9 +88,15 @@ if (!function_exists('generateRandomizedQuestions')) {
         // 1. Listening (50 questions)
         // Part A (30), Part B (8), Part C (12) roughly. 
         // For simplicity, we just take 50 random listening questions.
-        $stmt = $conn->prepare("SELECT id_soal, 'listening' as section FROM soal_listening ORDER BY RAND() LIMIT 50");
+        // MODIFICATION: Select id_audio to sort by it later
+        $stmt = $conn->prepare("SELECT id_soal, id_audio, 'listening' as section FROM soal_listening ORDER BY RAND() LIMIT 50");
         $stmt->execute();
         $listening = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+
+        // Sort listening questions by id_audio to ensure questions for the same audio are consecutive
+        usort($listening, function ($a, $b) {
+            return $a['id_audio'] - $b['id_audio'];
+        });
 
         // 2. Structure (40 questions)
         $stmt = $conn->prepare("SELECT id_soal, 'structure' as section FROM soal_structure ORDER BY RAND() LIMIT 40");
