@@ -299,9 +299,12 @@ if ($audio_result) {
                                         <input type="number" class="form-control" name="duration" value="120">
                                     </div>
                                 </div>
-                                <button type="submit" class="btn btn-generate" id="btn-generate-transcript">
-                                    <i class="fas fa-magic me-2"></i>Generate Transcript
-                                </button>
+                                <div class="mt-3">
+                                    <button type="submit" class="btn btn-generate btn-lg w-100"
+                                        id="btn-generate-transcript" style="font-size: 1.2rem; padding: 1rem;">
+                                        <i class="fas fa-magic me-2"></i>Generate Transcript
+                                    </button>
+                                </div>
                             </form>
                         </div>
 
@@ -375,25 +378,27 @@ if ($audio_result) {
                                         <input type="number" class="form-control" name="jumlah" min="1" max="10"
                                             value="5" required>
                                     </div>
-                                    <div class="col-md-2 d-flex align-items-end">
-                                        <button type="button" class="btn btn-generate w-100"
-                                            id="btn-generate-soal-existing"><i
-                                                class="fas fa-magic me-2"></i>Generate</button>
-                                    </div>
                                 </div>
+                        </div>
+                        <div class="mt-3">
+                            <button type="button" class="btn btn-generate btn-lg w-100" id="btn-generate-soal-existing"
+                                style="font-size: 1.2rem; padding: 1rem;">
+                                <i class="fas fa-magic me-2"></i>Generate Questions
+                            </button>
+                        </div>
+                        </form>
+                        <div id="result-soal-existing" style="display:none;">
+                            <form id="form-save-soal-existing">
+                                <div id="list-soal-existing"></div>
+                                <button type="submit" class="btn btn-save mt-3"><i class="fas fa-save me-2"></i>Save
+                                    All Questions</button>
                             </form>
-                            <div id="result-soal-existing" style="display:none;">
-                                <form id="form-save-soal-existing">
-                                    <div id="list-soal-existing"></div>
-                                    <button type="submit" class="btn btn-save mt-3"><i class="fas fa-save me-2"></i>Save
-                                        All Questions</button>
-                                </form>
-                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
+    </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>

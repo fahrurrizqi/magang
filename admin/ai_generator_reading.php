@@ -306,79 +306,86 @@ $passages = $conn->query("SELECT * FROM teks_bacaan ORDER BY id_teks DESC");
                                             <option value="hard">Hard</option>
                                         </select>
                                     </div>
-                                    <div class="col-md-3 d-flex align-items-end">
-                                        <button type="button" class="btn btn-generate w-100"
-                                            id="btn-generate-passage"><i class="fas fa-magic me-2"></i>Generate</button>
-                                    </div>
                                 </div>
-                            </form>
-                            <div id="result-passage" style="display:none;">
-                                <form id="form-save-passage">
-                                    <div class="mb-3">
-                                        <label class="form-label">Article Title</label>
-                                        <input type="text" class="form-control" name="judul" id="judul-passage"
-                                            required>
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label">Article Content</label>
-                                        <textarea class="form-control" name="isi_teks" id="isi-passage" rows="10"
-                                            required></textarea>
-                                    </div>
-                                    <button type="submit" class="btn btn-save"><i class="fas fa-save me-2"></i>Save to
-                                        Passage</button>
-                                </form>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <button type="button" class="btn btn-generate btn-lg w-100" id="btn-generate-passage"
+                                    style="font-size: 1.2rem; padding: 1rem;">
+                                    <i class="fas fa-magic me-2"></i>Generate Passage
+                                </button>
                             </div>
                         </div>
-                    </div>
-                    <!-- Tab 2: Generate Questions -->
-                    <div class="tab-pane fade" id="soal" role="tabpanel">
-                        <div class="content-card">
-                            <h4><i class="fas fa-question-circle me-2"></i>Generate Questions from Passage</h4>
-                            <form id="form-generate-soal">
-                                <div class="row mb-3">
-                                    <div class="col-md-5">
-                                        <label class="form-label">Select Passage</label>
-                                        <select class="form-select" name="id_teks" required>
-                                            <option value="">-- Select Passage --</option>
-                                            <?php if ($passages) {
-                                                $passages->data_seek(0);
-                                                while ($p = $passages->fetch_assoc()): ?>
-                                                    <option value="<?php echo $p['id_teks']; ?>">
-                                                        <?php echo htmlspecialchars($p['judul']); ?>
-                                                    </option>
-                                                <?php endwhile;
-                                            } ?>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <label class="form-label">Additional Prompt</label>
-                                        <input type="text" class="form-control" name="prompt"
-                                            placeholder="Example: Focus on main ideas">
-                                    </div>
-                                    <div class="col-md-2">
-                                        <label class="form-label">Number of Questions</label>
-                                        <input type="number" class="form-control" name="jumlah" min="1" max="10"
-                                            value="5" required>
-                                    </div>
-                                    <div class="col-md-2 d-flex align-items-end">
-                                        <button type="button" class="btn btn-generate w-100" id="btn-generate-soal">
-                                            <i class="fas fa-magic me-2"></i>Generate
-                                        </button>
-                                    </div>
+                        </form>
+                        <div id="result-passage" style="display:none;">
+                            <form id="form-save-passage">
+                                <div class="mb-3">
+                                    <label class="form-label">Article Title</label>
+                                    <input type="text" class="form-control" name="judul" id="judul-passage" required>
                                 </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Article Content</label>
+                                    <textarea class="form-control" name="isi_teks" id="isi-passage" rows="10"
+                                        required></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-save"><i class="fas fa-save me-2"></i>Save to
+                                    Passage</button>
                             </form>
-                            <div id="result-soal" style="display:none;">
-                                <form id="form-save-soal">
-                                    <div id="list-soal"></div>
-                                    <button type="submit" class="btn btn-save mt-3"><i class="fas fa-save me-2"></i>Save
-                                        All Questions</button>
-                                </form>
+                        </div>
+                    </div>
+                </div>
+                <!-- Tab 2: Generate Questions -->
+                <div class="tab-pane fade" id="soal" role="tabpanel">
+                    <div class="content-card">
+                        <h4><i class="fas fa-question-circle me-2"></i>Generate Questions from Passage</h4>
+                        <form id="form-generate-soal">
+                            <div class="row mb-3">
+                                <div class="col-md-5">
+                                    <label class="form-label">Select Passage</label>
+                                    <select class="form-select" name="id_teks" required>
+                                        <option value="">-- Select Passage --</option>
+                                        <?php if ($passages) {
+                                            $passages->data_seek(0);
+                                            while ($p = $passages->fetch_assoc()): ?>
+                                                <option value="<?php echo $p['id_teks']; ?>">
+                                                    <?php echo htmlspecialchars($p['judul']); ?>
+                                                </option>
+                                            <?php endwhile;
+                                        } ?>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Additional Prompt</label>
+                                    <input type="text" class="form-control" name="prompt"
+                                        placeholder="Example: Focus on main ideas">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Number of Questions</label>
+                                    <input type="number" class="form-control" name="jumlah" min="1" max="10" value="5"
+                                        required>
+                                </div>
                             </div>
+                            <div class="row mt-3">
+                                <div class="col-12">
+                                    <button type="button" class="btn btn-generate btn-lg w-100" id="btn-generate-soal"
+                                        style="font-size: 1.2rem; padding: 1rem;">
+                                        <i class="fas fa-magic me-2"></i>Generate Questions
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                        <div id="result-soal" style="display:none;">
+                            <form id="form-save-soal">
+                                <div id="list-soal"></div>
+                                <button type="submit" class="btn btn-save mt-3"><i class="fas fa-save me-2"></i>Save
+                                    All Questions</button>
+                            </form>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
+    </div>
     </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
