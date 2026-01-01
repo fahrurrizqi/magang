@@ -375,9 +375,10 @@ if ($audio_result) {
                                         <input type="number" class="form-control" name="jumlah" min="1" max="10"
                                             value="5" required>
                                     </div>
-                                    <div class="col-md-1 d-flex align-items-end">
+                                    <div class="col-md-3 d-flex align-items-end">
                                         <button type="button" class="btn btn-generate w-100"
-                                            id="btn-generate-soal-existing"><i class="fas fa-magic"></i></button>
+                                            id="btn-generate-soal-existing"><i class="fas fa-magic me-2"></i>Generate
+                                            Questions</button>
                                     </div>
                                 </div>
                             </form>
