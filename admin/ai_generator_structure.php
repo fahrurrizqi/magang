@@ -359,11 +359,13 @@ $website_title = getWebsiteTitle();
             }
 
             const html = soal.map((q, i) => {
-                if (!q.pertanyaan || !q.jawaban || !q.penjelasan) {
+                // Check for required fields - backend sends jawaban_benar, not jawaban
+                if (!q.pertanyaan || !q.jawaban_benar) {
                     return `
                         <div class="question-block">
                             <h6 class="text-danger">Question ${i + 1} - Invalid Data</h6>
-                            <p class="text-muted">This question contains incomplete data.</p>
+                            <p class="text-muted">This question contains incomplete data. Missing: ${!q.pertanyaan ? 'pertanyaan ' : ''}${!q.jawaban_benar ? 'jawaban_benar' : ''}</p>
+                            <pre class="small text-muted">${JSON.stringify(q, null, 2)}</pre>
                         </div>
                     `;
                 }
@@ -372,8 +374,14 @@ $website_title = getWebsiteTitle();
                     <div class="question-block">
                         <h6 class="text-primary mb-3">Question ${i + 1}</h6>
                         <div class="question-content mb-3">${q.pertanyaan}</div>
-                        <p><strong>Answer:</strong> ${q.jawaban}</p>
-                        <p><em>Explanation:</em> ${q.penjelasan}</p>
+                        <div class="mb-2">
+                            <div><strong>A)</strong> ${q.opsi_a || '-'}</div>
+                            <div><strong>B)</strong> ${q.opsi_b || '-'}</div>
+                            <div><strong>C)</strong> ${q.opsi_c || '-'}</div>
+                            <div><strong>D)</strong> ${q.opsi_d || '-'}</div>
+                        </div>
+                        <p><strong>Correct Answer:</strong> ${q.jawaban_benar}</p>
+                        <p><em>Explanation:</em> ${q.penjelasan || 'No explanation provided.'}</p>
                     </div>
                 `;
             }).join('');
@@ -400,11 +408,11 @@ $website_title = getWebsiteTitle();
                 const plainTextQuestion = tempDiv.textContent || tempDiv.innerText || '';
 
                 formData.append('pertanyaan[]', plainTextQuestion);
-                formData.append('opsi_a[]', 'A');
-                formData.append('opsi_b[]', 'B');
-                formData.append('opsi_c[]', 'C');
-                formData.append('opsi_d[]', 'D');
-                formData.append('jawaban_benar[]', q.jawaban || 'A');
+                formData.append('opsi_a[]', q.opsi_a || 'Option A');
+                formData.append('opsi_b[]', q.opsi_b || 'Option B');
+                formData.append('opsi_c[]', q.opsi_c || 'Option C');
+                formData.append('opsi_d[]', q.opsi_d || 'Option D');
+                formData.append('jawaban_benar[]', q.jawaban_benar || 'A');
                 formData.append('penjelasan[]', q.penjelasan || '');
             });
 
