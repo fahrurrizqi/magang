@@ -311,7 +311,7 @@ $passages = $conn->query("SELECT * FROM teks_bacaan ORDER BY id_teks DESC");
                         <div class="row mt-3">
                             <div class="col-12">
                                 <button type="button" class="btn btn-generate btn-lg w-100" id="btn-generate-passage"
-                                    style="font-size: 1.2rem; padding: 1rem;">
+                                    style="font-size: 1.2rem; padding: 1rem; background: #800020; color: white; border: 2px solid #800020;">
                                     <i class="fas fa-magic me-2"></i>Generate Passage
                                 </button>
                             </div>
@@ -368,7 +368,7 @@ $passages = $conn->query("SELECT * FROM teks_bacaan ORDER BY id_teks DESC");
                             <div class="row mt-3">
                                 <div class="col-12">
                                     <button type="button" class="btn btn-generate btn-lg w-100" id="btn-generate-soal"
-                                        style="font-size: 1.2rem; padding: 1rem;">
+                                        style="font-size: 1.2rem; padding: 1rem; background: #800020; color: white; border: 2px solid #800020;">
                                         <i class="fas fa-magic me-2"></i>Generate Questions
                                     </button>
                                 </div>

@@ -301,7 +301,8 @@ if ($audio_result) {
                                 </div>
                                 <div class="mt-3">
                                     <button type="submit" class="btn btn-generate btn-lg w-100"
-                                        id="btn-generate-transcript" style="font-size: 1.2rem; padding: 1rem;">
+                                        id="btn-generate-transcript"
+                                        style="font-size: 1.2rem; padding: 1rem; background: #800020; color: white; border: 2px solid #800020;">
                                         <i class="fas fa-magic me-2"></i>Generate Transcript
                                     </button>
                                 </div>
@@ -382,7 +383,7 @@ if ($audio_result) {
                         </div>
                         <div class="mt-3">
                             <button type="button" class="btn btn-generate btn-lg w-100" id="btn-generate-soal-existing"
-                                style="font-size: 1.2rem; padding: 1rem;">
+                                style="font-size: 1.2rem; padding: 1rem; background: #800020; color: white; border: 2px solid #800020;">
                                 <i class="fas fa-magic me-2"></i>Generate Questions
                             </button>
                         </div>
