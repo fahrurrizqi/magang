@@ -26,25 +26,71 @@ $is_logged_in = isset($_SESSION['user_id']);
 $is_admin = isset($_SESSION['role']) && $_SESSION['role'] === 'admin';
 $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
 
-// Initialize variables with empty results to prevent errors
-$sample_listening = null;
-$sample_structure = null;
+// Initialize variables with hardcoded sample data (User Request)
+$sample_listening = [
+    [
+        'pertanyaan' => "What is the main topic of today's lecture?",
+        'opsi_a' => "The struggle for independence in Indonesia",
+        'opsi_b' => "The history of the Dutch colony",
+        'opsi_c' => "The Indonesian national flag",
+        'opsi_d' => "The importance of cultural performances",
+        'jawaban_benar' => "A"
+    ],
+    [
+        'pertanyaan' => "What is the name of the national flag of Indonesia?",
+        'opsi_a' => "Sang Saka Merah Putih",
+        'opsi_b' => "The Indonesian Flag",
+        'opsi_c' => "The Red and White Flag",
+        'opsi_d' => "The Flag of Independence",
+        'jawaban_benar' => "A"
+    ],
+    [
+        'pertanyaan' => "How do scientists believe the butterflies navigate?",
+        'opsi_a' => "By following other insects.",
+        'opsi_b' => "By using the sun and magnetic fields.",
+        'opsi_c' => "By memorizing landmarks.",
+        'opsi_d' => "By sensing temperature changes.",
+        'jawaban_benar' => "B"
+    ]
+];
+
+$sample_structure = [
+    [
+        'pertanyaan' => "If I ______ more time, I would have finished the project.",
+        'opsi_a' => "have",
+        'opsi_b' => "had",
+        'opsi_c' => "had had",
+        'opsi_d' => "would have",
+        'jawaban_benar' => "C"
+    ],
+    [
+        'pertanyaan' => "The <u>movie</u> was <u>so</u> <u>bored</u> that I <u>fell asleep</u>.",
+        'opsi_a' => "movie",
+        'opsi_b' => "so",
+        'opsi_c' => "bored",
+        'opsi_d' => "fell asleep",
+        'jawaban_benar' => "C"
+    ],
+    [
+        'pertanyaan' => "She <u>has</u> <u>difficulty</u> <u>to understand</u> the <u>complex</u> mathematical concepts.",
+        'opsi_a' => "has",
+        'opsi_b' => "difficulty",
+        'opsi_c' => "to understand",
+        'opsi_d' => "complex",
+        'jawaban_benar' => "C"
+    ]
+];
+
+// Reading samples kept from DB or empty if needed, but keeping DB logic for reading/audio only if necessary
+// Since user only specified Listening and Structure, we will comment out the DB fetch for those two sections 
+// and use the arrays above.
+
 $sample_reading = null;
 $sample_audio = null;
 
 // Get sample questions for preview (limited)
 try {
-    // Check if tables exist first
-    $tables_check = $conn->query("SHOW TABLES LIKE 'soal_listening'");
-    if ($tables_check && $tables_check->num_rows > 0) {
-        $sample_listening = $conn->query("SELECT id_soal, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar FROM soal_listening ORDER BY RAND() LIMIT 3");
-    }
-
-    $tables_check = $conn->query("SHOW TABLES LIKE 'soal_structure'");
-    if ($tables_check && $tables_check->num_rows > 0) {
-        $sample_structure = $conn->query("SELECT id_soal, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar FROM soal_structure ORDER BY RAND() LIMIT 3");
-    }
-
+    // Only fetch Reading from DB as user didn't provide specific reading questions yet
     $tables_check = $conn->query("SHOW TABLES LIKE 'soal_reading'");
     if ($tables_check && $tables_check->num_rows > 0) {
         $sample_reading = $conn->query("SELECT id_soal, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, passage FROM soal_reading ORDER BY RAND() LIMIT 3");
@@ -434,6 +480,23 @@ try {
                     <div class="section-icon"><i class="fas fa-headphones"></i></div>
                     <h4>Listening Comprehension</h4>
                     <p class="text-muted mb-3">Test your ability to understand spoken English.</p>
+                    
+                    <!-- Hardcoded Audio Players -->
+                    <div class="mb-3">
+                        <small class="fw-bold d-block">Audio 1 (For Questions 1-2):</small>
+                        <audio controls class="w-100 mb-2" style="height: 30px;">
+                            <source src="uploads/audio/trial_listening_1.wav" type="audio/wav">
+                            Your browser does not support the audio element.
+                        </audio>
+                        
+                        <small class="fw-bold d-block">Audio 2 (For Question 3):</small>
+                        <audio controls class="w-100" style="height: 30px;">
+                            <source src="uploads/audio/trial_listening_2.wav" type="audio/wav">
+                            Your browser does not support the audio element.
+                        </audio>
+                    </div>
+
+                    <?php /* DB Audio Fetch commented out
                     <?php if ($sample_audio && $sample_audio->num_rows > 0): ?>
                         <?php $audio = $sample_audio->fetch_assoc(); ?>
                         <div class="mb-3">
@@ -446,6 +509,7 @@ try {
                             <?php endif; ?>
                         </div>
                     <?php endif; ?>
+                    */ ?>
                     <button class="btn btn-primary w-100" onclick="showSampleQuestions('listening')">
                         <i class="fas fa-eye me-2"></i>View Sample Questions
                     </button>
@@ -490,11 +554,10 @@ try {
             <!-- Listening Samples -->
             <div id="listening-samples" class="sample-section" style="display: none;">
                 <h4><i class="fas fa-headphones me-2"></i>Listening Sample Questions</h4>
-                <?php if ($sample_listening && $sample_listening->num_rows > 0): ?>
+                <?php if (!empty($sample_listening)): ?>
                     <?php
-                    $sample_listening->data_seek(0);
                     $q_num = 1;
-                    while ($question = $sample_listening->fetch_assoc()):
+                    foreach ($sample_listening as $question):
                         ?>
                         <div class="sample-question">
                             <h6>Sample Question <?php echo $q_num; ?></h6>
@@ -510,7 +573,7 @@ try {
                         </div>
                         <?php
                         $q_num++;
-                    endwhile;
+                    endforeach;
                     ?>
                 <?php else: ?>
                     <div class="alert alert-info">Please register for full access.</div>
@@ -520,15 +583,14 @@ try {
             <!-- Structure Samples -->
             <div id="structure-samples" class="sample-section" style="display: none;">
                 <h4><i class="fas fa-spell-check me-2"></i>Structure Sample Questions</h4>
-                <?php if ($sample_structure && $sample_structure->num_rows > 0): ?>
+                <?php if (!empty($sample_structure)): ?>
                     <?php
-                    $sample_structure->data_seek(0);
                     $q_num = 1;
-                    while ($question = $sample_structure->fetch_assoc()):
+                    foreach ($sample_structure as $question):
                         ?>
                         <div class="sample-question">
                             <h6>Sample Question <?php echo $q_num; ?></h6>
-                            <p><strong><?php echo htmlspecialchars($question['pertanyaan']); ?></strong></p>
+                            <p><strong><?php echo $question['pertanyaan']; // Raw output for <u> tags ?></strong></p>
                             <ul class="question-options">
                                 <li>(A) <?php echo htmlspecialchars($question['opsi_a']); ?></li>
                                 <li>(B) <?php echo htmlspecialchars($question['opsi_b']); ?></li>
@@ -540,7 +602,7 @@ try {
                         </div>
                         <?php
                         $q_num++;
-                    endwhile;
+                    endforeach;
                     ?>
                 <?php else: ?>
                     <div class="alert alert-info">Please register for full access.</div>
