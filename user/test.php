@@ -38,12 +38,23 @@ if (!in_array($test_type, ['trial', 'exam'])) {
     $test_type = 'exam';
 }
 
+
 // Initialize Test Session
 if ($start_new) {
+    // Clear any existing test session to allow fresh start
+    if (isset($_SESSION['test_session'])) {
+        unset($_SESSION['test_session']);
+        unset($_SESSION['test_start_time']);
+        unset($_SESSION['test_type']);
+        unset($_SESSION['current_section']);
+        unset($_SESSION['section_start_time']);
+    }
+    
     $_SESSION['test_session'] = generateTestSession();
     $_SESSION['test_start_time'] = time();
     $_SESSION['test_type'] = $test_type;
     $_SESSION['current_section'] = $section;
+
 
     if ($test_type == 'trial') {
         generateTrialQuestions($_SESSION['test_session'], $_SESSION['user_id'], $section);
@@ -87,9 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $question_id = $_POST['question_id'];
     $section_type = $_POST['section'];
 
-    $stmt = $conn->prepare("INSERT INTO jawaban_user (id_user, id_soal, jawaban, section, test_session, test_type) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE jawaban = VALUES(jawaban)");
-    $stmt->bind_param("iissss", $_SESSION['user_id'], $question_id, $answer, $section_type, $_SESSION['test_session'], $_SESSION['test_type']);
-    $stmt->execute();
+    saveUserAnswer($_SESSION['user_id'], $_SESSION['test_session'], $question_id, $answer, $section_type, $_SESSION['test_type']);
 
     $next_q = $question_num + 1;
     $total_qs = getTotalQuestions($_SESSION['test_session'], $section);
@@ -150,6 +159,19 @@ if (isset($question['id_soal'])) {
 
 // Fetch Section Progress (Question Map)
 $progress_map = getSectionProgress($_SESSION['test_session'], $section);
+
+// Validate sequential access - prevent jumping ahead via URL
+$highest_answered = 0;
+foreach ($progress_map as $num => $answered) {
+    if ($answered) $highest_answered = $num;
+}
+$max_accessible = max($highest_answered + 1, 1);
+
+if ($question_num > $max_accessible) {
+    // Redirect to the next unanswered question
+    header("Location: test.php?section=$section&q=$max_accessible&type=$test_type");
+    exit();
+}
 
 // Fetch Audio/Passage Info
 $audio = null;
@@ -337,6 +359,20 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             background: #bfdbfe;
         }
 
+        .q-node.disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            pointer-events: none;
+            background: #e5e7eb;
+            border-color: #d1d5db;
+            color: #9ca3af;
+        }
+
+        .q-node.disabled:hover {
+            transform: none;
+            border-color: #d1d5db;
+        }
+
         /* Content Area */
         .section-header {
             margin-bottom: 2rem;
@@ -505,29 +541,39 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
         </div>
 
         <div class="question-grid">
-            <?php for ($i = 1; $i <= $total_questions; $i++):
+            <?php 
+            // Calculate highest answered question for sequential navigation
+            $highest_answered = 0;
+            foreach ($progress_map as $num => $answered) {
+                if ($answered) $highest_answered = $num;
+            }
+            // User can only access questions up to (highest_answered + 1)
+            $max_accessible = max($highest_answered + 1, 1);
+            
+            for ($i = 1; $i <= $total_questions; $i++):
                 $status_class = '';
+                $is_disabled = false;
+                
                 if ($i == $question_num) {
                     $status_class = 'active';
                 } elseif (isset($progress_map[$i]) && $progress_map[$i]) {
                     $status_class = 'answered';
+                } elseif ($i > $max_accessible) {
+                    // This question is ahead and not yet accessible
+                    $status_class = 'disabled';
+                    $is_disabled = true;
                 }
-
-                // Allow navigation in Trial mode or if question is already answered (optional, strict Exam rules usually forbid random jumping but let's allow jumping if previously visited or linear? 
-                // Strict exam: must answer to proceed. But previous questions usually reviewable. 
-                // Let's allow clicking any question for now in Trial, but maybe restrict in Exam?
-                // For now, let's just make them links.
-            
-                $link = "test.php?section=$section&q=$i&type=$test_type";
-                // If exam, prevent skipping ahead too wildly?
-                // The PHP checkSectionCompleted logic handles strict flows. 
-                // Let's just output the link. The user is on q 10, wants to check q 1. That should be fine.
-                ?>
-                <a href="<?php echo $link; ?>" class="q-node <?php echo $status_class; ?>">
+                
+                $link = $is_disabled ? 'javascript:void(0)' : "test.php?section=$section&q=$i&type=$test_type";
+            ?>
+                <a href="<?php echo $link; ?>" 
+                   class="q-node <?php echo $status_class; ?>"
+                   <?php if($is_disabled): ?>onclick="return false;" title="Selesaikan soal sebelumnya terlebih dahulu"<?php endif; ?>>
                     <?php echo $i; ?>
                 </a>
             <?php endfor; ?>
         </div>
+
 
         <!-- Skip Section Button Removed -->
 
@@ -623,7 +669,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                                 onclick="selectOption('<?php echo $opt; ?>')">
                                 <div class="option-marker"><?php echo $opt; ?></div>
                                 <span class="flex-grow-1"><?php echo htmlspecialchars($opt_val); ?></span>
-                                <input type="radio" name="answer" value="<?php echo $opt; ?>" class="d-none" required <?php echo $is_selected ? 'checked' : ''; ?>>
+                                <input type="radio" name="answer" value="<?php echo $opt; ?>" style="position: absolute; opacity: 0; pointer-events: none;" required <?php echo $is_selected ? 'checked' : ''; ?>>
                             </div>
                         <?php endforeach; ?>
                     </div>
@@ -635,7 +681,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                             <i class="fas fa-arrow-left me-2"></i> Previous
                         </a>
 
-                        <button type="submit" class="btn btn-primary btn-next shadow-lg">
+                        <button type="submit" class="btn btn-primary btn-next shadow-lg" style="color: white;">
                             <?php if ($question_num == $total_questions): ?>
                                 Finish Section <i class="fas fa-check-circle ms-2"></i>
                             <?php else: ?>
@@ -685,7 +731,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
         const timerInterval = setInterval(updateTimer, 1000);
         updateTimer(); // Init
 
-        // Option Selection
+        // Option Selection with Auto-Save
         function selectOption(val) {
             // Remove selected class
             document.querySelectorAll('.option-item').forEach(el => el.classList.remove('selected'));
@@ -694,6 +740,27 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             clicked.classList.add('selected');
             // Check radio
             document.querySelector(`input[value="${val}"]`).checked = true;
+            
+            // Auto-save answer via AJAX
+            const questionId = document.querySelector('input[name="question_id"]').value;
+            const section = document.querySelector('input[name="section"]').value;
+            
+            fetch('save_answer.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `question_id=${questionId}&answer=${val}&section=${section}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    console.log('Answer saved successfully');
+                }
+            })
+            .catch(error => {
+                console.error('Error saving answer:', error);
+            });
         }
     </script>
 </body>

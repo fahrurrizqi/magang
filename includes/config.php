@@ -29,11 +29,11 @@ if (getenv('MYSQLHOST')) {
     $db_name = 'railway';
 } else {
     // Local development
-    $db_host = 'localhost';
-    $db_port = '3306';
+    $db_host = 'switchback.proxy.rlwy.net';
+    $db_port = '40698';
     $db_user = 'root';
-    $db_pass = '@Jancuk12345';
-    $db_name = 'toefl_pbt_db';
+    $db_pass = 'FnQmNJprfeToXqeOjRSpZxngfpPfHdDb';
+    $db_name = 'railway';
 }
 
 // Create connection with explicit parameters

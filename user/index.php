@@ -302,6 +302,7 @@ if ($test_history->num_rows == 0) {
                 ?>
             </div>
         </div>
+        <br> <br> <br>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>

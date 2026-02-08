@@ -16,35 +16,22 @@ if (!function_exists('getQuestionsForCurrentAudio')) {
         if ($section !== 'listening')
             return [];
 
-        // Get current audio ID first
-        // Note: getCurrentAudioInfo relies on functions already in test.php or needs to be available here.
-        // To avoid circular dependency issues or missing unction errors if this is included before test.php functions:
-        // We will implement a direct query here to get audio ID for the current question
-
-        $stmt = $conn->prepare("
-            SELECT sl.id_audio
-            FROM test_questions tq 
-            JOIN soal_listening sl ON tq.question_id = sl.id_soal 
-            WHERE tq.test_session = ? AND tq.section = 'listening' AND tq.question_order = ?
-        ");
-        $stmt->bind_param("si", $test_session, $question_num);
-        $stmt->execute();
-        $res = $stmt->get_result();
-
-        if ($res->num_rows === 0)
-            return [];
-        $audio = $res->fetch_assoc();
-        $id_audio = $audio['id_audio'];
-
-        // Get all questions for this audio in this session
+        // OPTIMIZED: Single query using subquery - combines 2 queries into 1
         $stmt = $conn->prepare("
             SELECT sl.*, tq.question_id, tq.question_order
             FROM test_questions tq 
             JOIN soal_listening sl ON tq.question_id = sl.id_soal 
-            WHERE tq.test_session = ? AND tq.section = 'listening' AND sl.id_audio = ?
+            WHERE tq.test_session = ? 
+              AND tq.section = 'listening' 
+              AND sl.id_audio = (
+                  SELECT sl2.id_audio 
+                  FROM test_questions tq2 
+                  JOIN soal_listening sl2 ON tq2.question_id = sl2.id_soal 
+                  WHERE tq2.test_session = ? AND tq2.section = 'listening' AND tq2.question_order = ?
+              )
             ORDER BY tq.question_order
         ");
-        $stmt->bind_param("si", $test_session, $id_audio);
+        $stmt->bind_param("ssi", $test_session, $test_session, $question_num);
         $stmt->execute();
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
@@ -85,10 +72,7 @@ if (!function_exists('generateRandomizedQuestions')) {
     {
         global $conn;
 
-        // 1. Listening (50 questions)
-        // Part A (30), Part B (8), Part C (12) roughly. 
-        // For simplicity, we just take 50 random listening questions.
-        // MODIFICATION: Select id_audio to sort by it later
+        // 1. Listening (50 questions) - select with id_audio for sorting
         $stmt = $conn->prepare("SELECT id_soal, id_audio, 'listening' as section FROM soal_listening ORDER BY RAND() LIMIT 50");
         $stmt->execute();
         $listening = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -114,9 +98,11 @@ if (!function_exists('generateRandomizedQuestions')) {
         $order_structure = 1;
         $order_reading = 1;
 
-        $sql = "INSERT INTO test_questions (test_session, user_id, question_id, section, question_order) VALUES (?, ?, ?, ?, ?)";
-        $stmt = $conn->prepare($sql);
-
+        // Build batch INSERT values - MUCH faster than individual inserts
+        $values = [];
+        $params = [];
+        $types = '';
+        
         foreach ($all_questions as $q) {
             $order = 0;
             if ($q['section'] == 'listening')
@@ -126,7 +112,20 @@ if (!function_exists('generateRandomizedQuestions')) {
             elseif ($q['section'] == 'reading')
                 $order = $order_reading++;
 
-            $stmt->bind_param("siisi", $test_session, $user_id, $q['id_soal'], $q['section'], $order);
+            $values[] = "(?, ?, ?, ?, ?)";
+            $params[] = $test_session;
+            $params[] = $user_id;
+            $params[] = $q['id_soal'];
+            $params[] = $q['section'];
+            $params[] = $order;
+            $types .= 'siisi';
+        }
+
+        // Execute single batch INSERT instead of 140 individual inserts
+        if (!empty($values)) {
+            $sql = "INSERT INTO test_questions (test_session, user_id, question_id, section, question_order) VALUES " . implode(', ', $values);
+            $stmt = $conn->prepare($sql);
+            $stmt->bind_param($types, ...$params);
             $stmt->execute();
         }
     }
@@ -200,28 +199,48 @@ if (!function_exists('getRandomizedQuestion')) {
 }
 
 if (!function_exists('saveUserAnswer')) {
-    function saveUserAnswer($user_id, $test_session, $question_id, $answer)
+    /**
+     * Centralized function to save or update user's answer
+     */
+    function saveUserAnswer($user_id, $test_session, $question_id, $answer, $section = null, $test_type = null)
     {
         global $conn;
 
-        // Determine section from question_id ? No, passed in context ideally, but we can query or just use ON DUPLICATE
-        // We need section for the table. Let's find it.
-        // Actually, jawaban_user usually has section column.
+        // If section or test_type are not provided, try to fetch them from session or DB
+        if (!$section || !$test_type) {
+            $stmt = $conn->prepare("SELECT section, test_type FROM test_questions WHERE test_session = ? AND question_id = ?");
+            $test_session_val = $test_session;
+            $stmt->bind_param("si", $test_session_val, $question_id);
+            $stmt->execute();
+            $res = $stmt->get_result()->fetch_assoc();
+            if (!$section) $section = $res['section'] ?? 'unknown';
+            if (!$test_type) $test_type = $res['test_type'] ?? ($_SESSION['test_type'] ?? 'exam');
+            $stmt->close();
+        }
 
-        // First find the section from test_questions
-        $stmt = $conn->prepare("SELECT section FROM test_questions WHERE test_session = ? AND question_id = ?");
-        $stmt->bind_param("si", $test_session, $question_id);
-        $stmt->execute();
-        $res = $stmt->get_result()->fetch_assoc();
-        $section = $res['section'] ?? 'unknown';
-
-        $stmt = $conn->prepare("
-            INSERT INTO jawaban_user (id_user, test_session, id_soal, jawaban, section) 
-            VALUES (?, ?, ?, ?, ?)
-            ON DUPLICATE KEY UPDATE jawaban = ?
-        ");
-        $stmt->bind_param("isisss", $user_id, $test_session, $question_id, $answer, $section, $answer);
-        $stmt->execute();
+        // Check if answer already exists
+        $check_stmt = $conn->prepare("SELECT id FROM jawaban_user WHERE test_session = ? AND id_soal = ? AND section = ?");
+        $check_stmt->bind_param("sis", $test_session, $question_id, $section);
+        $check_stmt->execute();
+        $result = $check_stmt->get_result();
+        
+        if ($result->num_rows > 0) {
+            // Update existing record
+            $row = $result->fetch_assoc();
+            $update_stmt = $conn->prepare("UPDATE jawaban_user SET jawaban = ?, answered_at = NOW() WHERE id = ?");
+            $update_stmt->bind_param("si", $answer, $row['id']);
+            $success = $update_stmt->execute();
+            $update_stmt->close();
+        } else {
+            // Insert new record
+            $insert_stmt = $conn->prepare("INSERT INTO jawaban_user (id_user, id_soal, jawaban, section, test_session, test_type) VALUES (?, ?, ?, ?, ?, ?)");
+            $insert_stmt->bind_param("iissss", $user_id, $question_id, $answer, $section, $test_session, $test_type);
+            $success = $insert_stmt->execute();
+            $insert_stmt->close();
+        }
+        
+        $check_stmt->close();
+        return $success;
     }
 }
 
@@ -519,20 +538,27 @@ if (!function_exists('isNewAudio')) {
         if ($question_num == 1)
             return true;
 
-        // Get current audio
-        $current = getQuestionsForCurrentAudio($test_session, $section, $question_num);
-        if (empty($current))
-            return false;
-        $current_audio = $current[0]['id_audio'];
-
-        // Get previous audio
+        // OPTIMIZED: Single query to compare current and previous audio IDs
+        $stmt = $conn->prepare("
+            SELECT 
+                (SELECT sl.id_audio FROM test_questions tq 
+                 JOIN soal_listening sl ON tq.question_id = sl.id_soal 
+                 WHERE tq.test_session = ? AND tq.section = 'listening' AND tq.question_order = ?) as current_audio,
+                (SELECT sl.id_audio FROM test_questions tq 
+                 JOIN soal_listening sl ON tq.question_id = sl.id_soal 
+                 WHERE tq.test_session = ? AND tq.section = 'listening' AND tq.question_order = ?) as prev_audio
+        ");
         $prev_q = $question_num - 1;
-        $prev = getQuestionsForCurrentAudio($test_session, $section, $prev_q);
-        if (empty($prev))
-            return true; // Should not happen usually
-        $prev_audio = $prev[0]['id_audio'];
-
-        return $current_audio != $prev_audio;
+        $stmt->bind_param("sisi", $test_session, $question_num, $test_session, $prev_q);
+        $stmt->execute();
+        $result = $stmt->get_result()->fetch_assoc();
+        
+        if (!$result || $result['current_audio'] === null)
+            return false;
+        if ($result['prev_audio'] === null)
+            return true;
+            
+        return $result['current_audio'] != $result['prev_audio'];
     }
 }
 ?>

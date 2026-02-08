@@ -432,7 +432,7 @@ try {
                     <a href="#trial-sections" class="btn-hero btn-primary-hero">
                         <i class="fas fa-play me-2"></i>Start Free Trial
                     </a>
-                    <a href="register.php" class="btn-hero btn-secondary-hero">
+                    <a href="register.php" class="btn-hero btn-secondary-hero" style="background: #0b5ed7;border-color: #0a58ca;">
                         <i class="fas fa-user-plus me-2"></i>Register for Full Access
                     </a>
                 </div>
@@ -510,7 +510,7 @@ try {
                         </div>
                     <?php endif; ?>
                     */ ?>
-                    <button class="btn btn-primary w-100" onclick="showSampleQuestions('listening')">
+                    <button class="btn btn-primary w-100" style="background: #0b5ed7;border-color: #0a58ca;" onclick="showSampleQuestions('listening')">
                         <i class="fas fa-eye me-2"></i>View Sample Questions
                     </button>
                 </div>
@@ -526,7 +526,7 @@ try {
                         <strong>Sample Audio:</strong>
                         <audio controls class="w-100 mt-2" style="height: 40px;"></audio>
                     </div>
-                    <button class="btn btn-primary w-100" onclick="showSampleQuestions('structure')">
+                    <button class="btn btn-primary w-100" style="background: #0b5ed7;border-color: #0a58ca;" onclick="showSampleQuestions('structure')">
                         <i class="fas fa-eye me-2"></i>View Sample Questions
                     </button>
                 </div>
@@ -542,7 +542,7 @@ try {
                         <strong>Sample Audio:</strong>
                         <audio controls class="w-100 mt-2" style="height: 40px;"></audio>
                     </div>
-                    <button class="btn btn-primary w-100" onclick="showSampleQuestions('reading')">
+                    <button class="btn btn-primary w-100" style="background: #0b5ed7;border-color: #0a58ca;" onclick="showSampleQuestions('reading')">
                         <i class="fas fa-eye me-2"></i>View Sample Questions
                     </button>
                 </div>
@@ -683,7 +683,7 @@ try {
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                    <a href="register.php" class="btn btn-primary">Register for Full Access</a>
+                    <a href="register.php" class="btn btn-primary" style="background: #0b5ed7;border-color: #0a58ca;">Register for Full Access</a>
                 </div>
             </div>
         </div>
