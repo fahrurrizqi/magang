@@ -28,12 +28,12 @@ if (getenv('MYSQLHOST')) {
     $db_pass = 'FnQmNJprfeToXqeOjRSpZxngfpPfHdDb';
     $db_name = 'railway';
 } else {
-    // Local development
-    $db_host = 'switchback.proxy.rlwy.net';
-    $db_port = '40698';
-    $db_user = 'root';
-    $db_pass = 'FnQmNJprfeToXqeOjRSpZxngfpPfHdDb';
-    $db_name = 'railway';
+    // Local development 
+    $db_host = 'localhost';
+    $db_port = '3306';
+    $db_user = 'halokakc_toeflItp'; // Ganti dengan User dari Wizard
+    $db_pass = 'p3]7[iLS`L%LhgfV&<';      // Ganti dengan Password dari Wizard
+    $db_name = 'halokakc_toeflItp';
 }
 
 // Create connection with explicit parameters
