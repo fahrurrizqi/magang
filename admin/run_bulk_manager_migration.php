@@ -33,7 +33,20 @@ $results = [
 ];
 
 foreach ($statements as $statement) {
-    if (empty($statement) || strpos($statement, '--') === 0) {
+    // Remove comment lines from the statement
+    $lines = explode("\n", $statement);
+    $cleanLines = [];
+    foreach ($lines as $line) {
+        $trimmedLine = trim($line);
+        // Skip lines that start with -- (SQL comments)
+        if (strpos($trimmedLine, '--') === 0) {
+            continue;
+        }
+        $cleanLines[] = $line;
+    }
+    $statement = trim(implode("\n", $cleanLines));
+    
+    if (empty($statement)) {
         continue;
     }
     
