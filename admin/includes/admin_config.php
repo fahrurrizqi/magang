@@ -38,6 +38,12 @@ function getAdminNavigation()
             'description' => 'Import questions from text',
             'group' => 'content'
         ],
+        'bulk_manager.php' => [
+            'icon' => 'fa-database',
+            'title' => 'Bulk Manager',
+            'description' => 'Manage questions and files in bulk',
+            'group' => 'content'
+        ],
         'ai_generator_structure.php' => [
             'icon' => 'fa-sitemap',
             'title' => 'AI Generator Structure',
