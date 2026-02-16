@@ -19,7 +19,21 @@ require_once '../includes/settings.php';
 require_once '../includes/AntiPlagiarismHelper.php';
 require_once '../includes/ReferenceQuestionHelper.php';
 
+// Ensure JSON response even on errors
 header('Content-Type: application/json');
+ini_set('display_errors', 0);
+error_reporting(E_ALL);
+
+// Custom error handler to return JSON
+set_exception_handler(function($e) {
+    echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+    exit;
+});
+
+set_error_handler(function($errno, $errstr, $errfile, $errline) {
+    echo json_encode(['success' => false, 'error' => "Error: $errstr"]);
+    exit;
+});
 
 // Authentication check
 if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
@@ -42,6 +56,16 @@ if (!in_array($section, $validSections)) {
 
 // Clamp count between 1 and 50
 $count = max(1, min(50, $count));
+
+// Check if required tables exist
+$tablesExist = $conn->query("SHOW TABLES LIKE 'ai_question_drafts'");
+if ($tablesExist->num_rows === 0) {
+    echo json_encode([
+        'success' => false, 
+        'error' => 'Database tables not set up. Please run the migration first: <a href="run_all_migrations.php">Run Migration</a>'
+    ]);
+    exit();
+}
 
 // Get active API settings
 $active_api = getSiteSetting('active_ai_api', '');

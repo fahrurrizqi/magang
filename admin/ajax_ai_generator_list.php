@@ -16,10 +16,29 @@ require_once '../includes/config.php';
 require_once '../includes/settings.php';
 
 header('Content-Type: application/json');
+ini_set('display_errors', 0);
+error_reporting(E_ALL);
+
+// Custom error handler to return JSON
+set_exception_handler(function($e) {
+    echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+    exit;
+});
 
 // Authentication check
 if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
     echo json_encode(['success' => false, 'error' => 'Unauthorized']);
+    exit();
+}
+
+// Check if required tables exist
+$tablesExist = $conn->query("SHOW TABLES LIKE 'ai_question_drafts'");
+if ($tablesExist->num_rows === 0) {
+    echo json_encode([
+        'success' => false, 
+        'error' => 'Database tables not set up. Please run the migration first.',
+        'migration_required' => true
+    ]);
     exit();
 }
 
