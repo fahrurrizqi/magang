@@ -44,10 +44,28 @@ function getAdminNavigation()
             'description' => 'Manage questions and files in bulk',
             'group' => 'content'
         ],
-        'questions_factory.php' => [
-            'icon' => 'fa-flask',
-            'title' => 'Questions Factory',
-            'description' => 'AI-powered question generation pipeline',
+        'ai_generator_structure.php' => [
+            'icon' => 'fa-sitemap',
+            'title' => 'AI Generator Structure',
+            'description' => 'Generate structure questions with AI',
+            'group' => 'ai'
+        ],
+        'ai_generator_reading.php' => [
+            'icon' => 'fa-magic',
+            'title' => 'AI Generator Reading',
+            'description' => 'Generate reading questions with AI',
+            'group' => 'ai'
+        ],
+        'ai_generator_listening.php' => [
+            'icon' => 'fa-headphones-alt',
+            'title' => 'AI Generator Listening',
+            'description' => 'Generate listening questions with AI',
+            'group' => 'ai'
+        ],
+        'ai_generator_itp.php' => [
+            'icon' => 'fa-robot',
+            'title' => 'AI Generator Pro',
+            'description' => 'Unified AI question generator with draft system',
             'group' => 'ai'
         ],
         'test_results.php' => [
@@ -72,6 +90,12 @@ function getAdminNavigation()
             'icon' => 'fa-certificate',
             'title' => 'Certificate Config',
             'description' => 'Customize certificate template',
+            'group' => 'system'
+        ],
+        'ai_api_settings.php' => [
+            'icon' => 'fa-robot',
+            'title' => 'AI API Settings',
+            'description' => 'Configure AI providers',
             'group' => 'system'
         ],
     ];
@@ -151,7 +175,8 @@ function hasAdminPermission($page, $user_role = null)
     // Define restricted pages for non-admin users
     $restricted_pages = [
         'users.php',
-        'settings.php'
+        'settings.php',
+        'ai_api_settings.php'
     ];
 
     return !in_array($page, $restricted_pages);
