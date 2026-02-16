@@ -68,7 +68,7 @@ $query = "
 ";
 
 $stmt = $conn->prepare($query);
-$stmt->bind_param($types, ...$draft_ids);
+bindDynamicParams($stmt, $types, $draft_ids);
 $stmt->execute();
 $result = $stmt->get_result();
 
@@ -287,4 +287,12 @@ function importToListening($questionData, $audio_id)
         return ['success' => false, 'error' => $error];
     }
 }
-?>
+
+function bindDynamicParams(mysqli_stmt $stmt, string $types, array $values): void
+{
+    $params = [$types];
+    foreach ($values as $k => $v) {
+        $params[] = &$values[$k];
+    }
+    call_user_func_array([$stmt, 'bind_param'], $params);
+}

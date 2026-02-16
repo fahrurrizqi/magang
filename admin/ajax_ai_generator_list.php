@@ -67,7 +67,7 @@ if ($section !== null && !in_array($section, $validSections)) {
 $offset = ($page - 1) * $per_page;
 
 // Build query with filters - use simple approach without prepare/bind
-$whereParts = ["status = 'draft'"];
+$whereParts = ["status = '" . $conn->real_escape_string($status) . "'"];
 $queryParams = [];
 
 if ($section !== null && !empty($section)) {
@@ -83,7 +83,7 @@ $whereClause = implode(" AND ", $whereParts);
 // Get total count
 $countQuery = "SELECT COUNT(*) as total FROM ai_question_drafts WHERE $whereClause";
 $countResult = $conn->query($countQuery);
-$totalRecords = $countResult->fetch_assoc()['total'];
+$totalRecords = $countResult ? (int)($countResult->fetch_assoc()['total'] ?? 0) : 0;
 
 // Calculate pagination metadata
 $totalPages = ceil($totalRecords / $per_page);
@@ -100,7 +100,7 @@ $query = "SELECT id, section, part, question_data, context_id, fingerprint,
 $result = $conn->query($query);
 
 $drafts = [];
-while ($row = $result->fetch_assoc()) {
+while ($result && ($row = $result->fetch_assoc())) {
     // Decode question_data JSON
     $questionData = json_decode($row['question_data'], true);
     
@@ -134,14 +134,13 @@ while ($row = $result->fetch_assoc()) {
     
     $drafts[] = $draft;
 }
-$stmt->close();
 
 // Build pagination metadata
 $pagination = [
     'current_page' => $page,
     'per_page' => $per_page,
-    'total_records' => (int) $totalRecords,
-    'total_pages' => $totalPages,
+    'total' => (int) $totalRecords,
+    'total_pages' => (int) $totalPages,
     'has_previous' => $page > 1,
     'has_next' => $page < $totalPages,
     'previous_page' => $page > 1 ? $page - 1 : null,

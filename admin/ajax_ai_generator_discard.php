@@ -59,7 +59,7 @@ $query = "
 ";
 
 $stmt = $conn->prepare($query);
-$stmt->bind_param($types, ...$draft_ids);
+bindDynamicParams($stmt, $types, $draft_ids);
 
 if ($stmt->execute()) {
     $discarded_count = $stmt->affected_rows;
@@ -79,4 +79,12 @@ if ($stmt->execute()) {
         'error' => 'Failed to discard drafts: ' . $error
     ]);
 }
-?>
+
+function bindDynamicParams(mysqli_stmt $stmt, string $types, array $values): void
+{
+    $params = [$types];
+    foreach ($values as $k => $v) {
+        $params[] = &$values[$k];
+    }
+    call_user_func_array([$stmt, 'bind_param'], $params);
+}
