@@ -66,71 +66,38 @@ if ($section !== null && !in_array($section, $validSections)) {
 // Calculate offset
 $offset = ($page - 1) * $per_page;
 
-// Build query with filters
-$whereConditions = ["status = ?"];
-$bindTypes = "s";
-$bindValues = [$status];
+// Build query with filters - use simple approach without prepare/bind
+$whereParts = ["status = 'draft'"];
+$queryParams = [];
 
-if ($section !== null) {
-    $whereConditions[] = "section = ?";
-    $bindTypes .= "s";
-    $bindValues[] = $section;
+if ($section !== null && !empty($section)) {
+    $whereParts[] = "section = '" . $conn->real_escape_string($section) . "'";
 }
 
-if ($context_id !== null) {
-    $whereConditions[] = "context_id = ?";
-    $bindTypes .= "i";
-    $bindValues[] = $context_id;
+if ($context_id !== null && $context_id > 0) {
+    $whereParts[] = "context_id = " . (int)$context_id;
 }
 
-$whereClause = implode(" AND ", $whereConditions);
+$whereClause = implode(" AND ", $whereParts);
 
 // Get total count
 $countQuery = "SELECT COUNT(*) as total FROM ai_question_drafts WHERE $whereClause";
-$stmt = $conn->prepare($countQuery);
-$stmt->bind_param($bindTypes, ...$bindValues);
-$stmt->execute();
-$countResult = $stmt->get_result();
+$countResult = $conn->query($countQuery);
 $totalRecords = $countResult->fetch_assoc()['total'];
-$stmt->close();
 
 // Calculate pagination metadata
 $totalPages = ceil($totalRecords / $per_page);
 
-// Get paginated results
-$query = "
-    SELECT 
-        id,
-        section,
-        part,
-        question_data,
-        context_id,
-        fingerprint,
-        originality_score,
-        difficulty_score,
-        fidelity_score,
-        plagiarism_flags,
-        ai_provider,
-        model_used,
-        created_by,
-        created_at,
-        imported_at,
-        status
+// Get paginated results - use simple query
+$query = "SELECT id, section, part, question_data, context_id, fingerprint,
+        originality_score, difficulty_score, fidelity_score, plagiarism_flags,
+        ai_provider, model_used, created_by, created_at, imported_at, status
     FROM ai_question_drafts
     WHERE $whereClause
     ORDER BY created_at DESC
-    LIMIT ? OFFSET ?
-";
+    LIMIT $per_page OFFSET $offset";
 
-// Add limit and offset to bind parameters
-$bindTypes .= "ii";
-$bindValues[] = $per_page;
-$bindValues[] = $offset;
-
-$stmt = $conn->prepare($query);
-$stmt->bind_param($bindTypes, ...$bindValues);
-$stmt->execute();
-$result = $stmt->get_result();
+$result = $conn->query($query);
 
 $drafts = [];
 while ($row = $result->fetch_assoc()) {
