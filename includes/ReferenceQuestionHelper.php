@@ -225,7 +225,7 @@ class ReferenceQuestionHelper
             $output .= "Question: " . $q['question_text'] . "\n";
             
             // Add options
-            if (!empty($q['options'])) {
+            if (!empty($q['options']) && is_array($q['options'])) {
                 foreach ($q['options'] as $letter => $text) {
                     $output .= "($letter) $text\n";
                 }

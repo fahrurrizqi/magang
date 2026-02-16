@@ -57,14 +57,67 @@ if (!in_array($section, $validSections)) {
 // Clamp count between 1 and 50
 $count = max(1, min(50, $count));
 
-// Check if required tables exist
+// Check if required tables exist and are up to date
 $tablesExist = $conn->query("SHOW TABLES LIKE 'ai_question_drafts'");
-if ($tablesExist->num_rows === 0) {
-    echo json_encode([
-        'success' => false, 
-        'error' => 'Database tables not set up. Please run the migration first: <a href="run_all_migrations.php">Run Migration</a>'
-    ]);
-    exit();
+$columnExists = false;
+if ($tablesExist->num_rows > 0) {
+    $columnCheck = $conn->query("SHOW COLUMNS FROM ai_question_drafts LIKE 'question_data'");
+    if ($columnCheck && $columnCheck->num_rows > 0) {
+        $columnExists = true;
+    }
+}
+
+if ($tablesExist->num_rows === 0 || !$columnExists) {
+    // Auto-migration: Drop old table if exists and recreate
+    $conn->query("DROP TABLE IF EXISTS ai_question_drafts");
+    
+    $migrationFiles = [
+        __DIR__ . '/../migrations/create_ai_question_drafts.sql',
+        __DIR__ . '/../migrations/create_reference_questions.sql'
+    ];
+    
+    $migrationErrors = [];
+    
+    foreach ($migrationFiles as $file) {
+        if (file_exists($file)) {
+            $sql = file_get_contents($file);
+            // Simple SQL parser
+            $lines = explode("\n", $sql);
+            $cleanLines = [];
+            foreach ($lines as $line) {
+                $trimmed = trim($line);
+                if (strpos($trimmed, '--') !== 0 && !empty($trimmed)) {
+                    $cleanLines[] = $line;
+                }
+            }
+            $cleanSql = implode("\n", $cleanLines);
+            $statements = explode(';', $cleanSql);
+            
+            foreach ($statements as $stmt) {
+                $stmt = trim($stmt);
+                if (!empty($stmt)) {
+                    try {
+                        $conn->query($stmt);
+                    } catch (Exception $e) {
+                        // Ignore "already exists" errors
+                        if (strpos($conn->error, 'already exists') === false) {
+                            $migrationErrors[] = $conn->error;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    // Verify again
+    $tableCheck = $conn->query("SHOW COLUMNS FROM ai_question_drafts LIKE 'question_data'");
+    if (!$tableCheck || $tableCheck->num_rows === 0) {
+        echo json_encode([
+            'success' => false, 
+            'error' => 'Database auto-migration failed. Please run <a href="run_all_migrations.php">Migration Tool</a> manually. ' . implode(', ', $migrationErrors)
+        ]);
+        exit();
+    }
 }
 
 // Get active API settings
