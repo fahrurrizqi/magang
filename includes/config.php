@@ -27,13 +27,24 @@ if (getenv('MYSQLHOST')) {
     $db_user = 'root';
     $db_pass = 'FnQmNJprfeToXqeOjRSpZxngfpPfHdDb';
     $db_name = 'railway';
+} elseif (getenv('DB_HOST')) {
+    // Docker Environment
+    $db_host = getenv('DB_HOST');
+    $db_user = getenv('DB_USERNAME');
+    $db_pass = getenv('DB_PASSWORD');
+    $db_name = getenv('DB_NAME');
+    $db_port = '3306'; // Default MySQL port
 } else {
-    // Local development 
+    // $db_host = 'localhost';
+    // $db_port = '3306';
+    // $db_user = 'halokakc_toeflItp'; // Updated to common default
+    // $db_pass = 'p3]7[iLS`L%LhgfV&<';      // Updated to common default
+    // $db_name = 'halokakc_toeflItp'; // Matches docker-compose
     $db_host = 'localhost';
-    $db_port = '3306';
-    $db_user = 'halokakc_toeflItp'; // Ganti dengan User dari Wizard
-    $db_pass = 'p3]7[iLS`L%LhgfV&<';      // Ganti dengan Password dari Wizard
-    $db_name = 'halokakc_toeflItp';
+    $db_port = '3307';
+    $db_user = 'root'; // Updated to common default
+    $db_pass = '';      // Updated to common default
+    $db_name = 'halokak_itp'; // Matches docker-compose
 }
 
 // Create connection with explicit parameters
