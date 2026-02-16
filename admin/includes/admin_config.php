@@ -38,12 +38,6 @@ function getAdminNavigation()
             'description' => 'Import questions from text',
             'group' => 'content'
         ],
-        'bulk_manager.php' => [
-            'icon' => 'fa-database',
-            'title' => 'Bulk Manager',
-            'description' => 'Manage questions and files in bulk',
-            'group' => 'content'
-        ],
         'ai_generator_structure.php' => [
             'icon' => 'fa-sitemap',
             'title' => 'AI Generator Structure',
@@ -60,12 +54,6 @@ function getAdminNavigation()
             'icon' => 'fa-headphones-alt',
             'title' => 'AI Generator Listening',
             'description' => 'Generate listening questions with AI',
-            'group' => 'ai'
-        ],
-        'ai_generator_itp.php' => [
-            'icon' => 'fa-robot',
-            'title' => 'AI Generator Pro',
-            'description' => 'Unified AI question generator with draft system',
             'group' => 'ai'
         ],
         'test_results.php' => [
@@ -98,6 +86,43 @@ function getAdminNavigation()
             'description' => 'Configure AI providers',
             'group' => 'system'
         ],
+        // Assessment Engine Navigation
+        'assessment_engine.php' => [
+            'icon' => 'fa-cogs',
+            'title' => 'Assessment Engine',
+            'description' => 'Unified Assessment Engine Dashboard',
+            'group' => 'assessment'
+        ],
+        'assessment_generator.php' => [
+            'icon' => 'fa-magic',
+            'title' => 'Generate Questions',
+            'description' => 'Generate questions using various methods',
+            'group' => 'assessment'
+        ],
+        'assessment_validation.php' => [
+            'icon' => 'fa-check-circle',
+            'title' => 'Validation Queue',
+            'description' => 'Review and validate generated questions',
+            'group' => 'assessment'
+        ],
+        'assessment_quality.php' => [
+            'icon' => 'fa-chart-bar',
+            'title' => 'Quality Dashboard',
+            'description' => 'View quality metrics and insights',
+            'group' => 'assessment'
+        ],
+        'assessment_templates.php' => [
+            'icon' => 'fa-file-alt',
+            'title' => 'Templates',
+            'description' => 'Manage question templates',
+            'group' => 'assessment'
+        ],
+        'assessment_grammar.php' => [
+            'icon' => 'fa-spell-check',
+            'title' => 'Grammar Rules',
+            'description' => 'Manage grammar rules',
+            'group' => 'assessment'
+        ],
     ];
 }
 
@@ -117,13 +142,17 @@ function getAdminNavGroups()
             'title' => 'AI Tools',
             'order' => 3
         ],
+        'assessment' => [
+            'title' => 'Assessment Engine',
+            'order' => 4
+        ],
         'analytics' => [
             'title' => 'Analytics',
-            'order' => 4
+            'order' => 5
         ],
         'system' => [
             'title' => 'System',
-            'order' => 5
+            'order' => 6
         ]
     ];
 }
