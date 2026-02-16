@@ -38,6 +38,18 @@ function getAdminNavigation()
             'description' => 'Import questions from text',
             'group' => 'content'
         ],
+        'bulk_manager.php' => [
+            'icon' => 'fa-database',
+            'title' => 'Bulk Manager',
+            'description' => 'Manage questions and files in bulk',
+            'group' => 'content'
+        ],
+        'questions_factory.php' => [
+            'icon' => 'fa-flask',
+            'title' => 'Questions Factory',
+            'description' => 'AI-powered question generation pipeline',
+            'group' => 'ai'
+        ],
         'ai_generator_structure.php' => [
             'icon' => 'fa-sitemap',
             'title' => 'AI Generator Structure',
@@ -204,8 +216,7 @@ function hasAdminPermission($page, $user_role = null)
     // Define restricted pages for non-admin users
     $restricted_pages = [
         'users.php',
-        'settings.php',
-        'ai_api_settings.php'
+        'settings.php'
     ];
 
     return !in_array($page, $restricted_pages);
