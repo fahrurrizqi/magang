@@ -1,4 +1,3 @@
-#!/usr/bin/env php
 <?php
 /**
  * Seed 280 TOEFL ITP reference questions from the local PDF into `reference_questions`.
@@ -13,6 +12,26 @@
  */
 
 declare(strict_types=1);
+
+$isCli = PHP_SAPI === 'cli';
+$isWeb = !$isCli;
+
+// This seeder requires CLI (pdftotext + shell access). Block web execution to avoid 500s on Railway.
+if ($isWeb) {
+    session_start();
+    if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+        http_response_code(403);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo "Access denied. Please log in as admin first.";
+        exit(1);
+    }
+
+    http_response_code(400);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo "This seeder is CLI-only because it uses pdftotext and shell_exec.\n";
+    echo "Run: php migrations/seed_reference_questions_from_pdf.php\n";
+    exit(1);
+}
 
 require_once __DIR__ . '/../includes/config.php';
 
