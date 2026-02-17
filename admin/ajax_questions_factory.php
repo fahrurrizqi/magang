@@ -70,6 +70,10 @@ try {
             handlePublishBulk();
             break;
 
+        case 'delete_bulk':
+            handleDeleteBulk();
+            break;
+
         case 'reject':
             handleReject();
             break;
@@ -625,6 +629,50 @@ function handlePublishBulk()
         'published' => $publishedCount,
         'failed' => $failedCount,
         'results' => $results
+    ]);
+}
+
+/**
+ * Action: delete_bulk
+ * Input: draft_ids (array or comma-separated string)
+ * Output: { success: true, deleted: X, failed: Y, results: [...] }
+ */
+function handleDeleteBulk()
+{
+    $idsRaw = requireParam('draft_ids');
+
+    $ids = [];
+    if (is_array($idsRaw)) {
+        $ids = $idsRaw;
+    } elseif (is_string($idsRaw)) {
+        $ids = explode(',', $idsRaw);
+    }
+
+    $validIds = [];
+    foreach ($ids as $id) {
+        $id = intval($id);
+        if ($id > 0) {
+            $validIds[] = $id;
+        }
+    }
+
+    $validIds = array_values(array_unique($validIds));
+
+    if (empty($validIds)) {
+        throw new Exception('No valid draft IDs provided');
+    }
+
+    if (count($validIds) > 200) {
+        throw new Exception('Batch size limit exceeded (max 200)');
+    }
+
+    $results = QuestionFactoryHelper::bulkDeleteDrafts($validIds);
+
+    echo json_encode([
+        'success' => true,
+        'deleted' => $results['deleted'] ?? 0,
+        'failed' => $results['failed'] ?? 0,
+        'results' => $results['results'] ?? [],
     ]);
 }
 

@@ -1078,16 +1078,25 @@ PROMPT;
         $sql = "INSERT INTO soal_structure (part, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar)
                 VALUES (?, ?, ?, ?, ?, ?, ?)";
         
-        $stmt = $conn->prepare($sql);
-        $stmt->bind_param(
-            "sssssss",
-            $draft['part'],
-            $questionData['question_text'] ?? '',
-            $options['A'],
-            $options['B'],
-            $options['C'],
-            $options['D'],
-            $questionData['correct_answer'] ?? ''
+        // Assign all values to local variables (required for bind_param in PHP 8.2+)
+        $part = (string) ($draft['part'] ?? '');
+        $questionText = (string) ($questionData['question_text'] ?? '');
+        $optionA = (string) ($options['A'] ?? '');
+         $optionB = (string) ($options['B'] ?? '');
+         $optionC = (string) ($options['C'] ?? '');
+         $optionD = (string) ($options['D'] ?? '');
+         $correctAnswer = (string) ($questionData['correct_answer'] ?? '');
+
+         $stmt = $conn->prepare($sql);
+         $stmt->bind_param(
+             "sssssss",
+             $part,
+            $questionText,
+            $optionA,
+            $optionB,
+            $optionC,
+            $optionD,
+            $correctAnswer
         );
         $stmt->execute();
 
@@ -1098,22 +1107,30 @@ PROMPT;
     {
         global $conn;
 
-        // Ensure we have a valid teks_bacaan row to attach this question to.
-        $idTeks = self::ensureReadingPassageId($questionData);
-         
-        $sql = "INSERT INTO soal_reading (id_teks, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar)
+         // Ensure we have a valid teks_bacaan row to attach this question to.
+         $idTeks = self::ensureReadingPassageId($questionData);
+
+         $sql = "INSERT INTO soal_reading (id_teks, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar)
                 VALUES (?, ?, ?, ?, ?, ?, ?)";
         
-        $stmt = $conn->prepare($sql);
-        $stmt->bind_param(
-            "issssss",
-            $idTeks,
-            $questionData['question_text'] ?? '',
-            $options['A'],
-            $options['B'],
-            $options['C'],
-            $options['D'],
-            $questionData['correct_answer'] ?? ''
+        // Assign all values to local variables (required for bind_param in PHP 8.2+)
+        $questionText = (string) ($questionData['question_text'] ?? '');
+        $optionA = (string) ($options['A'] ?? '');
+        $optionB = (string) ($options['B'] ?? '');
+         $optionC = (string) ($options['C'] ?? '');
+         $optionD = (string) ($options['D'] ?? '');
+         $correctAnswer = (string) ($questionData['correct_answer'] ?? '');
+
+         $stmt = $conn->prepare($sql);
+         $stmt->bind_param(
+             "issssss",
+             $idTeks,
+            $questionText,
+            $optionA,
+            $optionB,
+            $optionC,
+            $optionD,
+            $correctAnswer
         );
         $stmt->execute();
 
@@ -1130,16 +1147,24 @@ PROMPT;
         $sql = "INSERT INTO soal_listening (id_audio, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar)
                 VALUES (?, ?, ?, ?, ?, ?, ?)";
         
-        $stmt = $conn->prepare($sql);
-        $stmt->bind_param(
-            "issssss",
-            $idAudio,
-            $questionData['question_text'] ?? '',
-            $options['A'],
-            $options['B'],
-            $options['C'],
-            $options['D'],
-            $questionData['correct_answer'] ?? ''
+        // Assign all values to local variables (required for bind_param in PHP 8.2+)
+        $questionText = (string) ($questionData['question_text'] ?? '');
+        $optionA = (string) ($options['A'] ?? '');
+        $optionB = (string) ($options['B'] ?? '');
+         $optionC = (string) ($options['C'] ?? '');
+         $optionD = (string) ($options['D'] ?? '');
+         $correctAnswer = (string) ($questionData['correct_answer'] ?? '');
+
+         $stmt = $conn->prepare($sql);
+         $stmt->bind_param(
+             "issssss",
+             $idAudio,
+            $questionText,
+            $optionA,
+            $optionB,
+            $optionC,
+            $optionD,
+            $correctAnswer
         );
         $stmt->execute();
 
@@ -1518,6 +1543,101 @@ PROMPT;
             'updated' => $affected,
             'skipped' => count($ids) - $affected
         ];
+    }
+
+     /**
+      * Bulk delete drafts.
+      *
+      * Safety rule: NEVER delete drafts with status='published'.
+      * For published drafts, return per-id failure: "Draft is published; unpublish first".
+      *
+      * @param array $draftIds List of draft IDs to delete
+     * @return array {deleted:int, failed:int, results:array<int,array{id:int,success:bool,error?:string}>}
+     */
+    public static function bulkDeleteDrafts(array $draftIds): array
+    {
+        global $conn;
+
+        $results = [];
+        $deleted = 0;
+        $failed = 0;
+
+        if (empty($draftIds)) {
+            return ['deleted' => 0, 'failed' => 0, 'results' => []];
+        }
+
+        // Validate/sanitize IDs (positive ints, unique, max 200)
+        $ids = array_map('intval', $draftIds);
+        $ids = array_filter($ids, function ($id) {
+            return $id > 0;
+        });
+        $ids = array_values(array_unique($ids));
+
+        if (empty($ids)) {
+            return ['deleted' => 0, 'failed' => 0, 'results' => []];
+        }
+
+        if (count($ids) > 200) {
+            throw new Exception('Batch size limit exceeded (max 200)');
+        }
+
+        // Prepared delete statement (includes defensive published block)
+        $stmtDel = $conn->prepare("DELETE FROM ai_question_drafts WHERE id = ? AND status <> 'published'");
+        if (!$stmtDel) {
+            throw new Exception('Failed to prepare bulk delete statement');
+        }
+
+        foreach ($ids as $draftId) {
+            try {
+                $draft = self::getDraftById((int)$draftId);
+                if (!$draft) {
+                    $results[] = ['id' => (int)$draftId, 'success' => false, 'error' => 'Draft not found'];
+                    $failed++;
+                    continue;
+                }
+
+                if (($draft['status'] ?? '') === 'published') {
+                    $results[] = ['id' => (int)$draftId, 'success' => false, 'error' => 'Draft is published; unpublish first'];
+                    $failed++;
+                    continue;
+                }
+
+                $idVar = (int)$draftId;
+                $stmtDel->bind_param('i', $idVar);
+                if (!$stmtDel->execute()) {
+                    throw new Exception('Database delete failed');
+                }
+
+                $affected = (int)$stmtDel->affected_rows;
+                if ($affected !== 1) {
+                    // Race condition guard: if it became published between checks, return published-specific message.
+                    $draft2 = self::getDraftById((int)$draftId);
+                    if ($draft2 && ($draft2['status'] ?? '') === 'published') {
+                        $results[] = ['id' => (int)$draftId, 'success' => false, 'error' => 'Draft is published; unpublish first'];
+                        $failed++;
+                        continue;
+                    }
+                    if (!$draft2) {
+                        $results[] = ['id' => (int)$draftId, 'success' => false, 'error' => 'Draft not found'];
+                        $failed++;
+                        continue;
+                    }
+                    $results[] = ['id' => (int)$draftId, 'success' => false, 'error' => 'Draft could not be deleted'];
+                    $failed++;
+                    continue;
+                }
+
+                $results[] = ['id' => (int)$draftId, 'success' => true];
+                $deleted++;
+            } catch (Exception $e) {
+                $results[] = ['id' => (int)$draftId, 'success' => false, 'error' => 'Draft could not be deleted'];
+                $failed++;
+            }
+        }
+
+        $stmtDel->close();
+
+        return ['deleted' => $deleted, 'failed' => $failed, 'results' => $results];
     }
 
     /**

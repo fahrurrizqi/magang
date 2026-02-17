@@ -385,17 +385,20 @@ $listeningSkills = [
                 <div class="card">
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <h5 class="mb-0">Recent Drafts</h5>
-                        <div>
-                            <button class="btn btn-sm btn-success me-2" id="btnBulkApprove" onclick="bulkApprove()" disabled>
-                                <i class="bi bi-check-all"></i> Bulk Approve
-                            </button>
-                            <button class="btn btn-sm btn-primary me-2" id="btnBulkPublish" onclick="bulkPublish()" disabled>
-                                <i class="bi bi-cloud-upload"></i> Bulk Publish
-                            </button>
-                            <button class="btn btn-sm btn-outline-secondary" onclick="loadDrafts()">
-                                <i class="bi bi-arrow-clockwise"></i> Refresh
-                            </button>
-                        </div>
+                         <div>
+                             <button class="btn btn-sm btn-success me-2" id="btnBulkApprove" onclick="bulkApprove()" disabled>
+                                 <i class="bi bi-check-all"></i> Bulk Approve
+                             </button>
+                             <button class="btn btn-sm btn-primary me-2" id="btnBulkPublish" onclick="bulkPublish()" disabled>
+                                 <i class="bi bi-cloud-upload"></i> Bulk Publish
+                             </button>
+                             <button class="btn btn-sm btn-danger me-2" id="btnBulkDeleteDrafts" onclick="bulkDeleteDrafts()" disabled>
+                                 <i class="bi bi-trash"></i> Bulk Delete Drafts
+                             </button>
+                             <button class="btn btn-sm btn-outline-secondary" onclick="loadDrafts()">
+                                 <i class="bi bi-arrow-clockwise"></i> Refresh
+                             </button>
+                         </div>
                     </div>
                     <div class="card-body">
                         <div class="table-responsive">
@@ -696,18 +699,18 @@ $listeningSkills = [
             });
         }
 
-        function loadDrafts() {
-            const tbody = document.querySelector('#draftsTable tbody');
-            tbody.innerHTML = '<tr><td colspan="6" class="text-center">Loading...</td></tr>';
+         function loadDrafts() {
+             const tbody = document.querySelector('#draftsTable tbody');
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center">Loading...</td></tr>';
             
             fetch('ajax_questions_factory.php?action=list_drafts&limit=10')
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
-                        if (data.drafts.length === 0) {
-                            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">No drafts found</td></tr>';
-                            return;
-                        }
+                         if (data.drafts.length === 0) {
+                            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">No drafts found</td></tr>';
+                             return;
+                         }
                         
                         let html = '';
                         data.drafts.forEach(d => {
@@ -720,11 +723,8 @@ $listeningSkills = [
                                 'published': 'bg-primary'
                             }[d.status] || 'bg-secondary';
                             
-                            // Only allow selection for pending and approved drafts
-                            let checkbox = '<input type="checkbox" class="form-check-input" disabled>';
-                            if (d.status === 'pending' || d.status === 'approved') {
-                                checkbox = `<input type="checkbox" class="form-check-input draft-checkbox" value="${d.id}" data-status="${d.status}" onchange="updateBulkButton()">`;
-                            }
+                            // Allow selection for bulk actions (delete is allowed to attempt any; backend blocks published)
+                            const checkbox = `<input type="checkbox" class="form-check-input draft-checkbox" value="${d.id}" data-status="${d.status}" onchange="updateBulkButton()">`;
 
                             html += `
                                 <tr>
@@ -772,14 +772,15 @@ $listeningSkills = [
             updateBulkButton();
         }
 
-        function updateBulkButton() {
-            const checkboxes = document.querySelectorAll('.draft-checkbox:checked');
-            const btnApprove = document.getElementById('btnBulkApprove');
-            const btnPublish = document.getElementById('btnBulkPublish');
-            
-            let hasPending = false;
-            let hasApproved = false;
-            let hasOther = false;
+         function updateBulkButton() {
+             const checkboxes = document.querySelectorAll('.draft-checkbox:checked');
+             const btnApprove = document.getElementById('btnBulkApprove');
+              const btnPublish = document.getElementById('btnBulkPublish');
+              const btnDelete = document.getElementById('btnBulkDeleteDrafts');
+
+              let hasPending = false;
+             let hasApproved = false;
+             let hasOther = false;
 
             checkboxes.forEach(cb => {
                 const status = cb.getAttribute('data-status');
@@ -796,16 +797,23 @@ $listeningSkills = [
                 btnApprove.innerHTML = `<i class="bi bi-check-all"></i> Bulk Approve (${canApprove ? checkboxes.length : 0})`;
             }
 
-            if (btnPublish) {
-                // Can only publish if we have approved items and NO pending items
-                const canPublish = hasApproved && !hasPending && !hasOther;
-                btnPublish.disabled = !canPublish;
-                btnPublish.innerHTML = `<i class="bi bi-cloud-upload"></i> Bulk Publish (${canPublish ? checkboxes.length : 0})`;
-            }
-            
-            // Update select all state
-            const allCheckboxes = document.querySelectorAll('.draft-checkbox');
-            const selectAll = document.getElementById('selectAllDrafts');
+             if (btnPublish) {
+                 // Can only publish if we have approved items and NO pending items
+                 const canPublish = hasApproved && !hasPending && !hasOther;
+                 btnPublish.disabled = !canPublish;
+                 btnPublish.innerHTML = `<i class="bi bi-cloud-upload"></i> Bulk Publish (${canPublish ? checkboxes.length : 0})`;
+             }
+
+             if (btnDelete) {
+                 // Can delete whenever there is a selection; backend enforces safety (published cannot be deleted)
+                 const canDelete = checkboxes.length > 0;
+                 btnDelete.disabled = !canDelete;
+                  btnDelete.innerHTML = `<i class="bi bi-trash"></i> Bulk Delete Drafts (${canDelete ? checkboxes.length : 0})`;
+              }
+
+              // Update select all state
+             const allCheckboxes = document.querySelectorAll('.draft-checkbox');
+             const selectAll = document.getElementById('selectAllDrafts');
             if (selectAll && allCheckboxes.length > 0) {
                 if (checkboxes.length === 0) {
                     selectAll.checked = false;
@@ -867,61 +875,122 @@ $listeningSkills = [
             });
         }
 
-        function bulkPublish() {
-            const checkboxes = document.querySelectorAll('.draft-checkbox:checked');
-            if (checkboxes.length === 0) return;
+         function bulkPublish() {
+             const checkboxes = document.querySelectorAll('.draft-checkbox:checked');
+             if (checkboxes.length === 0) return;
 
-            // Filter for approved only
-            const ids = [];
-            checkboxes.forEach(cb => {
-                if (cb.getAttribute('data-status') === 'approved') {
-                    ids.push(cb.value);
-                }
-            });
+             // Filter for approved only
+             const ids = [];
+             checkboxes.forEach(cb => {
+                 if (cb.getAttribute('data-status') === 'approved') {
+                     ids.push(cb.value);
+                 }
+             });
 
-            if (ids.length === 0) return;
-            
-            if (!confirm(`Are you sure you want to PUBLISH ${ids.length} selected drafts to the live database?`)) return;
+             if (ids.length === 0) return;
 
-            const btn = document.getElementById('btnBulkPublish');
-            const originalText = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Publishing...';
+             if (!confirm(`Are you sure you want to PUBLISH ${ids.length} selected drafts to the live database?`)) return;
 
-            const formData = new FormData();
-            formData.append('action', 'publish_bulk');
-            formData.append('draft_ids', ids.join(','));
+             const btn = document.getElementById('btnBulkPublish');
+             const originalText = btn.innerHTML;
+             btn.disabled = true;
+             btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Publishing...';
 
-            fetch('ajax_questions_factory.php', {
-                method: 'POST',
-                body: formData
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    let msg = `Published: ${data.published}, Failed: ${data.failed}`;
-                    if (data.failed > 0) {
-                        // Show first few errors
-                        const errors = data.results.filter(r => !r.success).map(r => `ID ${r.id}: ${r.error}`).slice(0, 3).join('\n');
-                        msg += `\nErrors:\n${errors}`;
-                        if (data.failed > 3) msg += '\n...';
-                        alert(msg); // Alert for errors so they are seen
-                    } else {
-                        showToast('Bulk Publish Complete', msg);
-                    }
-                    loadDrafts();
-                } else {
-                    alert('Error: ' + (data.error || 'Bulk publish failed'));
-                    btn.disabled = false;
-                    btn.innerHTML = originalText;
-                }
-            })
-            .catch(err => {
-                alert('Error: ' + err.message);
-                btn.disabled = false;
-                btn.innerHTML = originalText;
-            });
-        }
+             const formData = new FormData();
+             formData.append('action', 'publish_bulk');
+             formData.append('draft_ids', ids.join(','));
+
+             fetch('ajax_questions_factory.php', {
+                 method: 'POST',
+                 body: formData
+             })
+             .then(response => response.json())
+             .then(data => {
+                 if (data.success) {
+                     let msg = `Published: ${data.published}, Failed: ${data.failed}`;
+                     if (data.failed > 0) {
+                         // Show first few errors
+                         const errors = data.results.filter(r => !r.success).map(r => `ID ${r.id}: ${r.error}`).slice(0, 3).join('\n');
+                         msg += `\nErrors:\n${errors}`;
+                         if (data.failed > 3) msg += '\n...';
+                         alert(msg); // Alert for errors so they are seen
+                     } else {
+                         showToast('Bulk Publish Complete', msg);
+                     }
+                     loadDrafts();
+                 } else {
+                     alert('Error: ' + (data.error || 'Bulk publish failed'));
+                     btn.disabled = false;
+                     btn.innerHTML = originalText;
+                 }
+             })
+             .catch(err => {
+                 alert('Error: ' + err.message);
+                 btn.disabled = false;
+                 btn.innerHTML = originalText;
+             });
+         }
+
+         function bulkDeleteDrafts() {
+             const checkboxes = document.querySelectorAll('.draft-checkbox:checked');
+             if (checkboxes.length === 0) return;
+
+             // Collect selected IDs (backend will reject published)
+             const ids = [];
+             checkboxes.forEach(cb => {
+                 ids.push(cb.value);
+             });
+
+             if (ids.length === 0) return;
+
+             if (!confirm(`Are you sure you want to DELETE ${ids.length} selected drafts? This cannot be undone.`)) return;
+
+             const btn = document.getElementById('btnBulkDeleteDrafts');
+             const originalText = btn ? btn.innerHTML : '';
+             if (btn) {
+                 btn.disabled = true;
+                 btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Deleting...';
+             }
+
+             const formData = new FormData();
+             formData.append('action', 'delete_bulk');
+             formData.append('draft_ids', ids.join(','));
+
+             fetch('ajax_questions_factory.php', {
+                 method: 'POST',
+                 body: formData
+             })
+             .then(response => response.json())
+             .then(data => {
+                 if (data.success) {
+                     let msg = `Deleted: ${data.deleted}, Failed: ${data.failed}`;
+                     if (data.failed > 0) {
+                         const errors = (data.results || []).filter(r => !r.success).map(r => `ID ${r.id}: ${r.error}`).slice(0, 3).join('\n');
+                         if (errors) {
+                             msg += `\nErrors:\n${errors}`;
+                             if (data.failed > 3) msg += '\n...';
+                         }
+                         alert(msg);
+                     } else {
+                         showToast('Bulk Delete Complete', msg);
+                     }
+                     loadDrafts();
+                 } else {
+                     alert('Error: ' + (data.error || 'Bulk delete failed'));
+                     if (btn) {
+                         btn.disabled = false;
+                         btn.innerHTML = originalText;
+                     }
+                 }
+             })
+             .catch(err => {
+                 alert('Error: ' + err.message);
+                 if (btn) {
+                     btn.disabled = false;
+                     btn.innerHTML = originalText;
+                 }
+             });
+         }
 
         function updateStatus(id, status) {
             if (!confirm(`Are you sure you want to mark this draft as ${status}?`)) return;
