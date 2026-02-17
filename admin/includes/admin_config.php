@@ -98,49 +98,6 @@ function getAdminNavigation()
             'description' => 'Customize certificate template',
             'group' => 'system'
         ],
-        'ai_api_settings.php' => [
-            'icon' => 'fa-robot',
-            'title' => 'AI API Settings',
-            'description' => 'Configure AI providers',
-            'group' => 'system'
-        ],
-        // Assessment Engine Navigation
-        'assessment_engine.php' => [
-            'icon' => 'fa-cogs',
-            'title' => 'Assessment Engine',
-            'description' => 'Unified Assessment Engine Dashboard',
-            'group' => 'assessment'
-        ],
-        'assessment_generator.php' => [
-            'icon' => 'fa-magic',
-            'title' => 'Generate Questions',
-            'description' => 'Generate questions using various methods',
-            'group' => 'assessment'
-        ],
-        'assessment_validation.php' => [
-            'icon' => 'fa-check-circle',
-            'title' => 'Validation Queue',
-            'description' => 'Review and validate generated questions',
-            'group' => 'assessment'
-        ],
-        'assessment_quality.php' => [
-            'icon' => 'fa-chart-bar',
-            'title' => 'Quality Dashboard',
-            'description' => 'View quality metrics and insights',
-            'group' => 'assessment'
-        ],
-        'assessment_templates.php' => [
-            'icon' => 'fa-file-alt',
-            'title' => 'Templates',
-            'description' => 'Manage question templates',
-            'group' => 'assessment'
-        ],
-        'assessment_grammar.php' => [
-            'icon' => 'fa-spell-check',
-            'title' => 'Grammar Rules',
-            'description' => 'Manage grammar rules',
-            'group' => 'assessment'
-        ],
     ];
 }
 
@@ -159,10 +116,6 @@ function getAdminNavGroups()
         'ai' => [
             'title' => 'AI Tools',
             'order' => 3
-        ],
-        'assessment' => [
-            'title' => 'Assessment Engine',
-            'order' => 4
         ],
         'analytics' => [
             'title' => 'Analytics',
