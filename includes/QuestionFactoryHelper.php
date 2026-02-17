@@ -21,6 +21,227 @@ require_once __DIR__ . '/AntiPlagiarismHelper.php';
 class QuestionFactoryHelper
 {
     /**
+     * Coerce any scalar into a positive int (or 0).
+     */
+    private static function toPositiveInt($value): int
+    {
+        if ($value === null) {
+            return 0;
+        }
+        if (is_int($value)) {
+            return $value > 0 ? $value : 0;
+        }
+        if (is_string($value)) {
+            $value = trim($value);
+            if ($value === '' || !ctype_digit($value)) {
+                return 0;
+            }
+            $n = (int) $value;
+            return $n > 0 ? $n : 0;
+        }
+        if (is_float($value)) {
+            $n = (int) $value;
+            return $n > 0 ? $n : 0;
+        }
+        return 0;
+    }
+
+    /**
+     * Extract a preferred explicit FK id from question payload.
+     */
+    private static function getPreferredIdFromQuestionData(array $questionData, array $keys): int
+    {
+        foreach ($keys as $k) {
+            if (array_key_exists($k, $questionData)) {
+                $id = self::toPositiveInt($questionData[$k]);
+                if ($id > 0) {
+                    return $id;
+                }
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * Check if a row exists for a given id.
+     */
+    private static function rowExists(string $table, string $idColumn, int $id): bool
+    {
+        global $conn;
+
+        if ($id <= 0) {
+            return false;
+        }
+
+        // Basic identifier safety: only allow simple identifiers.
+        if (!preg_match('/^[a-zA-Z0-9_]+$/', $table) || !preg_match('/^[a-zA-Z0-9_]+$/', $idColumn)) {
+            return false;
+        }
+
+        $sql = "SELECT 1 FROM `{$table}` WHERE `{$idColumn}` = ? LIMIT 1";
+        $stmt = $conn->prepare($sql);
+        if (!$stmt) {
+            return false;
+        }
+        $stmt->bind_param('i', $id);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $exists = (bool) ($res && $res->fetch_assoc());
+        $stmt->close();
+        return $exists;
+    }
+
+     /**
+      * Fetch existing reading passage row for contextual generation.
+      * Prefers teks_bacaan.isi_teks; falls back to other likely columns.
+      *
+      * @return array{id_teks:int,passage_text:string}|null
+      */
+    private static function fetchReadingPassageById(int $idTeks): ?array
+    {
+        global $conn;
+
+        if ($idTeks <= 0) {
+            return null;
+        }
+
+        $columns = self::getTableColumns('teks_bacaan');
+        if (empty($columns)) {
+            return null;
+        }
+
+        $idCol = in_array('id_teks', $columns, true) ? 'id_teks' : (in_array('id', $columns, true) ? 'id' : 'id_teks');
+
+        $candidates = ['isi_teks', 'teks', 'passage', 'content', 'isi', 'text', 'body'];
+        $textCol = null;
+        foreach ($candidates as $c) {
+            if (in_array($c, $columns, true)) {
+                $textCol = $c;
+                break;
+            }
+        }
+        if ($textCol === null) {
+            return null;
+        }
+
+        $sql = "SELECT `{$idCol}` AS id_value, `{$textCol}` AS passage_text FROM `teks_bacaan` WHERE `{$idCol}` = ? LIMIT 1";
+        $stmt = $conn->prepare($sql);
+        if (!$stmt) {
+            return null;
+        }
+        $stmt->bind_param('i', $idTeks);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $row = $res ? $res->fetch_assoc() : null;
+        $stmt->close();
+
+        if (!$row) {
+            return null;
+        }
+        $text = (string) ($row['passage_text'] ?? '');
+        $text = trim($text);
+        if ($text === '') {
+            return null;
+        }
+
+        $idValue = (int) ($row['id_value'] ?? $idTeks);
+        if ($idValue <= 0) {
+            $idValue = $idTeks;
+        }
+
+        return [
+            'id_teks' => $idValue,
+            'passage_text' => $text,
+        ];
+    }
+
+    /**
+     * Back-compat helper: fetch only the passage text.
+     */
+    private static function fetchReadingPassageTextById(int $idTeks): ?string
+    {
+        $row = self::fetchReadingPassageById($idTeks);
+        if (!$row) {
+            return null;
+        }
+        $text = trim((string)($row['passage_text'] ?? ''));
+        return $text !== '' ? $text : null;
+    }
+
+    /**
+     * Fetch existing listening transcript for contextual generation.
+     */
+    private static function fetchListeningTranscriptById(int $idAudio): ?array
+    {
+        global $conn;
+
+        if ($idAudio <= 0) {
+            return null;
+        }
+
+        $columns = self::getTableColumns('audio_listening');
+        if (empty($columns)) {
+            return null;
+        }
+
+        $idCol = in_array('id_audio', $columns, true) ? 'id_audio' : (in_array('id', $columns, true) ? 'id' : 'id_audio');
+
+        $candidates = ['transcript', 'audio_script', 'script', 'teks', 'text', 'body', 'isi'];
+        $textCol = null;
+        foreach ($candidates as $c) {
+            if (in_array($c, $columns, true)) {
+                $textCol = $c;
+                break;
+            }
+        }
+        if ($textCol === null) {
+            return null;
+        }
+
+        $sql = "SELECT `{$idCol}` AS id_value, `{$textCol}` AS transcript_text FROM `audio_listening` WHERE `{$idCol}` = ? LIMIT 1";
+        $stmt = $conn->prepare($sql);
+        if (!$stmt) {
+            return null;
+        }
+        $stmt->bind_param('i', $idAudio);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $row = $res ? $res->fetch_assoc() : null;
+        $stmt->close();
+
+        if (!$row) {
+            return null;
+        }
+        $text = (string) ($row['transcript_text'] ?? '');
+        $text = trim($text);
+        if ($text === '') {
+            return null;
+        }
+
+        $idValue = (int) ($row['id_value'] ?? $idAudio);
+        if ($idValue <= 0) {
+            $idValue = $idAudio;
+        }
+
+        return [
+            'id_audio' => $idValue,
+            'transcript' => $text,
+        ];
+    }
+
+    /**
+     * Back-compat helper: fetch only the transcript text.
+     */
+    private static function fetchListeningTranscriptTextById(int $idAudio): ?string
+    {
+        $row = self::fetchListeningTranscriptById($idAudio);
+        if (!$row) {
+            return null;
+        }
+        $text = trim((string)($row['transcript'] ?? ''));
+        return $text !== '' ? $text : null;
+    }
+    /**
      * Normalize section/part for fingerprints and downstream routing.
      */
     private static function normalizePart(string $section, $part): string
@@ -154,6 +375,42 @@ class QuestionFactoryHelper
         // Parse response
         $questions = self::parseAIResponse($response, $section, $part);
 
+        // Contextual generation support: persist selected context IDs into payload.
+        if ($section === 'reading') {
+            $passageId = self::toPositiveInt($options['passage_id'] ?? ($options['id_teks'] ?? 0));
+            if ($passageId > 0) {
+                // Ensure we also keep the passage text for UI/preview and for fallback creation.
+                $passageRow = self::fetchReadingPassageById($passageId);
+                $passageText = $passageRow['passage_text'] ?? null;
+                if (!is_string($passageText) || trim($passageText) === '') {
+                    throw new Exception('Selected reading passage not found or has no readable text (passage_id=' . $passageId . ')');
+                }
+                foreach ($questions as &$q) {
+                    $q['passage_id'] = $passageId;
+                    // Compatibility with existing publisher / DB naming.
+                    $q['id_teks'] = $passageId;
+                    $q['passage_text'] = $passageText;
+                }
+                unset($q);
+            }
+        } elseif ($section === 'listening') {
+            $audioId = self::toPositiveInt($options['audio_id'] ?? ($options['id_audio'] ?? 0));
+            if ($audioId > 0) {
+                $audioRow = self::fetchListeningTranscriptById($audioId);
+                $transcript = $audioRow['transcript'] ?? null;
+                if (!is_string($transcript) || trim($transcript) === '') {
+                    throw new Exception('Selected listening audio not found or has no transcript text (audio_id=' . $audioId . ')');
+                }
+                foreach ($questions as &$q) {
+                    $q['audio_id'] = $audioId;
+                    $q['id_audio'] = $audioId;
+                    // Keep transcript for preview/fallback creation.
+                    $q['audio_script'] = $transcript;
+                }
+                unset($q);
+            }
+        }
+
         return $questions;
     }
 
@@ -172,6 +429,8 @@ class QuestionFactoryHelper
         $basePrompt .= "3. Create content about DIFFERENT topics than the examples\n";
         $basePrompt .= "4. Ensure questions are academically appropriate for TOEFL ITP\n\n";
 
+        $expectsObject = false;
+
         if ($section === 'structure') {
             if ($part === 'structure') {
                 $prompt = $basePrompt . self::getStructurePrompt($count, $difficulty, $skillFocus, $examples);
@@ -179,12 +438,38 @@ class QuestionFactoryHelper
                 $prompt = $basePrompt . self::getWrittenExpressionPrompt($count, $difficulty, $skillFocus, $examples);
             }
         } elseif ($section === 'reading') {
-            $prompt = $basePrompt . self::getReadingPrompt($count, $difficulty, $skillFocus, $examples);
+            $passageId = self::toPositiveInt($options['passage_id'] ?? ($options['id_teks'] ?? 0));
+            $fixedPassage = null;
+            if ($passageId > 0) {
+                $passageRow = self::fetchReadingPassageById($passageId);
+                $fixedPassage = $passageRow['passage_text'] ?? null;
+                if (!is_string($fixedPassage) || trim($fixedPassage) === '') {
+                    throw new Exception('Selected reading passage not found or has no readable text (passage_id=' . $passageId . ')');
+                }
+            } else {
+                // Non-context reading generation returns { passage, questions[] } object.
+                $expectsObject = true;
+            }
+            $prompt = $basePrompt . self::getReadingPrompt($count, $difficulty, $skillFocus, $examples, $fixedPassage);
         } else {
-            $prompt = $basePrompt . self::getListeningPrompt($count, $difficulty, $skillFocus, $examples);
+            $audioId = self::toPositiveInt($options['audio_id'] ?? ($options['id_audio'] ?? 0));
+            $fixedTranscript = null;
+            if ($audioId > 0) {
+                $audioRow = self::fetchListeningTranscriptById($audioId);
+                $fixedTranscript = $audioRow['transcript'] ?? null;
+                if (!is_string($fixedTranscript) || trim($fixedTranscript) === '') {
+                    throw new Exception('Selected listening audio not found or has no transcript text (audio_id=' . $audioId . ')');
+                }
+            }
+            $prompt = $basePrompt . self::getListeningPrompt($count, $difficulty, $skillFocus, $examples, $fixedTranscript);
         }
 
-        $prompt .= "\n\nReturn ONLY a valid JSON array. No explanations before or after.";
+        // Match the expected top-level JSON shape.
+        if ($expectsObject) {
+            $prompt .= "\n\nReturn ONLY a valid JSON object. No explanations before or after.";
+        } else {
+            $prompt .= "\n\nReturn ONLY a valid JSON array. No explanations before or after.";
+        }
 
         return $prompt;
     }
@@ -254,75 +539,149 @@ JSON FORMAT:
 PROMPT;
     }
 
-    private static function getReadingPrompt($count, $difficulty, $skillFocus, $examples)
+    private static function getReadingPrompt($count, $difficulty, $skillFocus, $examples, $fixedPassageText = null)
     {
         $skills = $skillFocus ? "Focus on: {$skillFocus}" : "Mix of question types: main_idea, detail, inference, vocabulary_context, reference";
+
+        // Contextual mode: use an existing passage and generate questions ONLY.
+        if (is_string($fixedPassageText) && trim($fixedPassageText) !== '') {
+            $fixedPassageText = trim($fixedPassageText);
+            return <<<PROMPT
+            SECTION: Reading Comprehension (Contextual Mode)
+            FORMAT: Use the PROVIDED PASSAGE ONLY. Do NOT write a new passage.
+            DIFFICULTY: {$difficulty}
+            {$skills}
+            
+            REFERENCE EXAMPLES (for format only):
+            {$examples}
+            
+            PROVIDED PASSAGE (fixed; do not modify, do not rewrite):
+            <<<PASSAGE_START
+            {$fixedPassageText}
+            PASSAGE_END>>>
+            
+            Generate {$count} original comprehension questions that can be answered ONLY using the provided passage.
+            Rules:
+            - Do NOT invent facts outside the passage.
+            - Do NOT include any new passage text in your JSON.
+            - Each question must have exactly 4 options (A, B, C, D) and exactly one correct answer.
+            
+            JSON FORMAT (array only):
+            [
+              {
+                "question_text": "What is the main idea of the passage?",
+                "options": {"A": "...", "B": "...", "C": "...", "D": "..."},
+                "correct_answer": "B",
+                "skill_taxonomy": "main_idea",
+                "explanation": "Explain using details from the passage.",
+                "difficulty_level": "{$difficulty}"
+              }
+            ]
+            PROMPT;
+        }
         
         return <<<PROMPT
-SECTION: Reading Comprehension
-FORMAT: Academic passage followed by comprehension questions
-DIFFICULTY: {$difficulty}
-{$skills}
+        SECTION: Reading Comprehension
+        FORMAT: Academic passage followed by comprehension questions
+        DIFFICULTY: {$difficulty}
+        {$skills}
 
-REFERENCE EXAMPLES (for format only):
-{$examples}
+        REFERENCE EXAMPLES (for format only):
+        {$examples}
 
-Generate 1 original academic passage (150-200 words) about a scientific, historical, or social topic.
-Then generate {$count} questions about that passage.
+        Generate 1 original academic passage (150-200 words) about a scientific, historical, or social topic.
+        Then generate {$count} questions about that passage.
 
-JSON FORMAT:
-{
-  "passage": "Your original passage text here...",
-  "questions": [
-    {
-      "question_text": "What is the main idea of the passage?",
-      "options": {"A": "...", "B": "...", "C": "...", "D": "..."},
-      "correct_answer": "B",
-      "skill_taxonomy": "main_idea",
-      "explanation": "The passage primarily discusses...",
-      "difficulty_level": "{$difficulty}"
+        JSON FORMAT:
+        {
+          "passage": "Your original passage text here...",
+          "questions": [
+            {
+              "question_text": "What is the main idea of the passage?",
+              "options": {"A": "...", "B": "...", "C": "...", "D": "..."},
+              "correct_answer": "B",
+              "skill_taxonomy": "main_idea",
+              "explanation": "The passage primarily discusses...",
+              "difficulty_level": "{$difficulty}"
+            }
+          ]
+        }
+        PROMPT;
     }
-  ]
-}
-PROMPT;
-    }
 
-    private static function getListeningPrompt($count, $difficulty, $skillFocus, $examples)
+    private static function getListeningPrompt($count, $difficulty, $skillFocus, $examples, $fixedTranscript = null)
     {
         $skills = $skillFocus ? "Focus on: {$skillFocus}" : "Mix of question types: implication, suggestion, inference, detail";
+
+        // Contextual mode: use an existing transcript and generate questions ONLY.
+        if (is_string($fixedTranscript) && trim($fixedTranscript) !== '') {
+            $fixedTranscript = trim($fixedTranscript);
+            return <<<PROMPT
+            SECTION: Listening Comprehension (Contextual Mode)
+            FORMAT: Use the PROVIDED TRANSCRIPT ONLY. Do NOT write a new script.
+            DIFFICULTY: {$difficulty}
+            {$skills}
+            
+            REFERENCE EXAMPLES (for format only):
+            {$examples}
+            
+            PROVIDED TRANSCRIPT (fixed; do not modify, do not rewrite):
+            <<<TRANSCRIPT_START
+            {$fixedTranscript}
+            TRANSCRIPT_END>>>
+            
+            Generate {$count} original listening comprehension questions that can be answered ONLY using the provided transcript.
+            Rules:
+            - Do NOT invent facts outside the transcript.
+            - Do NOT include any new transcript/script text in your JSON.
+            - Each question must have exactly 4 options (A, B, C, D) and exactly one correct answer.
+            
+            JSON FORMAT (array only):
+            [
+              {
+                "question_text": "What does the woman imply?",
+                "options": {"A": "...", "B": "...", "C": "...", "D": "..."},
+                "correct_answer": "B",
+                "skill_taxonomy": "implication",
+                "explanation": "Explain using evidence from the transcript.",
+                "difficulty_level": "{$difficulty}"
+              }
+            ]
+            PROMPT;
+        }
         
         return <<<PROMPT
-SECTION: Listening Comprehension
-FORMAT: Short dialogue/conversation followed by a question
-DIFFICULTY: {$difficulty}
-{$skills}
+        SECTION: Listening Comprehension
+        FORMAT: Short dialogue/conversation followed by a question
+        DIFFICULTY: {$difficulty}
+        {$skills}
 
-REFERENCE EXAMPLES (for format only):
-{$examples}
+        REFERENCE EXAMPLES (for format only):
+        {$examples}
 
-Generate {$count} original listening comprehension items.
-Each item should have:
-- A short dialogue between two speakers (2-4 exchanges)
-- A question about the dialogue
-- Four answer options
+        Generate {$count} original listening comprehension items.
+        Each item should have:
+        - A short dialogue between two speakers (2-4 exchanges)
+        - A question about the dialogue
+        - Four answer options
 
-JSON FORMAT:
-[
-  {
-    "audio_script": "(man) Did you finish the assignment?\\n(woman) I would have, but the library closed early.",
-    "question_text": "What does the woman imply?",
-    "options": {
-      "A": "She completed the assignment",
-      "B": "She couldn't finish because of the library hours",
-      "C": "She doesn't like the library",
-      "D": "The assignment was too difficult"
-    },
-    "correct_answer": "B",
-    "skill_taxonomy": "implication",
-    "explanation": "The woman implies she couldn't finish because the library closed",
-    "difficulty_level": "{$difficulty}"
-  }
-]
+        JSON FORMAT:
+        [
+          {
+            "audio_script": "(man) Did you finish the assignment?\\n(woman) I would have, but the library closed early.",
+            "question_text": "What does the woman imply?",
+            "options": {
+              "A": "She completed the assignment",
+              "B": "She couldn't finish because of the library hours",
+              "C": "She doesn't like the library",
+              "D": "The assignment was too difficult"
+            },
+            "correct_answer": "B",
+            "skill_taxonomy": "implication",
+            "explanation": "The woman implies she couldn't finish because the library closed",
+            "difficulty_level": "{$difficulty}"
+          }
+        ]
 PROMPT;
     }
 
@@ -739,15 +1098,28 @@ PROMPT;
     {
         global $conn;
 
-        $res = $conn->query('SELECT id_teks FROM teks_bacaan ORDER BY id_teks ASC LIMIT 1');
-        if ($res && $row = $res->fetch_assoc()) {
-            return (int) ($row['id_teks'] ?? 0);
-        }
-
         $columns = self::getTableColumns('teks_bacaan');
         if (empty($columns)) {
             // Last resort fallback: keep previous behavior.
             return 1;
+        }
+
+        // Determine primary key column defensively.
+        $idCol = in_array('id_teks', $columns, true) ? 'id_teks' : (in_array('id', $columns, true) ? 'id' : 'id_teks');
+
+        // Prefer explicitly selected passage id when present and valid.
+        $preferredId = self::getPreferredIdFromQuestionData($questionData, ['passage_id', 'id_teks']);
+        if ($preferredId > 0 && self::rowExists('teks_bacaan', $idCol, $preferredId)) {
+            return $preferredId;
+        }
+
+        // Prefer first existing row.
+        $res = $conn->query('SELECT `' . $idCol . '` AS id_value FROM teks_bacaan ORDER BY `' . $idCol . '` ASC LIMIT 1');
+        if ($res && $row = $res->fetch_assoc()) {
+            $idVal = (int) ($row['id_value'] ?? 0);
+            if ($idVal > 0) {
+                return $idVal;
+            }
         }
 
         $judul = 'AI Passage (Auto)';
@@ -816,14 +1188,27 @@ PROMPT;
     {
         global $conn;
 
-        $res = $conn->query('SELECT id_audio FROM audio_listening ORDER BY id_audio ASC LIMIT 1');
-        if ($res && $row = $res->fetch_assoc()) {
-            return (int) ($row['id_audio'] ?? 0);
-        }
-
         $columns = self::getTableColumns('audio_listening');
         if (empty($columns)) {
             return 1;
+        }
+
+        // Determine primary key column defensively.
+        $idCol = in_array('id_audio', $columns, true) ? 'id_audio' : (in_array('id', $columns, true) ? 'id' : 'id_audio');
+
+        // Prefer explicitly selected audio id when present and valid.
+        $preferredId = self::getPreferredIdFromQuestionData($questionData, ['audio_id', 'id_audio']);
+        if ($preferredId > 0 && self::rowExists('audio_listening', $idCol, $preferredId)) {
+            return $preferredId;
+        }
+
+        // Prefer first existing row.
+        $res = $conn->query('SELECT `' . $idCol . '` AS id_value FROM audio_listening ORDER BY `' . $idCol . '` ASC LIMIT 1');
+        if ($res && $row = $res->fetch_assoc()) {
+            $idVal = (int) ($row['id_value'] ?? 0);
+            if ($idVal > 0) {
+                return $idVal;
+            }
         }
 
         $judul = 'AI Audio (Auto)';
