@@ -188,6 +188,8 @@ function handleEditDraft()
  * Action: regenerate
  * Input: draft_id, difficulty (optional), skill_focus (optional)
  * Output: { success: true, new_draft_id: X }
+ *
+ * Note: Contextual IDs (passage_id, audio_id) are preserved from the source draft's question_data.
  */
 function handleRegenerateDraft()
 {
@@ -219,6 +221,20 @@ function handleRegenerateDraft()
     }
     if ($skillFocus) {
         $options['skill_focus'] = $skillFocus;
+    }
+
+    // Preserve contextual IDs from the source draft's question_data
+    if (isset($qd['passage_id'])) {
+        $passageId = intval($qd['passage_id']);
+        if ($passageId > 0) {
+            $options['passage_id'] = $passageId;
+        }
+    }
+    if (isset($qd['audio_id'])) {
+        $audioId = intval($qd['audio_id']);
+        if ($audioId > 0) {
+            $options['audio_id'] = $audioId;
+        }
     }
 
     $generated = QuestionFactoryHelper::generateQuestions($section, $part, 1, $options);
@@ -320,7 +336,7 @@ function handleAnalyze()
 
 /**
  * Action: generate
- * Input: section, part, count, difficulty, skill_focus (optional)
+ * Input: section, part, count, difficulty, skill_focus (optional), passage_id/id_teks (optional, reading only), audio_id/id_audio (optional, listening only)
  * Output: { success: true, results: {...} }
  */
 function handleGenerate()
@@ -347,6 +363,26 @@ function handleGenerate()
     $options = ['difficulty' => $difficulty];
     if (!empty($skillFocus)) {
         $options['skill_focus'] = $skillFocus;
+    }
+
+    // Extract contextual IDs from request (section-specific)
+    // Reading: accept passage_id or id_teks
+    if ($section === 'reading') {
+        $passageId = reqParam('passage_id', null);
+        $passageId = (is_string($passageId) && trim($passageId) !== '') ? $passageId : reqParam('id_teks', null);
+        $passageId = intval($passageId);
+        if ($passageId > 0) {
+            $options['passage_id'] = $passageId;
+        }
+    }
+    // Listening: accept audio_id or id_audio
+    if ($section === 'listening') {
+        $audioId = reqParam('audio_id', null);
+        $audioId = (is_string($audioId) && trim($audioId) !== '') ? $audioId : reqParam('id_audio', null);
+        $audioId = intval($audioId);
+        if ($audioId > 0) {
+            $options['audio_id'] = $audioId;
+        }
     }
 
     $results = QuestionFactoryHelper::runPipeline($section, $part, $count, $options);
