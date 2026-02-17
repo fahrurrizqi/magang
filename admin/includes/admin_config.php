@@ -92,6 +92,12 @@ function getAdminNavigation()
             'description' => 'System configuration',
             'group' => 'system'
         ],
+        'ai_api_settings.php' => [
+            'icon' => 'fa-robot',
+            'title' => 'AI Settings',
+            'description' => 'Manage AI API keys and models',
+            'group' => 'system'
+        ],
         'certificate_config.php' => [
             'icon' => 'fa-certificate',
             'title' => 'Certificate Config',
@@ -175,7 +181,8 @@ function hasAdminPermission($page, $user_role = null)
     // Define restricted pages for non-admin users
     $restricted_pages = [
         'users.php',
-        'settings.php'
+        'settings.php',
+        'ai_api_settings.php'
     ];
 
     return !in_array($page, $restricted_pages);
