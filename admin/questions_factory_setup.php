@@ -31,6 +31,7 @@ $migrations = [
     'add_validation_result_column.sql' => 'Add validation_result column (fix)',
     'add_updated_at_column.sql' => 'Add updated_at column (fix)',
     'fix_status_column.sql' => 'Fix status column ENUM (fix)',
+    'fix_created_by_column.sql' => 'Fix created_by column (fix)',
 ];
 
 $messages = [];
