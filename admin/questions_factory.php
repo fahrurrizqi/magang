@@ -262,6 +262,13 @@ $listeningSkills = [
                                                         </select>
                                                     </div>
                                                     <div class="mb-3">
+                                                        <label class="form-label">Context (Optional)</label>
+                                                        <select name="passage_id" id="readingPassageSelect" class="form-select">
+                                                            <option value="">-- Random/New Passage --</option>
+                                                        </select>
+                                                        <small class="text-muted">Select existing passage or leave blank for new</small>
+                                                    </div>
+                                                    <div class="mb-3">
                                                         <label class="form-label">Questions Count</label>
                                                         <input type="number" name="count" class="form-control" value="5" min="1" max="10">
                                                     </div>
@@ -320,6 +327,13 @@ $listeningSkills = [
                                                             <option value="b">Part B: Longer Dialogues</option>
                                                             <option value="c">Part C: Talks/Lectures</option>
                                                         </select>
+                                                    </div>
+                                                    <div class="mb-3">
+                                                        <label class="form-label">Context (Optional)</label>
+                                                        <select name="audio_id" id="listeningAudioSelect" class="form-select">
+                                                            <option value="">-- Random/New Audio --</option>
+                                                        </select>
+                                                        <small class="text-muted">Select existing audio or leave blank for new</small>
                                                     </div>
                                                     <div class="mb-3">
                                                         <label class="form-label">Count</label>
@@ -508,7 +522,34 @@ $listeningSkills = [
         // Initialize
         document.addEventListener('DOMContentLoaded', function() {
             loadDrafts();
+            loadContexts('reading');
+            loadContexts('listening');
         });
+
+        function loadContexts(type) {
+            const selectId = type === 'reading' ? 'readingPassageSelect' : 'listeningAudioSelect';
+            const selectEl = document.getElementById(selectId);
+            if (!selectEl) return;
+
+            fetch('ajax_get_contexts.php?type=' + type)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && Array.isArray(data.data)) {
+                        data.data.forEach(item => {
+                            const option = document.createElement('option');
+                            option.value = item.id;
+                            option.textContent = item.title;
+                            selectEl.appendChild(option);
+                        });
+                    } else {
+                        console.warn('Failed to load contexts for ' + type, data.error);
+                        // Non-blocking error, just log it
+                    }
+                })
+                .catch(err => {
+                    console.error('Error loading contexts:', err);
+                });
+        }
 
         function showToast(title, message, type = 'success') {
             document.getElementById('toastTitle').textContent = title;
@@ -583,6 +624,14 @@ $listeningSkills = [
             formData.delete('skill_focus[]');
             if (skills.length > 0) {
                 formData.append('skill_focus', skills.join(', '));
+            }
+            
+            // Clean up empty context IDs so backend generates new if not selected
+            if (section === 'reading' && !formData.get('passage_id')) {
+                formData.delete('passage_id');
+            }
+            if (section === 'listening' && !formData.get('audio_id')) {
+                formData.delete('audio_id');
             }
             
             const resultsDiv = document.getElementById(section + 'Results');
