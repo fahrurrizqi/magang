@@ -39,8 +39,7 @@ $defaults = [
     'groq' => ['provider' => 'groq', 'api_key' => '', 'llm' => 'llama-3.3-70b-versatile'],
     'openai' => ['provider' => 'openai', 'api_key' => '', 'llm' => 'gpt-3.5-turbo'],
     'gemini' => ['provider' => 'gemini', 'api_key' => '', 'llm' => 'gemini-pro'],
-    'openrouter' => ['provider' => 'openrouter', 'api_key' => '', 'llm' => 'meta-llama/llama-3.1-8b-instruct:free'],
-    'custom' => ['provider' => 'custom', 'api_key' => '', 'llm' => '', 'base_url' => '']
+    'openrouter' => ['provider' => 'openrouter', 'api_key' => '', 'llm' => 'meta-llama/llama-3.1-8b-instruct:free']
 ];
 
 // Handle Form Submission
@@ -85,15 +84,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         'llm' => trim($_POST['openrouter_model'])
     ];
     saveSetting('ai_config_openrouter', json_encode($openrouter_config));
-
-    // Save Custom Config
-    $custom_config = [
-        'provider' => 'custom',
-        'api_key' => trim($_POST['custom_api_key']),
-        'llm' => trim($_POST['custom_model']),
-        'base_url' => trim($_POST['custom_base_url'])
-    ];
-    saveSetting('ai_config_custom', json_encode($custom_config));
 }
 
 // Get Current Settings
@@ -101,7 +91,7 @@ $active_api_key = getSetting('active_ai_api', 'ai_config_groq');
 $active_provider = str_replace('ai_config_', '', $active_api_key);
 
 $configs = [];
-foreach (['groq', 'openai', 'gemini', 'openrouter', 'custom'] as $p) {
+foreach (['groq', 'openai', 'gemini', 'openrouter'] as $p) {
     $json = getSetting('ai_config_' . $p);
     $configs[$p] = $json ? json_decode($json, true) : $defaults[$p];
 }
@@ -197,8 +187,7 @@ foreach (['groq', 'openai', 'gemini', 'openrouter', 'custom'] as $p) {
                                         'groq' => 'Groq (Recommended)',
                                         'openai' => 'OpenAI',
                                         'gemini' => 'Google Gemini',
-                                        'openrouter' => 'OpenRouter',
-                                        'custom' => 'Custom / Local LLM'
+                                        'openrouter' => 'OpenRouter'
                                     ];
                                     foreach ($providers as $key => $label): 
                                     ?>
@@ -208,7 +197,7 @@ foreach (['groq', 'openai', 'gemini', 'openrouter', 'custom'] as $p) {
                                                 id="provider_<?php echo $key; ?>" value="<?php echo $key; ?>" 
                                                 <?php echo $active_provider === $key ? 'checked' : ''; ?>
                                                 onchange="highlightActive(this)">
-                                            <label class="form-check-label w-100 stretched-link" for="provider_<?php echo $key; ?>">
+                                            <label class="form-check-label w-100" for="provider_<?php echo $key; ?>">
                                                 <strong><?php echo $label; ?></strong>
                                             </label>
                                         </div>
@@ -235,9 +224,6 @@ foreach (['groq', 'openai', 'gemini', 'openrouter', 'custom'] as $p) {
                                     </li>
                                     <li class="nav-item" role="presentation">
                                         <button class="nav-link" data-bs-toggle="tab" data-bs-target="#openrouter" type="button">OpenRouter</button>
-                                    </li>
-                                    <li class="nav-item" role="presentation">
-                                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#custom" type="button">Custom</button>
                                     </li>
                                 </ul>
 
@@ -295,28 +281,6 @@ foreach (['groq', 'openai', 'gemini', 'openrouter', 'custom'] as $p) {
                                             <div class="col-md-6 mb-3">
                                                 <label class="form-label">Model</label>
                                                 <input type="text" class="form-control" name="openrouter_model" value="<?php echo htmlspecialchars($configs['openrouter']['llm'] ?? 'meta-llama/llama-3.1-8b-instruct:free'); ?>">
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- Custom -->
-                                    <div class="tab-pane fade" id="custom">
-                                        <div class="alert alert-info">
-                                            <i class="fas fa-info-circle me-2"></i> Use this for local LLMs (LM Studio, Ollama) or other OpenAI-compatible APIs.
-                                        </div>
-                                        <div class="row">
-                                            <div class="col-md-12 mb-3">
-                                                <label class="form-label">Base URL</label>
-                                                <input type="text" class="form-control" name="custom_base_url" placeholder="http://localhost:1234/v1" value="<?php echo htmlspecialchars($configs['custom']['base_url'] ?? ''); ?>">
-                                                <div class="form-text">e.g., http://localhost:1234/v1 or https://api.deepseek.com/v1</div>
-                                            </div>
-                                            <div class="col-md-6 mb-3">
-                                                <label class="form-label">API Key</label>
-                                                <input type="password" class="form-control" name="custom_api_key" value="<?php echo htmlspecialchars($configs['custom']['api_key'] ?? ''); ?>" placeholder="Optional for some local LLMs">
-                                            </div>
-                                            <div class="col-md-6 mb-3">
-                                                <label class="form-label">Model Name</label>
-                                                <input type="text" class="form-control" name="custom_model" value="<?php echo htmlspecialchars($configs['custom']['llm'] ?? ''); ?>" placeholder="e.g., local-model">
                                             </div>
                                         </div>
                                     </div>
