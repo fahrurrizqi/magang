@@ -27,6 +27,7 @@ $website_title = getWebsiteTitle();
 $migrations = [
     'create_ai_question_drafts.sql' => 'Create ai_question_drafts table (required)',
     'create_reference_questions.sql' => 'Create reference_questions table (required)',
+    'add_published_at_column.sql' => 'Add published_at column (fix)',
     'add_quality_scores_column.sql' => 'Add quality_scores column (fix)',
     'add_validation_result_column.sql' => 'Add validation_result column (fix)',
     'add_updated_at_column.sql' => 'Add updated_at column (fix)',

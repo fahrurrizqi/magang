@@ -1,0 +1,1 @@
+ALTER TABLE ai_question_drafts ADD COLUMN IF NOT EXISTS published_at DATETIME DEFAULT NULL;

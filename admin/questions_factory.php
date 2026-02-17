@@ -861,6 +861,9 @@ $listeningSkills = [
             .then(data => {
                 if (data.success) {
                     showToast('Bulk Action Complete', `Approved ${data.count} drafts.`);
+                    // Explicitly reset button state immediately
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
                     loadDrafts();
                 } else {
                     alert('Error: ' + (data.error || 'Bulk approve failed'));
@@ -913,12 +916,16 @@ $listeningSkills = [
                          const errors = data.results.filter(r => !r.success).map(r => `ID ${r.id}: ${r.error}`).slice(0, 3).join('\n');
                          msg += `\nErrors:\n${errors}`;
                          if (data.failed > 3) msg += '\n...';
-                         alert(msg); // Alert for errors so they are seen
-                     } else {
-                         showToast('Bulk Publish Complete', msg);
-                     }
-                     loadDrafts();
-                 } else {
+                        alert(msg); // Alert for errors so they are seen
+                    } else {
+                        showToast('Bulk Publish Complete', msg);
+                    }
+                    // Explicitly reset button state immediately
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                    
+                    loadDrafts();
+                } else {
                      alert('Error: ' + (data.error || 'Bulk publish failed'));
                      btn.disabled = false;
                      btn.innerHTML = originalText;
@@ -970,12 +977,17 @@ $listeningSkills = [
                              msg += `\nErrors:\n${errors}`;
                              if (data.failed > 3) msg += '\n...';
                          }
-                         alert(msg);
-                     } else {
-                         showToast('Bulk Delete Complete', msg);
-                     }
-                     loadDrafts();
-                 } else {
+                        alert(msg);
+                    } else {
+                        showToast('Bulk Delete Complete', msg);
+                    }
+                    // Explicitly reset button state immediately, don't wait for loadDrafts
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = originalText;
+                    }
+                    loadDrafts();
+                } else {
                      alert('Error: ' + (data.error || 'Bulk delete failed'));
                      if (btn) {
                          btn.disabled = false;
