@@ -20,6 +20,47 @@ require_once __DIR__ . '/AntiPlagiarismHelper.php';
 
 class QuestionFactoryHelper
 {
+    /**
+     * Normalize section/part for fingerprints and downstream routing.
+     */
+    private static function normalizePart(string $section, $part): string
+    {
+        $section = strtolower(trim((string)$section));
+        $part = strtolower(trim((string)$part));
+
+        if ($section === 'structure') {
+            // For structure questions, DB uses part ENUM('A','B')
+            if ($part === 'structure' || $part === 'a') {
+                return 'A';
+            }
+            if ($part === 'written_expression' || $part === 'b') {
+                return 'B';
+            }
+        }
+
+        // listening/reading typically use a/b/c
+        if ($part === '') {
+            return 'a';
+        }
+
+        return $part;
+    }
+
+    /**
+     * Convert AI pipeline question to plagiarism helper input.
+     */
+    private static function toPlagiarismCheckData(array $questionData): array
+    {
+        return [
+            'question' => $questionData['question_text'] ?? '',
+            'option_a' => $questionData['options']['A'] ?? '',
+            'option_b' => $questionData['options']['B'] ?? '',
+            'option_c' => $questionData['options']['C'] ?? '',
+            'option_d' => $questionData['options']['D'] ?? '',
+            'correct_answer' => $questionData['correct_answer'] ?? '',
+        ];
+    }
+
     // Skill taxonomies for each section
     private static $structureSkills = [
         'structure' => [
@@ -344,18 +385,15 @@ PROMPT;
         $section = $questionData['section'] ?? 'structure';
         $part = $questionData['part'] ?? 'structure';
 
+        $normPart = self::normalizePart($section, $part);
+
         // Prepare data for plagiarism check
-        $checkData = [
-            'question' => $questionData['question_text'],
-            'option_a' => $questionData['options']['A'] ?? '',
-            'option_b' => $questionData['options']['B'] ?? '',
-            'option_c' => $questionData['options']['C'] ?? '',
-            'option_d' => $questionData['options']['D'] ?? '',
-            'correct_answer' => $questionData['correct_answer']
-        ];
+        $checkData = self::toPlagiarismCheckData($questionData);
 
         // Run plagiarism check
-        $result = checkPlagiarism($checkData, $section, $part);
+        $excludeDraftId = $questionData['_exclude_draft_id'] ?? null;
+        $excludeDraftId = ($excludeDraftId !== null) ? (int)$excludeDraftId : null;
+        $result = checkPlagiarism($checkData, $section, $normPart, $excludeDraftId);
 
         return [
             'passes' => $result['passes'],
@@ -363,6 +401,99 @@ PROMPT;
             'plagiarism_result' => $result,
             'quality_scores' => $result['quality_scores']
         ];
+    }
+
+    /**
+     * Fetch a single draft row with decoded JSON.
+     */
+    public static function getDraftById(int $draftId): ?array
+    {
+        global $conn;
+
+        if ($draftId <= 0) {
+            return null;
+        }
+
+        $stmt = $conn->prepare('SELECT * FROM ai_question_drafts WHERE id = ? LIMIT 1');
+        if (!$stmt) {
+            throw new Exception('Failed to prepare draft lookup');
+        }
+        $stmt->bind_param('i', $draftId);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $row = $res ? $res->fetch_assoc() : null;
+
+        if (!$row) {
+            return null;
+        }
+
+        $row['question_data'] = $row['question_data'] ? json_decode($row['question_data'], true) : null;
+        $row['quality_scores'] = $row['quality_scores'] ? json_decode($row['quality_scores'], true) : null;
+        $row['validation_result'] = $row['validation_result'] ? json_decode($row['validation_result'], true) : null;
+        if (!isset($row['question_text']) && isset($row['question_data']['question_text'])) {
+            $row['question_text'] = $row['question_data']['question_text'];
+        }
+
+        return $row;
+    }
+
+    /**
+     * Update a draft with new JSON payload + derived metadata.
+     */
+    public static function updateDraftPayload(int $draftId, array $questionData, array $validationResult, array $rating): bool
+    {
+        global $conn;
+
+        if ($draftId <= 0) {
+            return false;
+        }
+
+        $section = (string)($questionData['section'] ?? 'structure');
+        $part = (string)($questionData['part'] ?? 'a');
+        $normPart = self::normalizePart($section, $part);
+        $fingerprint = (string)($validationResult['fingerprint'] ?? '');
+
+        $payload = $questionData;
+        $payload['section'] = $section;
+        $payload['part'] = $part;
+        $questionJson = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        $quality = [
+            'originality' => $rating['scores']['originality'] ?? null,
+            'difficulty' => $rating['scores']['difficulty'] ?? null,
+            'fidelity' => $rating['scores']['fidelity'] ?? null,
+            'overall' => $rating['overall'] ?? null,
+            'tier' => $rating['tier'] ?? null,
+            'auto_approve' => $rating['auto_approve'] ?? null,
+        ];
+        $qualityJson = json_encode($quality, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $validationJson = json_encode($validationResult, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        // Status transitions: only auto-promote pending -> approved when safe; never change published.
+        $current = self::getDraftById($draftId);
+        if (!$current) {
+            return false;
+        }
+        $newStatus = $current['status'] ?? 'pending';
+        if ($newStatus !== 'published') {
+            if (($rating['auto_approve'] ?? false) && ($validationResult['passes'] ?? false)) {
+                $newStatus = 'approved';
+            } else {
+                // Keep rejected as rejected; otherwise pending.
+                $newStatus = ($newStatus === 'rejected') ? 'rejected' : 'pending';
+            }
+        }
+
+        $sql = "UPDATE ai_question_drafts\n"
+            . "SET section = ?, part = ?, question_data = ?, fingerprint = ?, status = ?, quality_scores = ?, validation_result = ?, updated_at = CURRENT_TIMESTAMP\n"
+            . "WHERE id = ?";
+
+        $stmt = $conn->prepare($sql);
+        if (!$stmt) {
+            throw new Exception('Failed to prepare draft update');
+        }
+        $stmt->bind_param('sssssssi', $section, $normPart, $questionJson, $fingerprint, $newStatus, $qualityJson, $validationJson, $draftId);
+        return $stmt->execute();
     }
 
     /**
@@ -403,44 +534,80 @@ PROMPT;
     {
         global $conn;
 
-        $section = $questionData['section'];
-        $part = $questionData['part'];
-        $questionText = $questionData['question_text'];
-        $options = json_encode($questionData['options']);
-        $correctAnswer = $questionData['correct_answer'];
-        $explanation = $questionData['explanation'] ?? null;
-        $skillTaxonomy = $questionData['skill_taxonomy'] ?? null;
-        $difficultyLevel = $questionData['difficulty_level'] ?? 'medium';
-        $fingerprint = $validationResult['fingerprint'];
-        $status = $rating['auto_approve'] ? 'approved' : 'pending';
-        $qualityScores = json_encode($rating['scores']);
-        $passageText = $questionData['passage_text'] ?? null;
-        $audioScript = $questionData['audio_script'] ?? null;
+        $section = (string)($questionData['section'] ?? 'structure');
+        $part = (string)($questionData['part'] ?? 'a');
+        $normPart = self::normalizePart($section, $part);
+        $fingerprint = (string)($validationResult['fingerprint'] ?? '');
+        $status = ($rating['auto_approve'] ?? false) ? 'approved' : 'pending';
 
-        $sql = "INSERT INTO ai_question_drafts 
-                (section, part, question_text, options, correct_answer, explanation, 
-                 skill_taxonomy, difficulty_level, fingerprint, status, quality_scores,
-                 passage_text, audio_script)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON DUPLICATE KEY UPDATE
-                question_text = VALUES(question_text),
-                options = VALUES(options),
-                status = VALUES(status),
-                quality_scores = VALUES(quality_scores)";
+        // Persist full payload + validation metadata.
+        $payload = $questionData;
+        $payload['section'] = $section;
+        $payload['part'] = $part;
+        $questionJson = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        $quality = [
+            'originality' => $rating['scores']['originality'] ?? null,
+            'difficulty' => $rating['scores']['difficulty'] ?? null,
+            'fidelity' => $rating['scores']['fidelity'] ?? null,
+            'overall' => $rating['overall'] ?? null,
+            'tier' => $rating['tier'] ?? null,
+            'auto_approve' => $rating['auto_approve'] ?? null,
+        ];
+        $qualityJson = json_encode($quality, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $validationJson = json_encode($validationResult, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        $sql = "INSERT INTO ai_question_drafts\n"
+            . "(section, part, question_data, fingerprint, status, quality_scores, validation_result)\n"
+            . "VALUES (?, ?, ?, ?, ?, ?, ?)\n"
+            . "ON DUPLICATE KEY UPDATE\n"
+            . "section = VALUES(section),\n"
+            . "part = VALUES(part),\n"
+            . "question_data = VALUES(question_data),\n"
+            . "status = VALUES(status),\n"
+            . "quality_scores = VALUES(quality_scores),\n"
+            . "validation_result = VALUES(validation_result),\n"
+            . "updated_at = CURRENT_TIMESTAMP";
 
         $stmt = $conn->prepare($sql);
+        if (!$stmt) {
+            throw new Exception('Failed to prepare draft insert');
+        }
         $stmt->bind_param(
-            "sssssssssssss",
-            $section, $part, $questionText, $options, $correctAnswer, $explanation,
-            $skillTaxonomy, $difficultyLevel, $fingerprint, $status, $qualityScores,
-            $passageText, $audioScript
+            'sssssss',
+            $section,
+            $normPart,
+            $questionJson,
+            $fingerprint,
+            $status,
+            $qualityJson,
+            $validationJson
         );
 
-        if ($stmt->execute()) {
-            return $conn->insert_id ?: $stmt->affected_rows;
+        if (!$stmt->execute()) {
+            throw new Exception('Failed to save draft: ' . $conn->error);
         }
 
-        throw new Exception("Failed to save draft: " . $conn->error);
+        $newId = (int)($conn->insert_id ?: 0);
+        if ($newId > 0) {
+            return $newId;
+        }
+
+        // If we hit the ON DUPLICATE KEY UPDATE path, insert_id may be 0.
+        if ($fingerprint !== '') {
+            $stmt2 = $conn->prepare('SELECT id FROM ai_question_drafts WHERE fingerprint = ? LIMIT 1');
+            if ($stmt2) {
+                $stmt2->bind_param('s', $fingerprint);
+                $stmt2->execute();
+                $res2 = $stmt2->get_result();
+                if ($res2 && $res2->num_rows > 0) {
+                    $row2 = $res2->fetch_assoc();
+                    return (int)($row2['id'] ?? 0);
+                }
+            }
+        }
+
+        return 0;
     }
 
     /**
@@ -463,18 +630,19 @@ PROMPT;
         }
 
         $section = $draft['section'];
-        $options = json_decode($draft['options'], true);
+        $questionData = json_decode($draft['question_data'] ?? '{}', true) ?: [];
+        $options = $questionData['options'] ?? [];
 
         // Insert into appropriate production table
         switch ($section) {
             case 'structure':
-                $insertId = self::publishToStructure($draft, $options);
+                $insertId = self::publishToStructure($draft, $questionData, $options);
                 break;
             case 'reading':
-                $insertId = self::publishToReading($draft, $options);
+                $insertId = self::publishToReading($draft, $questionData, $options);
                 break;
             case 'listening':
-                $insertId = self::publishToListening($draft, $options);
+                $insertId = self::publishToListening($draft, $questionData, $options);
                 break;
             default:
                 throw new Exception("Unknown section: {$section}");
@@ -488,7 +656,7 @@ PROMPT;
         return $insertId;
     }
 
-    private static function publishToStructure($draft, $options)
+    private static function publishToStructure($draft, $questionData, $options)
     {
         global $conn;
 
@@ -499,28 +667,25 @@ PROMPT;
         $stmt->bind_param(
             "sssssss",
             $draft['part'],
-            $draft['question_text'],
+            $questionData['question_text'] ?? '',
             $options['A'],
             $options['B'],
             $options['C'],
             $options['D'],
-            $draft['correct_answer']
+            $questionData['correct_answer'] ?? ''
         );
         $stmt->execute();
 
         return $conn->insert_id;
     }
 
-    private static function publishToReading($draft, $options)
+    private static function publishToReading($draft, $questionData, $options)
     {
         global $conn;
 
-        // First, we need a text ID. Check if passage exists or create new
-        $passageText = $draft['passage_text'] ?? '';
-        
-        // For simplicity, use id_teks = 1 (should be configured properly in production)
-        $idTeks = 1;
-        
+        // Ensure we have a valid teks_bacaan row to attach this question to.
+        $idTeks = self::ensureReadingPassageId($questionData);
+         
         $sql = "INSERT INTO soal_reading (id_teks, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar)
                 VALUES (?, ?, ?, ?, ?, ?, ?)";
         
@@ -528,25 +693,25 @@ PROMPT;
         $stmt->bind_param(
             "issssss",
             $idTeks,
-            $draft['question_text'],
+            $questionData['question_text'] ?? '',
             $options['A'],
             $options['B'],
             $options['C'],
             $options['D'],
-            $draft['correct_answer']
+            $questionData['correct_answer'] ?? ''
         );
         $stmt->execute();
 
         return $conn->insert_id;
     }
 
-    private static function publishToListening($draft, $options)
+    private static function publishToListening($draft, $questionData, $options)
     {
         global $conn;
 
-        // For simplicity, use id_audio = 1 (should be configured properly in production)
-        $idAudio = 1;
-        
+        // Ensure we have a valid audio_listening row to attach this question to.
+        $idAudio = self::ensureListeningAudioId($questionData);
+         
         $sql = "INSERT INTO soal_listening (id_audio, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar)
                 VALUES (?, ?, ?, ?, ?, ?, ?)";
         
@@ -554,16 +719,196 @@ PROMPT;
         $stmt->bind_param(
             "issssss",
             $idAudio,
-            $draft['question_text'],
+            $questionData['question_text'] ?? '',
             $options['A'],
             $options['B'],
             $options['C'],
             $options['D'],
-            $draft['correct_answer']
+            $questionData['correct_answer'] ?? ''
         );
         $stmt->execute();
 
         return $conn->insert_id;
+    }
+
+    /**
+     * Ensure there is at least one teks_bacaan row and return its id.
+     * This avoids hard-coding id_teks=1 which may not exist in a fresh DB.
+     */
+    private static function ensureReadingPassageId(array $questionData): int
+    {
+        global $conn;
+
+        $res = $conn->query('SELECT id_teks FROM teks_bacaan ORDER BY id_teks ASC LIMIT 1');
+        if ($res && $row = $res->fetch_assoc()) {
+            return (int) ($row['id_teks'] ?? 0);
+        }
+
+        $columns = self::getTableColumns('teks_bacaan');
+        if (empty($columns)) {
+            // Last resort fallback: keep previous behavior.
+            return 1;
+        }
+
+        $judul = 'AI Passage (Auto)';
+        $isi = (string) ($questionData['passage_text'] ?? '');
+        if ($isi === '') {
+            $isi = 'Auto-created passage for AI-published reading questions.';
+        }
+        $difficulty = 'medium';
+        $topik = 'ai';
+
+        $insertCols = [];
+        $placeholders = [];
+        $values = [];
+        $types = '';
+
+        if (in_array('judul', $columns, true)) {
+            $insertCols[] = 'judul';
+            $placeholders[] = '?';
+            $values[] = $judul;
+            $types .= 's';
+        }
+
+        if (in_array('isi_teks', $columns, true)) {
+            $insertCols[] = 'isi_teks';
+            $placeholders[] = '?';
+            $values[] = $isi;
+            $types .= 's';
+        }
+
+        if (in_array('topik', $columns, true)) {
+            $insertCols[] = 'topik';
+            $placeholders[] = '?';
+            $values[] = $topik;
+            $types .= 's';
+        }
+
+        if (in_array('difficulty', $columns, true)) {
+            $insertCols[] = 'difficulty';
+            $placeholders[] = '?';
+            $values[] = $difficulty;
+            $types .= 's';
+        }
+
+        if (empty($insertCols)) {
+            return 1;
+        }
+
+        $sql = 'INSERT INTO teks_bacaan (' . implode(',', $insertCols) . ') VALUES (' . implode(',', $placeholders) . ')';
+        $stmt = $conn->prepare($sql);
+        if (!$stmt) {
+            return 1;
+        }
+
+        $stmt->bind_param($types, ...$values);
+        $stmt->execute();
+
+        $newId = (int) $conn->insert_id;
+        return $newId > 0 ? $newId : 1;
+    }
+
+    /**
+     * Ensure there is at least one audio_listening row and return its id.
+     * This avoids hard-coding id_audio=1 which may not exist in a fresh DB.
+     */
+    private static function ensureListeningAudioId(array $questionData): int
+    {
+        global $conn;
+
+        $res = $conn->query('SELECT id_audio FROM audio_listening ORDER BY id_audio ASC LIMIT 1');
+        if ($res && $row = $res->fetch_assoc()) {
+            return (int) ($row['id_audio'] ?? 0);
+        }
+
+        $columns = self::getTableColumns('audio_listening');
+        if (empty($columns)) {
+            return 1;
+        }
+
+        $judul = 'AI Audio (Auto)';
+        $tipePart = 'A';
+        $filePath = '';
+        $transcript = (string) ($questionData['audio_script'] ?? '');
+        if ($transcript === '') {
+            $transcript = 'Auto-created audio transcript for AI-published listening questions.';
+        }
+
+        $insertCols = [];
+        $placeholders = [];
+        $values = [];
+        $types = '';
+
+        if (in_array('judul', $columns, true)) {
+            $insertCols[] = 'judul';
+            $placeholders[] = '?';
+            $values[] = $judul;
+            $types .= 's';
+        }
+
+        if (in_array('tipe_part', $columns, true)) {
+            $insertCols[] = 'tipe_part';
+            $placeholders[] = '?';
+            $values[] = $tipePart;
+            $types .= 's';
+        }
+
+        if (in_array('file_path', $columns, true)) {
+            $insertCols[] = 'file_path';
+            $placeholders[] = '?';
+            $values[] = $filePath;
+            $types .= 's';
+        }
+
+        if (in_array('transcript', $columns, true)) {
+            $insertCols[] = 'transcript';
+            $placeholders[] = '?';
+            $values[] = $transcript;
+            $types .= 's';
+        }
+
+        if (empty($insertCols)) {
+            return 1;
+        }
+
+        $sql = 'INSERT INTO audio_listening (' . implode(',', $insertCols) . ') VALUES (' . implode(',', $placeholders) . ')';
+        $stmt = $conn->prepare($sql);
+        if (!$stmt) {
+            return 1;
+        }
+
+        $stmt->bind_param($types, ...$values);
+        $stmt->execute();
+
+        $newId = (int) $conn->insert_id;
+        return $newId > 0 ? $newId : 1;
+    }
+
+    /**
+     * Return list of column names for a given table in the current DB.
+     */
+    private static function getTableColumns(string $tableName): array
+    {
+        global $conn;
+
+        $sql = "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?";
+        $stmt = $conn->prepare($sql);
+        if (!$stmt) {
+            return [];
+        }
+        $stmt->bind_param('s', $tableName);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $cols = [];
+        if ($res) {
+            while ($row = $res->fetch_assoc()) {
+                if (isset($row['COLUMN_NAME'])) {
+                    $cols[] = $row['COLUMN_NAME'];
+                }
+            }
+        }
+        $stmt->close();
+        return $cols;
     }
 
     /**
@@ -612,8 +957,14 @@ PROMPT;
 
         $drafts = [];
         while ($row = $result->fetch_assoc()) {
-            $row['options'] = json_decode($row['options'], true);
-            $row['quality_scores'] = json_decode($row['quality_scores'], true);
+            $row['question_data'] = $row['question_data'] ? json_decode($row['question_data'], true) : null;
+            $row['quality_scores'] = $row['quality_scores'] ? json_decode($row['quality_scores'], true) : null;
+            $row['validation_result'] = $row['validation_result'] ? json_decode($row['validation_result'], true) : null;
+
+            // Compatibility for existing UI: expose question_text.
+            if (!isset($row['question_text']) && isset($row['question_data']['question_text'])) {
+                $row['question_text'] = $row['question_data']['question_text'];
+            }
             $drafts[] = $row;
         }
 

@@ -8,10 +8,11 @@
 require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/includes/admin_config.php';
 require_once __DIR__ . '/../includes/QuestionFactoryHelper.php';
+require_once __DIR__ . '/../includes/settings.php';
 
 // Check admin authentication
 session_start();
-if (!isset($_SESSION['admin_id'])) {
+if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
     header('Location: login.php');
     exit;
 }
@@ -129,7 +130,10 @@ $listeningSkills = [
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <h2><i class="bi bi-robot me-2"></i>Questions Factory</h2>
                     <div>
-                        <span class="badge bg-secondary">AI Model: Gemini-3-Pro</span>
+                        <?php $activeAi = getActiveAIProvider(); ?>
+                        <span class="badge bg-secondary">
+                            AI: <?= htmlspecialchars(($activeAi['provider'] ?? 'unknown') . (isset($activeAi['llm']) ? (' / ' . $activeAi['llm']) : '')) ?>
+                        </span>
                     </div>
                 </div>
 
@@ -395,7 +399,7 @@ $listeningSkills = [
         </div>
     </div>
 
-    <!-- Toast Container -->
+                <!-- Toast Container -->
     <div class="toast-container position-fixed bottom-0 end-0 p-3">
         <div id="liveToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
             <div class="toast-header">
@@ -404,6 +408,96 @@ $listeningSkills = [
             </div>
             <div class="toast-body" id="toastMessage">
                 Action completed successfully.
+            </div>
+        </div>
+    </div>
+
+    <!-- Draft Details Modal -->
+    <div class="modal fade" id="draftModal" tabindex="-1" aria-labelledby="draftModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="draftModalLabel">Draft Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <div class="border rounded p-2 bg-light">
+                                <div class="small text-muted">Draft ID</div>
+                                <div class="fw-bold" id="draftMetaId">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="border rounded p-2 bg-light">
+                                <div class="small text-muted">Section/Part</div>
+                                <div class="fw-bold" id="draftMetaSection">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="border rounded p-2 bg-light">
+                                <div class="small text-muted">Status</div>
+                                <div class="fw-bold" id="draftMetaStatus">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="border rounded p-2 bg-light">
+                                <div class="small text-muted">Quality Overall</div>
+                                <div class="fw-bold" id="draftMetaScore">-</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-3">
+                        <ul class="nav nav-tabs" id="draftTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="draft-overview-tab" data-bs-toggle="tab" data-bs-target="#draft-overview" type="button" role="tab">Overview</button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="draft-json-tab" data-bs-toggle="tab" data-bs-target="#draft-json" type="button" role="tab">Edit JSON</button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="draft-validation-tab" data-bs-toggle="tab" data-bs-target="#draft-validation" type="button" role="tab">Validation</button>
+                            </li>
+                        </ul>
+                        <div class="tab-content border border-top-0 rounded-bottom p-3">
+                            <div class="tab-pane fade show active" id="draft-overview" role="tabpanel">
+                                <div class="mb-2 small text-muted">Question</div>
+                                <div class="p-2 border rounded" id="draftQuestionText">-</div>
+                                <div class="mt-3">
+                                    <div class="mb-2 small text-muted">Options</div>
+                                    <div class="row" id="draftOptions"></div>
+                                </div>
+                                <div class="mt-3">
+                                    <div class="small text-muted">Correct Answer</div>
+                                    <div class="fw-bold" id="draftCorrect">-</div>
+                                </div>
+                            </div>
+                            <div class="tab-pane fade" id="draft-json" role="tabpanel">
+                                <div class="alert alert-info small mb-2">Edit <code>question_data</code> JSON, then click <b>Save Edits</b>. This will re-validate and re-score.</div>
+                                <textarea id="draftJsonEditor" class="form-control" style="min-height: 320px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;"></textarea>
+                            </div>
+                            <div class="tab-pane fade" id="draft-validation" role="tabpanel">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <div class="small text-muted">Quality Scores</div>
+                                        <pre class="border rounded p-2 bg-light small" id="draftQualityJson" style="white-space: pre-wrap;">-</pre>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="small text-muted">Validation Result</div>
+                                        <pre class="border rounded p-2 bg-light small" id="draftValidationJson" style="white-space: pre-wrap;">-</pre>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" id="btnValidateDraft" onclick="validateCurrentDraft()"><i class="bi bi-shield-check me-1"></i>Validate</button>
+                    <button type="button" class="btn btn-outline-secondary" id="btnRegenerateDraft" onclick="regenerateCurrentDraft()"><i class="bi bi-arrow-repeat me-1"></i>Regenerate</button>
+                    <button type="button" class="btn btn-primary" id="btnSaveDraft" onclick="saveCurrentDraftEdits()"><i class="bi bi-save me-1"></i>Save Edits</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
             </div>
         </div>
     </div>
@@ -559,7 +653,8 @@ $listeningSkills = [
                         
                         let html = '';
                         data.drafts.forEach(d => {
-                            const scoreClass = d.quality_scores.overall >= 80 ? 'text-success' : (d.quality_scores.overall >= 60 ? 'text-warning' : 'text-danger');
+                            const overallScore = (d.quality_scores && d.quality_scores.overall != null) ? Number(d.quality_scores.overall) : null;
+                            const scoreClass = overallScore === null ? 'text-muted' : (overallScore >= 80 ? 'text-success' : (overallScore >= 60 ? 'text-warning' : 'text-danger'));
                             const statusBadge = {
                                 'pending': 'bg-warning',
                                 'approved': 'bg-success',
@@ -572,7 +667,7 @@ $listeningSkills = [
                                     <td>${d.id}</td>
                                     <td><span class="badge bg-light text-dark border">${d.section}/${d.part}</span></td>
                                     <td><div class="question-preview" title="${d.question_text}">${d.question_text}</div></td>
-                                    <td class="${scoreClass} fw-bold">${d.quality_scores.overall || 'N/A'}</td>
+                                    <td class="${scoreClass} fw-bold">${overallScore === null ? 'N/A' : overallScore}</td>
                                     <td><span class="badge ${statusBadge}">${d.status}</span></td>
                                     <td>
                                         <div class="btn-group btn-group-sm">
@@ -639,8 +734,119 @@ $listeningSkills = [
         }
         
         function viewDraft(id) {
-            // Implementation for viewing details modal would go here
-            alert('View details for ID: ' + id);
+            fetch('ajax_questions_factory.php?action=get_draft&draft_id=' + encodeURIComponent(id))
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.success) {
+                        alert('Error: ' + (data.error || 'Failed to load draft'));
+                        return;
+                    }
+                    const d = data.draft;
+                    window.__currentDraftId = d.id;
+                    document.getElementById('draftMetaId').textContent = d.id;
+                    document.getElementById('draftMetaSection').textContent = (d.section || '-') + '/' + (d.part || '-');
+                    document.getElementById('draftMetaStatus').textContent = d.status || '-';
+                    document.getElementById('draftMetaScore').textContent = (d.quality_scores && d.quality_scores.overall != null) ? d.quality_scores.overall : 'N/A';
+                    document.getElementById('draftQuestionText').textContent = (d.question_data && d.question_data.question_text) ? d.question_data.question_text : (d.question_text || '-');
+                    document.getElementById('draftCorrect').textContent = (d.question_data && d.question_data.correct_answer) ? d.question_data.correct_answer : '-';
+
+                    const optDiv = document.getElementById('draftOptions');
+                    optDiv.innerHTML = '';
+                    const opts = (d.question_data && d.question_data.options) ? d.question_data.options : null;
+                    if (opts) {
+                        ['A','B','C','D'].forEach(k => {
+                            const val = (opts[k] != null) ? String(opts[k]) : '';
+                            const col = document.createElement('div');
+                            col.className = 'col-md-6 mb-2';
+                            col.innerHTML = `<div class="border rounded p-2"><span class="fw-bold me-1">${k}.</span> ${escapeHtml(val)}</div>`;
+                            optDiv.appendChild(col);
+                        });
+                    } else {
+                        optDiv.innerHTML = '<div class="text-muted small">No options found.</div>';
+                    }
+
+                    document.getElementById('draftJsonEditor').value = JSON.stringify(d.question_data || {}, null, 2);
+                    document.getElementById('draftQualityJson').textContent = JSON.stringify(d.quality_scores || {}, null, 2);
+                    document.getElementById('draftValidationJson').textContent = JSON.stringify(d.validation_result || {}, null, 2);
+
+                    const modal = new bootstrap.Modal(document.getElementById('draftModal'));
+                    modal.show();
+                });
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function validateCurrentDraft() {
+            const id = window.__currentDraftId;
+            if (!id) return;
+            const formData = new FormData();
+            formData.append('action', 'validate');
+            formData.append('draft_id', id);
+            fetch('ajax_questions_factory.php', { method: 'POST', body: formData })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        showToast('Validated', 'Draft re-validated and re-scored');
+                        loadDrafts();
+                        viewDraft(id);
+                    } else {
+                        alert('Error: ' + (data.error || 'Validate failed'));
+                    }
+                });
+        }
+
+        function saveCurrentDraftEdits() {
+            const id = window.__currentDraftId;
+            if (!id) return;
+            let parsed;
+            try {
+                parsed = JSON.parse(document.getElementById('draftJsonEditor').value);
+            } catch (e) {
+                alert('Invalid JSON: ' + e.message);
+                return;
+            }
+            const formData = new FormData();
+            formData.append('action', 'edit');
+            formData.append('draft_id', id);
+            formData.append('question_data', JSON.stringify(parsed));
+            fetch('ajax_questions_factory.php', { method: 'POST', body: formData })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        showToast('Saved', 'Draft updated');
+                        loadDrafts();
+                        viewDraft(id);
+                    } else {
+                        alert('Error: ' + (data.error || 'Save failed'));
+                    }
+                });
+        }
+
+        function regenerateCurrentDraft() {
+            const id = window.__currentDraftId;
+            if (!id) return;
+            if (!confirm('Regenerate a new question draft from the same section/part?')) return;
+            const formData = new FormData();
+            formData.append('action', 'regenerate');
+            formData.append('draft_id', id);
+            fetch('ajax_questions_factory.php', { method: 'POST', body: formData })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        showToast('Regenerated', 'New draft created: ' + data.new_draft_id);
+                        loadDrafts();
+                        viewDraft(data.new_draft_id);
+                    } else {
+                        alert('Error: ' + (data.error || 'Regenerate failed'));
+                    }
+                });
         }
     </script>
 </body>

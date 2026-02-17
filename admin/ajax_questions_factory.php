@@ -18,7 +18,7 @@ require_once __DIR__ . '/../includes/QuestionFactoryHelper.php';
 
 // Check admin authentication
 session_start();
-if (!isset($_SESSION['admin_id'])) {
+if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
     http_response_code(401);
     echo json_encode(['success' => false, 'error' => 'Unauthorized']);
     exit;
@@ -42,6 +42,22 @@ try {
             handleListDrafts();
             break;
 
+        case 'get_draft':
+            handleGetDraft();
+            break;
+
+        case 'validate':
+            handleValidateDraft();
+            break;
+
+        case 'edit':
+            handleEditDraft();
+            break;
+
+        case 'regenerate':
+            handleRegenerateDraft();
+            break;
+
         case 'approve':
             handleApprove();
             break;
@@ -63,6 +79,168 @@ try {
     }
 } catch (Exception $e) {
     echo json_encode(['success' => false, 'error' => sanitizeExceptionMessage($e)]);
+}
+
+/**
+ * Action: get_draft
+ * Input: draft_id
+ * Output: { success: true, draft: {...} }
+ */
+function handleGetDraft()
+{
+    $draftId = intval(requireParam('draft_id'));
+    if ($draftId <= 0) {
+        throw new Exception('Invalid draft_id');
+    }
+
+    $draft = QuestionFactoryHelper::getDraftById($draftId);
+    if (!$draft) {
+        throw new Exception('Draft not found');
+    }
+
+    echo json_encode(['success' => true, 'draft' => $draft]);
+}
+
+/**
+ * Action: validate
+ * Input: draft_id
+ * Output: { success: true, draft_id: X, validation: {...}, rating: {...} }
+ */
+function handleValidateDraft()
+{
+    $draftId = intval(requireParam('draft_id'));
+    if ($draftId <= 0) {
+        throw new Exception('Invalid draft_id');
+    }
+
+    $draft = QuestionFactoryHelper::getDraftById($draftId);
+    if (!$draft) {
+        throw new Exception('Draft not found');
+    }
+
+    $questionData = $draft['question_data'] ?? null;
+    if (!is_array($questionData)) {
+        throw new Exception('Draft has no question_data');
+    }
+    // Exclude itself from duplicate fingerprint checks.
+    $questionData['_exclude_draft_id'] = $draftId;
+
+    $validation = QuestionFactoryHelper::validateQuestion($questionData);
+    $rating = QuestionFactoryHelper::rateQuestion($questionData, $validation);
+
+    $ok = QuestionFactoryHelper::updateDraftPayload($draftId, $questionData, $validation, $rating);
+    if (!$ok) {
+        throw new Exception('Failed to update draft');
+    }
+
+    echo json_encode(['success' => true, 'draft_id' => $draftId, 'validation' => $validation, 'rating' => $rating]);
+}
+
+/**
+ * Action: edit
+ * Input: draft_id, question_data (JSON string)
+ * Output: { success: true, draft_id: X }
+ */
+function handleEditDraft()
+{
+    $draftId = intval(requireParam('draft_id'));
+    if ($draftId <= 0) {
+        throw new Exception('Invalid draft_id');
+    }
+
+    $questionJson = requireParam('question_data', 'question_data');
+    if (!is_string($questionJson) || trim($questionJson) === '') {
+        throw new Exception('Invalid question_data');
+    }
+
+    $questionData = json_decode($questionJson, true);
+    if (!is_array($questionData)) {
+        throw new Exception('question_data must be valid JSON');
+    }
+
+    $draft = QuestionFactoryHelper::getDraftById($draftId);
+    if (!$draft) {
+        throw new Exception('Draft not found');
+    }
+
+    // Preserve immutable routing fields unless explicitly provided.
+    $existing = $draft['question_data'] ?? [];
+    if (!isset($questionData['section']) && isset($existing['section'])) {
+        $questionData['section'] = $existing['section'];
+    }
+    if (!isset($questionData['part']) && isset($existing['part'])) {
+        $questionData['part'] = $existing['part'];
+    }
+
+    $questionData['_exclude_draft_id'] = $draftId;
+    $validation = QuestionFactoryHelper::validateQuestion($questionData);
+    $rating = QuestionFactoryHelper::rateQuestion($questionData, $validation);
+
+    $ok = QuestionFactoryHelper::updateDraftPayload($draftId, $questionData, $validation, $rating);
+    if (!$ok) {
+        throw new Exception('Failed to update draft');
+    }
+
+    echo json_encode(['success' => true, 'draft_id' => $draftId, 'validation' => $validation, 'rating' => $rating]);
+}
+
+/**
+ * Action: regenerate
+ * Input: draft_id, difficulty (optional), skill_focus (optional)
+ * Output: { success: true, new_draft_id: X }
+ */
+function handleRegenerateDraft()
+{
+    $draftId = intval(requireParam('draft_id'));
+    if ($draftId <= 0) {
+        throw new Exception('Invalid draft_id');
+    }
+
+    $draft = QuestionFactoryHelper::getDraftById($draftId);
+    if (!$draft) {
+        throw new Exception('Draft not found');
+    }
+
+    $qd = $draft['question_data'] ?? [];
+    $section = (string)($draft['section'] ?? ($qd['section'] ?? 'structure'));
+    $part = (string)($qd['part'] ?? ($draft['part'] ?? 'a'));
+
+    $difficulty = reqParam('difficulty', null);
+    $skillFocus = reqParam('skill_focus', null);
+    $difficulty = is_string($difficulty) ? trim($difficulty) : null;
+    $skillFocus = is_string($skillFocus) ? trim($skillFocus) : null;
+    if ($difficulty) {
+        assertIn($difficulty, ['easy', 'medium', 'hard'], 'difficulty');
+    }
+
+    $options = [];
+    if ($difficulty) {
+        $options['difficulty'] = $difficulty;
+    }
+    if ($skillFocus) {
+        $options['skill_focus'] = $skillFocus;
+    }
+
+    $generated = QuestionFactoryHelper::generateQuestions($section, $part, 1, $options);
+    if (empty($generated) || !is_array($generated)) {
+        throw new Exception('Regeneration failed');
+    }
+
+    $q = $generated[0];
+    $validation = QuestionFactoryHelper::validateQuestion($q);
+    $rating = QuestionFactoryHelper::rateQuestion($q, $validation);
+
+    // Save new draft regardless of pass/fail; pipeline normally only saves passed.
+    // For safety, still save only if passes plagiarism.
+    if (!($validation['passes'] ?? false)) {
+        throw new Exception('Regenerated question failed validation');
+    }
+    $newDraftId = QuestionFactoryHelper::saveToDraft($q, $validation, $rating);
+    if ($newDraftId <= 0) {
+        throw new Exception('Failed to save regenerated draft');
+    }
+
+    echo json_encode(['success' => true, 'new_draft_id' => $newDraftId]);
 }
 
 /**

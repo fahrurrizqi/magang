@@ -19,6 +19,17 @@ declare(strict_types=1);
 $isCli = PHP_SAPI === 'cli';
 $isWeb = !$isCli;
 
+// Web access should be admin-only (CLI remains unrestricted).
+if ($isWeb) {
+    session_start();
+    if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+        http_response_code(403);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo "Access denied. Please log in as admin first.";
+        exit(1);
+    }
+}
+
 // Enable ANSI colors on Windows terminals when possible.
 if ($isCli && function_exists('sapi_windows_vt100_support')) {
     @sapi_windows_vt100_support(STDOUT, true);

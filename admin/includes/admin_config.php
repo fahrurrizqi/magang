@@ -50,6 +50,12 @@ function getAdminNavigation()
             'description' => 'AI-powered question generation pipeline',
             'group' => 'ai'
         ],
+        'questions_factory_setup.php' => [
+            'icon' => 'fa-wrench',
+            'title' => 'Questions Factory Setup',
+            'description' => 'Run required migrations and seed reference examples',
+            'group' => 'ai'
+        ],
         'ai_generator_structure.php' => [
             'icon' => 'fa-sitemap',
             'title' => 'AI Generator Structure',
