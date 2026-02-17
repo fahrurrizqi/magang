@@ -1,4 +1,3 @@
-#!/usr/bin/env php
 <?php
 /**
  * Reference Questions Seeder (CLI or Web)
@@ -18,6 +17,41 @@ declare(strict_types=1);
 
 $isCli = PHP_SAPI === 'cli';
 $isWeb = !$isCli;
+
+// In web context: avoid any accidental output before headers/session.
+if ($isWeb) {
+    // Prevent "headers already sent" from whitespace/BOM.
+    if (!ob_get_level()) {
+        ob_start();
+    }
+
+    // Make failures observable even if display_errors is off.
+    set_exception_handler(static function (Throwable $e): void {
+        http_response_code(500);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo "Unhandled exception: " . $e->getMessage() . "\n\n";
+        echo $e->getFile() . ':' . $e->getLine() . "\n";
+        echo $e->getTraceAsString() . "\n";
+        exit(1);
+    });
+
+    register_shutdown_function(static function (): void {
+        $err = error_get_last();
+        if ($err === null) {
+            return;
+        }
+
+        $fatalTypes = [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR];
+        if (!in_array((int) ($err['type'] ?? 0), $fatalTypes, true)) {
+            return;
+        }
+
+        http_response_code(500);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo "Fatal error: " . ($err['message'] ?? 'unknown') . "\n";
+        echo ($err['file'] ?? '') . ':' . (string) ($err['line'] ?? '') . "\n";
+    });
+}
 
 // Web access should be admin-only (CLI remains unrestricted).
 if ($isWeb) {
