@@ -385,15 +385,24 @@ $listeningSkills = [
                 <div class="card">
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <h5 class="mb-0">Recent Drafts</h5>
-                        <button class="btn btn-sm btn-outline-secondary" onclick="loadDrafts()">
-                            <i class="bi bi-arrow-clockwise"></i> Refresh
-                        </button>
+                        <div>
+                            <button class="btn btn-sm btn-success me-2" id="btnBulkApprove" onclick="bulkApprove()" disabled>
+                                <i class="bi bi-check-all"></i> Bulk Approve
+                            </button>
+                            <button class="btn btn-sm btn-primary me-2" id="btnBulkPublish" onclick="bulkPublish()" disabled>
+                                <i class="bi bi-cloud-upload"></i> Bulk Publish
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary" onclick="loadDrafts()">
+                                <i class="bi bi-arrow-clockwise"></i> Refresh
+                            </button>
+                        </div>
                     </div>
                     <div class="card-body">
                         <div class="table-responsive">
                             <table class="table table-hover" id="draftsTable">
                                 <thead>
                                     <tr>
+                                        <th width="40"><input type="checkbox" class="form-check-input" id="selectAllDrafts" onclick="toggleSelectAll()"></th>
                                         <th>ID</th>
                                         <th>Section</th>
                                         <th>Question</th>
@@ -711,8 +720,15 @@ $listeningSkills = [
                                 'published': 'bg-primary'
                             }[d.status] || 'bg-secondary';
                             
+                            // Only allow selection for pending and approved drafts
+                            let checkbox = '<input type="checkbox" class="form-check-input" disabled>';
+                            if (d.status === 'pending' || d.status === 'approved') {
+                                checkbox = `<input type="checkbox" class="form-check-input draft-checkbox" value="${d.id}" data-status="${d.status}" onchange="updateBulkButton()">`;
+                            }
+
                             html += `
                                 <tr>
+                                    <td>${checkbox}</td>
                                     <td>${d.id}</td>
                                     <td><span class="badge bg-light text-dark border">${d.section}/${d.part}</span></td>
                                     <td><div class="question-preview" title="${d.question_text}">${d.question_text}</div></td>
@@ -727,6 +743,9 @@ $listeningSkills = [
                                             ${d.status === 'approved' ? `
                                                 <button class="btn btn-outline-primary" onclick="publishDraft(${d.id})" title="Publish"><i class="bi bi-cloud-upload"></i></button>
                                             ` : ''}
+                                            ${d.status === 'published' ? `
+                                                <button class="btn btn-outline-danger" onclick="unpublishDraft(${d.id})" title="Unpublish"><i class="bi bi-cloud-slash"></i></button>
+                                            ` : ''}
                                             <button class="btn btn-outline-secondary" onclick="viewDraft(${d.id})" title="View"><i class="bi bi-eye"></i></button>
                                         </div>
                                     </td>
@@ -734,8 +753,174 @@ $listeningSkills = [
                             `;
                         });
                         tbody.innerHTML = html;
+                        
+                        // Reset select all checkbox
+                        const selectAll = document.getElementById('selectAllDrafts');
+                        if (selectAll) {
+                            selectAll.checked = false;
+                            selectAll.indeterminate = false;
+                        }
+                        updateBulkButton();
                     }
                 });
+        }
+
+        function toggleSelectAll() {
+            const selectAll = document.getElementById('selectAllDrafts');
+            const checkboxes = document.querySelectorAll('.draft-checkbox');
+            checkboxes.forEach(cb => cb.checked = selectAll.checked);
+            updateBulkButton();
+        }
+
+        function updateBulkButton() {
+            const checkboxes = document.querySelectorAll('.draft-checkbox:checked');
+            const btnApprove = document.getElementById('btnBulkApprove');
+            const btnPublish = document.getElementById('btnBulkPublish');
+            
+            let hasPending = false;
+            let hasApproved = false;
+            let hasOther = false;
+
+            checkboxes.forEach(cb => {
+                const status = cb.getAttribute('data-status');
+                if (status === 'pending') hasPending = true;
+                else if (status === 'approved') hasApproved = true;
+                else hasOther = true;
+            });
+
+            if (btnApprove) {
+                // Can only approve if we have pending items and NO approved items (mixed selection not supported for safety)
+                // Actually, we could just ignore non-pending, but let's be strict to avoid confusion
+                const canApprove = hasPending && !hasApproved && !hasOther;
+                btnApprove.disabled = !canApprove;
+                btnApprove.innerHTML = `<i class="bi bi-check-all"></i> Bulk Approve (${canApprove ? checkboxes.length : 0})`;
+            }
+
+            if (btnPublish) {
+                // Can only publish if we have approved items and NO pending items
+                const canPublish = hasApproved && !hasPending && !hasOther;
+                btnPublish.disabled = !canPublish;
+                btnPublish.innerHTML = `<i class="bi bi-cloud-upload"></i> Bulk Publish (${canPublish ? checkboxes.length : 0})`;
+            }
+            
+            // Update select all state
+            const allCheckboxes = document.querySelectorAll('.draft-checkbox');
+            const selectAll = document.getElementById('selectAllDrafts');
+            if (selectAll && allCheckboxes.length > 0) {
+                if (checkboxes.length === 0) {
+                    selectAll.checked = false;
+                    selectAll.indeterminate = false;
+                } else if (checkboxes.length === allCheckboxes.length) {
+                    selectAll.checked = true;
+                    selectAll.indeterminate = false;
+                } else {
+                    selectAll.checked = false;
+                    selectAll.indeterminate = true;
+                }
+            }
+        }
+
+        function bulkApprove() {
+            const checkboxes = document.querySelectorAll('.draft-checkbox:checked');
+            if (checkboxes.length === 0) return;
+
+            // Filter for pending only, just in case
+            const ids = [];
+            checkboxes.forEach(cb => {
+                if (cb.getAttribute('data-status') === 'pending') {
+                    ids.push(cb.value);
+                }
+            });
+
+            if (ids.length === 0) return;
+            
+            if (!confirm(`Are you sure you want to approve ${ids.length} selected drafts?`)) return;
+
+            const btn = document.getElementById('btnBulkApprove');
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Approving...';
+
+            const formData = new FormData();
+            formData.append('action', 'approve_bulk');
+            formData.append('draft_ids', ids.join(','));
+
+            fetch('ajax_questions_factory.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast('Bulk Action Complete', `Approved ${data.count} drafts.`);
+                    loadDrafts();
+                } else {
+                    alert('Error: ' + (data.error || 'Bulk approve failed'));
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                }
+            })
+            .catch(err => {
+                alert('Error: ' + err.message);
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            });
+        }
+
+        function bulkPublish() {
+            const checkboxes = document.querySelectorAll('.draft-checkbox:checked');
+            if (checkboxes.length === 0) return;
+
+            // Filter for approved only
+            const ids = [];
+            checkboxes.forEach(cb => {
+                if (cb.getAttribute('data-status') === 'approved') {
+                    ids.push(cb.value);
+                }
+            });
+
+            if (ids.length === 0) return;
+            
+            if (!confirm(`Are you sure you want to PUBLISH ${ids.length} selected drafts to the live database?`)) return;
+
+            const btn = document.getElementById('btnBulkPublish');
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Publishing...';
+
+            const formData = new FormData();
+            formData.append('action', 'publish_bulk');
+            formData.append('draft_ids', ids.join(','));
+
+            fetch('ajax_questions_factory.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    let msg = `Published: ${data.published}, Failed: ${data.failed}`;
+                    if (data.failed > 0) {
+                        // Show first few errors
+                        const errors = data.results.filter(r => !r.success).map(r => `ID ${r.id}: ${r.error}`).slice(0, 3).join('\n');
+                        msg += `\nErrors:\n${errors}`;
+                        if (data.failed > 3) msg += '\n...';
+                        alert(msg); // Alert for errors so they are seen
+                    } else {
+                        showToast('Bulk Publish Complete', msg);
+                    }
+                    loadDrafts();
+                } else {
+                    alert('Error: ' + (data.error || 'Bulk publish failed'));
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                }
+            })
+            .catch(err => {
+                alert('Error: ' + err.message);
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            });
         }
 
         function updateStatus(id, status) {
@@ -779,6 +964,31 @@ $listeningSkills = [
                 } else {
                     alert('Error: ' + data.error);
                 }
+            });
+        }
+
+        function unpublishDraft(id) {
+            if (!confirm('Unpublish draft ' + id + '? This will delete the published question from production.')) return;
+            
+            const formData = new FormData();
+            formData.append('action', 'unpublish');
+            formData.append('draft_id', id);
+            
+            fetch('ajax_questions_factory.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast('Unpublished', 'Draft reverted to approved status');
+                    loadDrafts();
+                } else {
+                    alert('Error: ' + (data.error || 'Failed to unpublish'));
+                }
+            })
+            .catch(err => {
+                alert('Error: ' + err.message);
             });
         }
         

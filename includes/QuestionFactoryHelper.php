@@ -969,51 +969,107 @@ PROMPT;
         return 0;
     }
 
-    /**
-     * Stage 5: Publisher
-     * Move approved question to production table
-     */
-    public static function publishQuestion($draftId)
-    {
-        global $conn;
+     /**
+      * Map section name to production table name.
+      * Server-side allowlist only - do NOT accept from client.
+      * 
+      * @param string $section One of: 'structure', 'reading', 'listening'
+      * @return string Production table name
+      * @throws Exception if section is not in allowlist
+      */
+     private static function getSectionProductionTable(string $section): string
+     {
+         $allowlist = [
+             'structure' => 'soal_structure',
+             'reading' => 'soal_reading',
+             'listening' => 'soal_listening',
+         ];
 
-        // Get draft data
-        $stmt = $conn->prepare("SELECT * FROM ai_question_drafts WHERE id = ? AND status = 'approved'");
-        $stmt->bind_param("i", $draftId);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $draft = $result->fetch_assoc();
+         if (!isset($allowlist[$section])) {
+             throw new Exception("Unknown or disallowed section: {$section}");
+         }
 
-        if (!$draft) {
-            throw new Exception("Draft not found or not approved");
-        }
+         return $allowlist[$section];
+     }
 
-        $section = $draft['section'];
-        $questionData = json_decode($draft['question_data'] ?? '{}', true) ?: [];
-        $options = $questionData['options'] ?? [];
+     /**
+      * Stage 5: Publisher
+      * Move approved question to production table and store traceability metadata
+      */
+     public static function publishQuestion($draftId)
+     {
+         global $conn;
 
-        // Insert into appropriate production table
-        switch ($section) {
-            case 'structure':
-                $insertId = self::publishToStructure($draft, $questionData, $options);
-                break;
-            case 'reading':
-                $insertId = self::publishToReading($draft, $questionData, $options);
-                break;
-            case 'listening':
-                $insertId = self::publishToListening($draft, $questionData, $options);
-                break;
-            default:
-                throw new Exception("Unknown section: {$section}");
-        }
+         // Get draft data
+         $stmt = $conn->prepare("SELECT * FROM ai_question_drafts WHERE id = ? AND status = 'approved'");
+         $stmt->bind_param("i", $draftId);
+         $stmt->execute();
+         $result = $stmt->get_result();
+         $draft = $result->fetch_assoc();
 
-        // Update draft status
-        $stmt = $conn->prepare("UPDATE ai_question_drafts SET status = 'published', published_at = NOW() WHERE id = ?");
-        $stmt->bind_param("i", $draftId);
-        $stmt->execute();
+         if (!$draft) {
+             throw new Exception("Draft not found or not approved");
+         }
 
-        return $insertId;
-    }
+         $section = $draft['section'];
+         $questionData = json_decode($draft['question_data'] ?? '{}', true) ?: [];
+         $options = $questionData['options'] ?? [];
+
+         // Insert into appropriate production table
+         switch ($section) {
+             case 'structure':
+                 $insertId = self::publishToStructure($draft, $questionData, $options);
+                 break;
+             case 'reading':
+                 $insertId = self::publishToReading($draft, $questionData, $options);
+                 break;
+             case 'listening':
+                 $insertId = self::publishToListening($draft, $questionData, $options);
+                 break;
+             default:
+                 throw new Exception("Unknown section: {$section}");
+         }
+
+         // Validate insertId - must be > 0
+         $insertId = (int)$insertId;
+         if ($insertId <= 0) {
+             throw new Exception("Failed to obtain production insert ID. Question may not have been inserted.");
+         }
+
+         // Get production table name via allowlist
+         $productionTable = self::getSectionProductionTable($section);
+
+         // Prepare metadata to store in draft's question_data JSON
+         $publishedAt = date('Y-m-d H:i:s'); // MySQL timestamp format for consistency
+         $metadata = [
+             'section' => $section,
+             'production_table' => $productionTable,
+             'production_id' => $insertId,
+             'published_at' => $publishedAt,
+         ];
+
+         // Update draft with traceability metadata in question_data JSON
+         // Safely decode existing JSON, add _published, re-encode
+         $existingData = json_decode($draft['question_data'] ?? '{}', true);
+         if (!is_array($existingData)) {
+             $existingData = [];
+         }
+         $existingData['_published'] = $metadata;
+
+         $updatedQuestionJson = json_encode($existingData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+         // Update draft status and persist traceability metadata
+         $stmt = $conn->prepare("UPDATE ai_question_drafts SET status = 'published', published_at = NOW(), question_data = ? WHERE id = ?");
+         if (!$stmt) {
+             throw new Exception("Failed to prepare draft update statement");
+         }
+         $stmt->bind_param("si", $updatedQuestionJson, $draftId);
+         if (!$stmt->execute()) {
+             throw new Exception("Failed to update draft with traceability metadata: " . $conn->error);
+         }
+
+         return $insertId;
+     }
 
     private static function publishToStructure($draft, $questionData, $options)
     {
@@ -1423,6 +1479,48 @@ PROMPT;
     }
 
     /**
+     * Bulk approve drafts
+     * Only approves drafts that are currently 'pending'.
+     * 
+     * @param array $draftIds List of draft IDs to approve
+     * @return array {updated: int, skipped: int}
+     */
+    public static function bulkApproveDrafts(array $draftIds): array
+    {
+        global $conn;
+        
+        if (empty($draftIds)) {
+            return ['updated' => 0, 'skipped' => 0];
+        }
+        
+        // Sanitize IDs
+        $ids = array_map('intval', $draftIds);
+        $ids = array_filter($ids, function($id) { return $id > 0; });
+        
+        if (empty($ids)) {
+            return ['updated' => 0, 'skipped' => 0];
+        }
+        
+        $idList = implode(',', $ids);
+        
+        // Count how many are pending (potential updates)
+        $sqlCount = "SELECT COUNT(*) as cnt FROM ai_question_drafts WHERE id IN ($idList) AND status = 'pending'";
+        $res = $conn->query($sqlCount);
+        $row = $res->fetch_assoc();
+        $pendingCount = (int)($row['cnt'] ?? 0);
+        
+        // Perform update
+        $sqlUpdate = "UPDATE ai_question_drafts SET status = 'approved', updated_at = CURRENT_TIMESTAMP WHERE id IN ($idList) AND status = 'pending'";
+        $conn->query($sqlUpdate);
+        $affected = $conn->affected_rows;
+        
+        return [
+            'updated' => $affected,
+            'skipped' => count($ids) - $affected
+        ];
+    }
+
+    /**
      * Full pipeline: Generate, Validate, Rate, and Save
      */
     public static function runPipeline($section, $part, $count = 5, $options = [])
@@ -1478,5 +1576,118 @@ PROMPT;
         }
 
         return $results;
+    }
+
+    /**
+     * Unpublish a published question and restore draft to approved status.
+     * 
+     * Safely removes the question from production table and reverts the draft.
+     * Uses allowlisted table validation and prepared statements for safety.
+     * 
+     * @param int $draftId The draft ID (must be published)
+     * @return bool True on success
+     * @throws Exception If draft not found, not published, missing/invalid metadata, or delete fails
+     */
+    public static function unpublishQuestion(int $draftId): bool
+    {
+        global $conn;
+
+        if ($draftId <= 0) {
+            throw new Exception("Invalid draft ID: {$draftId}");
+        }
+
+        // Load draft (require published status)
+        $stmt = $conn->prepare("SELECT * FROM ai_question_drafts WHERE id = ? AND status = 'published'");
+        if (!$stmt) {
+            throw new Exception("Failed to prepare draft lookup statement");
+        }
+        $stmt->bind_param("i", $draftId);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $draft = $result->fetch_assoc();
+        $stmt->close();
+
+        if (!$draft) {
+            throw new Exception("Draft not found or not in published status (id={$draftId})");
+        }
+
+        // Decode question_data JSON
+        $questionData = json_decode($draft['question_data'] ?? '{}', true);
+        if (!is_array($questionData)) {
+            throw new Exception("Invalid or missing question_data JSON in draft");
+        }
+
+        // Extract _published metadata
+        $published = $questionData['_published'] ?? null;
+        if (!is_array($published)) {
+            throw new Exception("Missing _published metadata in question_data");
+        }
+
+        // Validate and extract production_table
+        $productionTable = $published['production_table'] ?? null;
+        if (!is_string($productionTable) || trim($productionTable) === '') {
+            throw new Exception("Missing or invalid production_table in _published metadata");
+        }
+
+        // Validate production_table against allowlist
+        $allowedTables = [
+            'soal_structure',
+            'soal_reading',
+            'soal_listening',
+        ];
+        if (!in_array($productionTable, $allowedTables, true)) {
+            throw new Exception("Invalid production_table: {$productionTable}");
+        }
+
+        // Validate and extract production_id
+        $productionId = (int)($published['production_id'] ?? 0);
+        if ($productionId <= 0) {
+            throw new Exception("Invalid or missing production_id in _published metadata");
+        }
+
+        // Delete the production row using prepared statement
+        // Primary key column is 'id_soal' in all production tables (confirmed from AntiPlagiarismHelper)
+        $deleteStmt = $conn->prepare("DELETE FROM `{$productionTable}` WHERE id_soal = ?");
+        if (!$deleteStmt) {
+            throw new Exception("Failed to prepare delete statement for {$productionTable}");
+        }
+        $deleteStmt->bind_param("i", $productionId);
+        if (!$deleteStmt->execute()) {
+            $deleteStmt->close();
+            throw new Exception("Failed to delete from production table {$productionTable}: " . $conn->error);
+        }
+
+        // Verify deletion affected exactly 1 row
+        $affectedRows = $conn->affected_rows;
+        $deleteStmt->close();
+
+        if ($affectedRows === 0) {
+            throw new Exception("Production row not found or already deleted (table={$productionTable}, id_soal={$productionId})");
+        }
+
+        if ($affectedRows !== 1) {
+            throw new Exception("Unexpected delete result: {$affectedRows} rows affected (expected 1)");
+        }
+
+        // Update question_data to include unpublished_at timestamp
+        $unpublishedAt = date('Y-m-d H:i:s');
+        $questionData['_published']['unpublished_at'] = $unpublishedAt;
+        $updatedQuestionJson = json_encode($questionData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        // Update draft: revert to approved status, clear published_at, update question_data
+        $updateStmt = $conn->prepare(
+            "UPDATE ai_question_drafts SET status = 'approved', published_at = NULL, question_data = ? WHERE id = ?"
+        );
+        if (!$updateStmt) {
+            throw new Exception("Failed to prepare draft update statement");
+        }
+        $updateStmt->bind_param("si", $updatedQuestionJson, $draftId);
+        if (!$updateStmt->execute()) {
+            $updateStmt->close();
+            throw new Exception("Failed to update draft status: " . $conn->error);
+        }
+        $updateStmt->close();
+
+        return true;
     }
 }

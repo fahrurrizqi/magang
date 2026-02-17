@@ -62,12 +62,24 @@ try {
             handleApprove();
             break;
 
+        case 'approve_bulk':
+            handleApproveBulk();
+            break;
+
+        case 'publish_bulk':
+            handlePublishBulk();
+            break;
+
         case 'reject':
             handleReject();
             break;
 
         case 'publish':
             handlePublish();
+            break;
+
+        case 'unpublish':
+            handleUnpublish();
             break;
 
         case 'stats':
@@ -490,6 +502,133 @@ function handleApprove()
 }
 
 /**
+ * Action: approve_bulk
+ * Input: draft_ids (array or comma-separated string)
+ * Output: { success: true, count: X, requested: Y }
+ */
+function handleApproveBulk()
+{
+    $idsRaw = requireParam('draft_ids');
+    
+    $ids = [];
+    if (is_array($idsRaw)) {
+        $ids = $idsRaw;
+    } elseif (is_string($idsRaw)) {
+        // Handle comma-separated string
+        $ids = explode(',', $idsRaw);
+    }
+    
+    // Clean and validate IDs
+    $validIds = [];
+    foreach ($ids as $id) {
+        $id = intval($id);
+        if ($id > 0) {
+            $validIds[] = $id;
+        }
+    }
+    
+    $validIds = array_unique($validIds);
+    
+    if (empty($validIds)) {
+        throw new Exception('No valid draft IDs provided');
+    }
+    
+    if (count($validIds) > 200) {
+        throw new Exception('Batch size limit exceeded (max 200)');
+    }
+    
+    $result = QuestionFactoryHelper::bulkApproveDrafts($validIds);
+
+    echo json_encode([
+        'success' => true, 
+        'count' => $result['updated'], 
+        'skipped' => $result['skipped'],
+        'requested' => count($validIds)
+    ]);
+}
+
+/**
+ * Action: publish_bulk
+ * Input: draft_ids (array or comma-separated string)
+ * Output: { success: true, published: X, failed: Y, results: [...] }
+ */
+function handlePublishBulk()
+{
+    $idsRaw = requireParam('draft_ids');
+    
+    $ids = [];
+    if (is_array($idsRaw)) {
+        $ids = $idsRaw;
+    } elseif (is_string($idsRaw)) {
+        $ids = explode(',', $idsRaw);
+    }
+    
+    $validIds = [];
+    foreach ($ids as $id) {
+        $id = intval($id);
+        if ($id > 0) {
+            $validIds[] = $id;
+        }
+    }
+    
+    $validIds = array_unique($validIds);
+    
+    if (empty($validIds)) {
+        throw new Exception('No valid draft IDs provided');
+    }
+    
+    if (count($validIds) > 200) {
+        throw new Exception('Batch size limit exceeded (max 200)');
+    }
+    
+    $results = [];
+    $publishedCount = 0;
+    $failedCount = 0;
+    
+    foreach ($validIds as $id) {
+        try {
+            // Check status first to avoid unnecessary exceptions if not approved
+            $draft = QuestionFactoryHelper::getDraftById($id);
+            if (!$draft || $draft['status'] !== 'approved') {
+                $results[] = [
+                    'id' => $id,
+                    'success' => false,
+                    'error' => 'Draft not found or not approved'
+                ];
+                $failedCount++;
+                continue;
+            }
+
+            $productionId = QuestionFactoryHelper::publishQuestion($id);
+            if ($productionId) {
+                $results[] = [
+                    'id' => $id,
+                    'success' => true,
+                    'production_id' => $productionId
+                ];
+                $publishedCount++;
+            } else {
+                throw new Exception('Publish returned no ID');
+            }
+        } catch (Exception $e) {
+            $results[] = [
+                'id' => $id,
+                'success' => false,
+                'error' => sanitizeExceptionMessage($e)
+            ];
+            $failedCount++;
+        }
+    }
+
+    echo json_encode([
+        'success' => true,
+        'published' => $publishedCount,
+        'failed' => $failedCount,
+        'results' => $results
+    ]);
+}
+
+/**
  * Action: reject
  * Input: draft_id, reason (optional)
  * Output: { success: true }
@@ -533,6 +672,26 @@ function handlePublish()
     }
 
     echo json_encode(['success' => true, 'production_id' => $productionId]);
+}
+
+/**
+ * Action: unpublish
+ * Input: draft_id
+ * Output: { success: true }
+ */
+function handleUnpublish()
+{
+    $draftId = intval(requireParam('draft_id'));
+    if ($draftId <= 0) {
+        throw new Exception('Invalid draft_id');
+    }
+
+    $ok = QuestionFactoryHelper::unpublishQuestion($draftId);
+    if (!$ok) {
+        throw new Exception('Unpublish failed');
+    }
+
+    echo json_encode(['success' => true]);
 }
 
 /**
