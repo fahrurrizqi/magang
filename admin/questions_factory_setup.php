@@ -30,6 +30,7 @@ $migrations = [
     'add_quality_scores_column.sql' => 'Add quality_scores column (fix)',
     'add_validation_result_column.sql' => 'Add validation_result column (fix)',
     'add_updated_at_column.sql' => 'Add updated_at column (fix)',
+    'fix_status_column.sql' => 'Fix status column ENUM (fix)',
 ];
 
 $messages = [];
