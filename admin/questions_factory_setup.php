@@ -29,6 +29,7 @@ $migrations = [
     'create_reference_questions.sql' => 'Create reference_questions table (required)',
     'add_quality_scores_column.sql' => 'Add quality_scores column (fix)',
     'add_validation_result_column.sql' => 'Add validation_result column (fix)',
+    'add_updated_at_column.sql' => 'Add updated_at column (fix)',
 ];
 
 $messages = [];
