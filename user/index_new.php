@@ -26,6 +26,7 @@ $test_history = $stmt->get_result();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo htmlspecialchars($website_title); ?> - Student Dashboard</title>
     <?php echo getFaviconHTML(); ?>
+    <?php echo getHreflangTags(); ?>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -238,7 +239,7 @@ $test_history = $stmt->get_result();
             <div class="hero-content animate-fade-in-up text-center">
                 <h1 class="display-4 fw-bold mb-3">Welcome to TOEFL ITP</h1>
                 <p class="lead mb-4">Test of English as a Foreign Language - Institutional Testing Program</p>
-                <p class="mb-4">Choose between Trial (practice sections) or Official Exam (full test with certificate)</p>
+                <p class="mb-4">Choose between Trial (practice sections) or Full Simulation (with practice certificate)</p>
             </div>
         </div>
     </section>
@@ -292,19 +293,19 @@ $test_history = $stmt->get_result();
                     <div class="col-md-6">
                         <div class="card test-card h-100 animate-fade-in-up animate-delay-1">
                             <div class="card-header text-white text-center">
-                                <h4><i class="fas fa-certificate me-2"></i>Official Exam</h4>
+                                <h4><i class="fas fa-certificate me-2"></i>Full Simulation</h4>
                             </div>
                             <div class="card-body">
                                 <ul class="list-unstyled">
                                     <li><i class="fas fa-check text-success me-2"></i>Complete all 3 sections</li>
-                                    <li><i class="fas fa-check text-success me-2"></i>Official timing (115 minutes total)</li>
-                                    <li><i class="fas fa-check text-success me-2"></i>TOEFL ITP certificate</li>
-                                    <li><i class="fas fa-check text-success me-2"></i>Recorded as official attempt</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>ITP-style timing (115 minutes total)</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Practice completion certificate</li>
+                                    <li><i class="fas fa-times text-danger me-2"></i>Not an official ETS attempt</li>
                                     <li><i class="fas fa-check text-success me-2"></i>PDF export available</li>
                                 </ul>
                                 <div class="mt-3">
                                     <a href="test.php?section=listening&start=1&type=exam" class="btn btn-exam btn-lg w-100">
-                                        <i class="fas fa-play me-2"></i>Start Official Exam
+                                        <i class="fas fa-play me-2"></i>Start Full Simulation
                                     </a>
                                     <small class="text-muted d-block mt-2 text-center">
                                         Must complete all sections in sequence
@@ -439,6 +440,12 @@ $test_history = $stmt->get_result();
                     </div>
                 <?php endif; ?>
             </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="mt-4 mb-5 text-center">
+            <?php echo getComplianceDisclaimerHTML(); ?>
         </div>
     </div>
 

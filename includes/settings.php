@@ -29,7 +29,7 @@ function getSiteSetting($key, $default = '') {
 
 // Function to get website title
 function getWebsiteTitle() {
-    return getSiteSetting('website_title', 'TOEFL ITP System');
+    return getSiteSetting('website_title', 'TOEFL® ITP Practice');
 }
 
 // Function to get website logo
@@ -65,5 +65,46 @@ function getFaviconHTML() {
         return '<link rel="icon" type="' . $type . '" href="' . htmlspecialchars($favicon) . '">';
     }
     return '';
+}
+
+function getComplianceDisclaimerHTML() {
+    $disclaimer = 'TOEFL® is a registered trademark of ETS. This website is not endorsed or approved by ETS. All test items are original simulations for educational purposes only and do not represent actual ETS test content.';
+    return '<div class="text-center small" style="opacity:0.8">' . htmlspecialchars($disclaimer) . '</div>';
+}
+
+function getCurrentLanguage() {
+    $hl = $_GET['hl'] ?? '';
+    $hl = strtolower($hl);
+    if ($hl !== 'id' && $hl !== 'en') {
+        $hl = 'en';
+    }
+    return $hl;
+}
+
+function buildUrlWithLang($lang) {
+    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    $host = $_SERVER['HTTP_HOST'] ?? '';
+    $uri = $_SERVER['REQUEST_URI'] ?? '/';
+    $parts = parse_url($uri);
+    $path = $parts['path'] ?? '/';
+    $query = [];
+    if (!empty($parts['query'])) {
+        parse_str($parts['query'], $query);
+    }
+    $query['hl'] = $lang;
+    $qs = http_build_query($query);
+    return $scheme . '://' . $host . $path . (!empty($qs) ? ('?' . $qs) : '');
+}
+
+function getHreflangTags() {
+    $current = getCurrentLanguage();
+    $alt = $current === 'en' ? 'id' : 'en';
+    $enUrl = buildUrlWithLang('en');
+    $idUrl = buildUrlWithLang('id');
+    $out = [];
+    $out[] = '<link rel="alternate" hreflang="en" href="' . htmlspecialchars($enUrl) . '">';
+    $out[] = '<link rel="alternate" hreflang="id" href="' . htmlspecialchars($idUrl) . '">';
+    $out[] = '<link rel="alternate" hreflang="x-default" href="' . htmlspecialchars($current === 'en' ? $enUrl : $idUrl) . '">';
+    return implode("\n", $out);
 }
 ?>

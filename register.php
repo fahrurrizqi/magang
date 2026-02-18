@@ -91,8 +91,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo htmlspecialchars($website_title); ?> - Register</title>
     <?php echo getFaviconHTML(); ?>
+    <?php echo getHreflangTags(); ?>
     <meta name="description"
-        content="Join our comprehensive TOEFL IBT platform. Create your free account to access practice tests, detailed score reports, and official certificates.">
+        content="Join our TOEFL ITP-style practice platform. Create your free account to access practice tests, detailed score reports, and practice certificates.">
     <meta name="keywords" content="TOEFL register, create account, English test registration, TOEFL practice">
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -525,7 +526,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                                             </li>
                                             <li>
                                                 <i class="fas fa-certificate"></i>
-                                                Official certificates
+                                                Practice certificates (non-official)
                                             </li>
                                             <li>
                                                 <i class="fas fa-mobile-alt"></i>
@@ -643,6 +644,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     <!-- Footer -->
     <footer class="footer">
         <div class="container">
+            <?php echo getComplianceDisclaimerHTML(); ?>
             <div class="footer-bottom">
                 <p>&copy; 2025 TOEFL ITP System. All rights reserved. | Developed with <span
                         style="color: white;">❤️</span> by <a href="https://frans.web.id" target="_blank"

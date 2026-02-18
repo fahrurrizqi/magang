@@ -52,6 +52,7 @@ $test_session = 'DEMO_' . $_SESSION['user_id'] . '_' . time();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo htmlspecialchars($website_title); ?> - Test Results</title>
     <?php echo getFaviconHTML(); ?>
+    <?php echo getHreflangTags(); ?>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
@@ -280,7 +281,7 @@ $test_session = 'DEMO_' . $_SESSION['user_id'] . '_' . time();
         <div class="result-container">
             <div class="text-center mb-4">
                 <span class="exam-badge">
-                    <i class="fas fa-certificate me-2"></i>Official Exam Result
+                    <i class="fas fa-certificate me-2"></i>Simulation Result • Predictive Score
                 </span>
 
                 <h1 class="mt-3">TOEFL ITP Test Results</h1>
@@ -366,16 +367,16 @@ $test_session = 'DEMO_' . $_SESSION['user_id'] . '_' . time();
 
             <!-- Certificate Section -->
             <div class="certificate-section">
-                <h3><i class="fas fa-certificate me-2"></i>Official TOEFL ITP Certificate</h3>
-                <p>This certifies that <strong><?php echo htmlspecialchars($_SESSION['full_name']); ?></strong> has
-                    completed the TOEFL Institutional Testing Program</p>
+                <h3><i class="fas fa-certificate me-2"></i>Practice Completion Certificate</h3>
+                <p>This acknowledges that <strong><?php echo htmlspecialchars($_SESSION['full_name']); ?></strong> has
+                    completed a TOEFL ITP-style practice session</p>
                 <p><strong>Total Score: <?php echo $total_score; ?> / 677</strong></p>
                 <p><strong>Proficiency Level: <?php echo $level[0]; ?></strong></p>
                 <p><small>Test Session: <?php echo $test_session; ?> | Date: <?php echo date('F j, Y'); ?></small></p>
 
                 <div class="mt-3">
                     <a href="export_pdf.php?session=<?php echo $test_session; ?>" class="btn btn-light btn-lg me-3">
-                        <i class="fas fa-download me-2"></i>Download PDF Certificate
+                        <i class="fas fa-download me-2"></i>Download Practice Certificate (Non-official)
                     </a>
                 </div>
             </div>
@@ -407,6 +408,12 @@ $test_session = 'DEMO_' . $_SESSION['user_id'] . '_' . time();
                     <i class="fas fa-home me-2"></i>Back to Dashboard
                 </a>
             </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="mt-3 mb-5 text-center">
+            <?php echo getComplianceDisclaimerHTML(); ?>
         </div>
     </div>
 

@@ -21,6 +21,7 @@ $_SESSION['LAST_ACTIVITY'] = time();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
 require_once '../includes/test_helper.php';
+require_once '../includes/PackageHelper.php';
 
 // Auth Check
 if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'student') {
@@ -33,6 +34,7 @@ $section = $_GET['section'] ?? 'listening';
 $question_num = (int) ($_GET['q'] ?? 1);
 $start_new = $_GET['start'] ?? 0;
 $test_type = $_GET['type'] ?? 'exam';
+$package_id = $_GET['package'] ?? null;
 
 if (!in_array($test_type, ['trial', 'exam'])) {
     $test_type = 'exam';
@@ -59,7 +61,13 @@ if ($start_new) {
     if ($test_type == 'trial') {
         generateTrialQuestions($_SESSION['test_session'], $_SESSION['user_id'], $section);
     } else {
-        generateRandomizedQuestions($_SESSION['test_session'], $_SESSION['user_id']);
+        $seeded = false;
+        if (!empty($package_id)) {
+            $seeded = seedTestFromPackage($_SESSION['test_session'], $_SESSION['user_id'], $package_id);
+        }
+        if (!$seeded) {
+            generateRandomizedQuestions($_SESSION['test_session'], $_SESSION['user_id']);
+        }
     }
 
     // Set section start for timer

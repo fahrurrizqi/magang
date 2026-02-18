@@ -2,13 +2,9 @@
 session_start();
 require_once 'includes/settings.php';
 
-// Don't redirect admin users - let them see the main page
-// Only redirect regular users if they try to access login/register sections directly
-
 $website_title = getWebsiteTitle();
 $website_logo = getWebsiteLogo();
 
-// Check if user is logged in for menu display purposes
 $is_logged_in = isset($_SESSION['user_id']);
 $is_admin = isset($_SESSION['role']) && $_SESSION['role'] === 'admin';
 $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
@@ -21,777 +17,1206 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo htmlspecialchars($website_title); ?> - Professional English Testing Platform</title>
     <?php echo getFaviconHTML(); ?>
+    <?php echo getHreflangTags(); ?>
     <meta name="description"
-        content="Master English proficiency with our comprehensive TOEFL Institutional Testing Program  platform. Practice listening, structure, and reading comprehension with real-time scoring.">
-    <meta name="keywords" content="TOEFL, ITP, English test, language proficiency, online testing, practice exam">
+        content="Latihan TOEFL ITP berbasis simulasi dengan paket beragam, predictive scoring, dan analisis performa cepat untuk belajar lebih terarah.">
+    <meta name="keywords" content="TOEFL ITP, latihan TOEFL ITP, simulasi TOEFL, predictive score, paket soal TOEFL">
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <!-- Swiper CSS -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
     <link href="includes/maroon-theme.css" rel="stylesheet">
 
     <style>
-        /* Hero Section with Blue/White/Yellow Theme */
-        .hero-section {
-            background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-light) 100%);
-            color: var(--white);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            position: relative;
-            overflow: hidden;
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
 
-        .hero-section::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><polygon fill="rgba(255,255,255,0.1)" points="0,1000 1000,0 1000,1000"/></svg>');
-            background-size: cover;
-        }
-
-        .hero-content {
-            position: relative;
-            z-index: 2;
-            color: white;
-        }
-
-        .hero-title {
-            font-size: 3.5rem;
-            font-weight: 800;
-            margin-bottom: 1.5rem;
-            line-height: 1.2;
-        }
-
-        .hero-subtitle {
-            font-size: 1.3rem;
-            font-weight: 300;
-            margin-bottom: 2rem;
-            opacity: 0.9;
-        }
-
-        .hero-stats {
-            display: flex;
-            gap: 2rem;
-            margin: 2rem 0;
-            flex-wrap: wrap;
-        }
-
-        .stat-item {
-            text-align: center;
-        }
-
-        .stat-number {
-            font-size: 2.5rem;
-            font-weight: 700;
-            display: block;
-            color: #ffd700;
-        }
-
-        .stat-label {
-            font-size: 0.9rem;
-            opacity: 0.8;
-        }
-
-        .cta-buttons {
-            margin-top: 2rem;
-        }
-
-        .btn-hero {
-            padding: 15px 30px;
-            font-size: 1.1rem;
-            font-weight: 600;
-            border-radius: 15px;
-            text-decoration: none;
-            display: inline-block;
-            transition: all 0.3s ease;
-            margin: 0.5rem;
-            border: 2px solid;
-        }
-
-        .btn-primary-hero {
-            background: rgba(255, 255, 255, 0.2);
-            color: white;
-            border-color: rgba(255, 255, 255, 0.3);
-        }
-
-        .btn-primary-hero:hover {
-            background: white;
-            color: var(--maroon-primary);
-            transform: translateY(-3px);
-            box-shadow: var(--shadow-hover);
-        }
-
-        .btn-secondary-hero {
-            background: transparent;
-            color: white;
-            border-color: rgba(255, 255, 255, 0.5);
-        }
-
-        .btn-secondary-hero:hover {
-            background: rgba(255, 255, 255, 0.1);
-            border-color: white;
-            transform: translateY(-3px);
-        }
-
-        /* Features Section */
-        .features-section {
-            padding: 5rem 0;
-            background: var(--light-gray);
-        }
-
-        .feature-card {
-            background: var(--white);
-            border-radius: 15px;
-            padding: 2.5rem;
-            text-align: center;
-            box-shadow: var(--shadow);
-            transition: all 0.3s ease;
-            height: 100%;
-            border: 2px solid #2859bd;
-        }
-
-        .feature-card:hover {
-            transform: translateY(-10px);
-            box-shadow: var(--shadow-hover);
-        }
-
-        .feature-icon {
-            width: 80px;
-            height: 80px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 1.5rem;
-            font-size: 2rem;
-            color: white;
-            background: linear-gradient(135deg, #2859bd, #4a7be0);
-            border: 2px solid #1a3c8a;
-        }
-
-        .feature-title {
-            font-size: 1.3rem;
-            font-weight: 600;
-            margin-bottom: 1rem;
-            color: #2859bd;
-        }
-
-        .feature-description {
-            color: #666;
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #f0f4ff;
+            color: #1f2937;
             line-height: 1.6;
         }
 
-        /* Login Section */
-        .login-section {
-            padding: 5rem 0;
-            background: var(--white);
-            color: var(--text-dark);
+        /* ===== NAVBAR ===== */
+        .tg-navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: rgba(255,255,255,0.97);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid #e5e7eb;
+            padding: 0.6rem 0;
+            transition: box-shadow 0.3s ease;
+        }
+        .tg-navbar.scrolled {
+            box-shadow: 0 2px 20px rgba(0,0,0,0.08);
+        }
+        .tg-navbar .container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+        .tg-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            color: #1e40af;
+            font-weight: 700;
+            font-size: 1.35rem;
+        }
+        .tg-brand img { height: 36px; }
+        .tg-brand i { font-size: 1.5rem; }
+
+        .tg-nav-links {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        .tg-nav-links a {
+            text-decoration: none;
+            color: #374151;
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 0.5rem 0.9rem;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+        .tg-nav-links a:hover { background: #f3f4f6; color: #1e40af; }
+        .tg-nav-links .divider {
+            width: 1px;
+            height: 20px;
+            background: #d1d5db;
+            margin: 0 0.25rem;
         }
 
-        .login-card {
-            background: var(--white);
-            border-radius: 15px;
-            padding: 2.5rem;
-            text-align: center;
-            border: 2px solid var(--maroon-primary);
-            transition: all 0.3s ease;
-            box-shadow: var(--shadow);
+        .btn-purchase {
+            background: #1e40af;
+            color: #fff !important;
+            border-radius: 999px;
+            padding: 0.5rem 1.25rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            border: none;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .btn-purchase:hover { background: #1d4ed8; transform: translateY(-1px); }
+
+        .btn-login-nav {
+            background: #fff;
+            color: #374151 !important;
+            border-radius: 999px;
+            padding: 0.5rem 1.25rem;
+            font-weight: 500;
+            font-size: 0.9rem;
+            border: 1px solid #d1d5db;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .btn-login-nav:hover { border-color: #1e40af; color: #1e40af !important; }
+
+        /* Mobile menu toggle */
+        .tg-menu-toggle {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: #374151;
+            cursor: pointer;
         }
 
-        .login-card:hover {
-            transform: translateY(-5px);
-            box-shadow: var(--shadow-hover);
+        /* ===== MAIN CONTENT WRAPPER ===== */
+        .tg-main {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 80px 1.5rem 0;
         }
 
-        .login-icon {
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, var(--maroon-primary), var(--maroon-secondary));
+        /* ===== NOTIFICATION BAR ===== */
+        .tg-notif-bar {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 16px;
+            padding: 0.75rem 1.25rem;
+            margin: 1rem 0;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.9rem;
+            color: #6b7280;
+            overflow: hidden;
+        }
+        .tg-notif-bar .notif-icon {
+            color: #1e40af;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+        .tg-notif-bar .notif-text {
+            white-space: nowrap;
+            animation: scrollNotif 12s linear infinite;
+        }
+        @keyframes scrollNotif {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+
+        /* ===== HERO CAROUSEL ===== */
+        .tg-hero-carousel {
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+        .tg-hero-slide {
+            position: relative;
+            min-height: 320px;
+            display: flex;
+            align-items: center;
+            padding: 2.5rem 3rem;
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #1e40af 100%);
+            color: #fff;
+        }
+        .tg-hero-slide.slide-2 {
+            background: linear-gradient(135deg, #1e40af 0%, #7c3aed 50%, #a855f7 100%);
+        }
+        .tg-hero-text { max-width: 55%; position: relative; z-index: 2; }
+        .tg-hero-kicker {
+            font-size: 0.8rem;
+            font-weight: 500;
+            opacity: 0.8;
+            margin-bottom: 0.5rem;
+        }
+        .tg-hero-title {
+            font-size: 2rem;
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 0.5rem;
+        }
+        .tg-hero-title .emoji { font-size: 1.8rem; }
+        .tg-hero-subtitle {
+            font-size: 1.15rem;
+            font-weight: 400;
+            opacity: 0.9;
+        }
+        .tg-hero-visual {
+            position: absolute;
+            right: 2rem;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 280px;
+            height: 200px;
             display: flex;
             align-items: center;
             justify-content: center;
-            margin: 0 auto 1.5rem;
-            font-size: 1.5rem;
-            color: white;
-            border: 2px solid var(--maroon-dark);
+            z-index: 1;
         }
-
-        .login-title {
-            font-size: 1.4rem;
-            font-weight: 600;
-            margin-bottom: 1rem;
-            color: var(--maroon-primary);
-        }
-
-        .login-description {
-            margin-bottom: 1.5rem;
-            opacity: 0.9;
-            color: #666;
-        }
-
-        .btn-login {
-            background: linear-gradient(135deg, var(--maroon-primary), var(--maroon-secondary));
-            color: white;
-            border: 2px solid var(--maroon-primary);
-            padding: 12px 25px;
-            border-radius: 12px;
-            font-weight: 600;
-            text-decoration: none;
-            display: inline-block;
-            transition: all 0.3s ease;
-        }
-
-        .btn-login:hover {
-            background: linear-gradient(135deg, var(--maroon-secondary), var(--maroon-light));
-            color: white;
-            transform: translateY(-2px);
-            box-shadow: var(--shadow-hover);
-        }
-
-        /* Footer */
-        .footer {
-            background: linear-gradient(135deg, var(--maroon-primary), var(--maroon-secondary));
-            color: white;
-            padding: 3rem 0 1rem;
-            border-top: 2px solid var(--maroon-dark);
-        }
-
-        .footer-bottom {
-            border-top: 1px solid rgba(255, 255, 255, 0.2);
-            padding-top: 1rem;
+        .tg-hero-visual .big-text {
+            font-size: 5rem;
+            font-weight: 900;
+            opacity: 0.15;
+            color: #fff;
+            line-height: 1;
             text-align: center;
-            color: #ffcccc;
+        }
+        .swiper-pagination-fraction {
+            background: rgba(0,0,0,0.4);
+            color: #fff;
+            border-radius: 999px;
+            padding: 0.2rem 0.6rem;
+            font-size: 0.8rem;
+            width: auto;
+            left: auto;
+            right: 1rem;
+            bottom: 1rem;
+        }
+        .swiper-button-next, .swiper-button-prev {
+            color: #fff;
+            background: rgba(0,0,0,0.3);
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+        }
+        .swiper-button-next::after, .swiper-button-prev::after { font-size: 14px; }
+
+        /* ===== CATEGORY ICONS ===== */
+        .tg-category-row {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            padding: 1.5rem 0;
+            flex-wrap: wrap;
+        }
+        .tg-cat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.4rem;
+            text-decoration: none;
+            color: #374151;
+            transition: all 0.2s;
+        }
+        .tg-cat-item:hover { color: #1e40af; transform: translateY(-3px); }
+        .tg-cat-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            color: #fff;
+            font-weight: 700;
+        }
+        .tg-cat-icon.listening { background: #1e40af; }
+        .tg-cat-icon.structure { background: #dc2626; }
+        .tg-cat-icon.reading { background: #7c3aed; }
+        .tg-cat-icon.trial { background: #059669; }
+        .tg-cat-icon.packages { background: #ea580c; }
+        .tg-cat-icon.dashboard { background: #0891b2; }
+        .tg-cat-label { font-size: 0.8rem; font-weight: 500; }
+
+        /* ===== STUDY LESSONS SECTION ===== */
+        .tg-study-section {
+            background: linear-gradient(135deg, #dcfce7 0%, #d1fae5 100%);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+        }
+        .tg-study-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.25rem;
+        }
+        .tg-badge-new {
+            background: #16a34a;
+            color: #fff;
+            border-radius: 999px;
+            padding: 0.2rem 0.75rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+        .tg-badge-new .dot {
+            width: 6px;
+            height: 6px;
+            background: #fff;
+            border-radius: 50%;
+            animation: pulse-dot 1.5s infinite;
+        }
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        .tg-study-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #1f2937;
+        }
+        .tg-study-subtitle {
+            font-size: 0.85rem;
+            color: #6b7280;
+            margin-bottom: 1rem;
+        }
+        .tg-study-see-more {
+            color: #1f2937;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-decoration: none;
+            float: right;
+            margin-top: -2rem;
+        }
+        .tg-study-see-more:hover { color: #1e40af; }
+
+        .tg-lesson-cards {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+            overflow-x: auto;
+            padding-bottom: 0.5rem;
+        }
+        .tg-lesson-card {
+            min-width: 180px;
+            background: #fff;
+            border-radius: 14px;
+            overflow: hidden;
+            text-decoration: none;
+            color: #1f2937;
+            transition: all 0.2s;
+            border: 1px solid #e5e7eb;
+            flex-shrink: 0;
+        }
+        .tg-lesson-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.1); color: #1f2937; }
+        .tg-lesson-thumb {
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            color: #fff;
+        }
+        .tg-lesson-thumb.listening-bg { background: linear-gradient(135deg, #1e3a5f, #1e40af); }
+        .tg-lesson-thumb.structure-bg { background: linear-gradient(135deg, #7f1d1d, #dc2626); }
+        .tg-lesson-thumb.reading-bg { background: linear-gradient(135deg, #4c1d95, #7c3aed); }
+        .tg-lesson-thumb.overview-bg { background: linear-gradient(135deg, #0f172a, #334155); }
+        .tg-lesson-card-body { padding: 0.75rem; font-size: 0.82rem; font-weight: 600; }
+
+        .tg-practice-links {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+        }
+        .tg-practice-link {
+            background: #fff;
+            border-radius: 14px;
+            padding: 0.9rem 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-decoration: none;
+            color: #1f2937;
+            font-weight: 600;
+            font-size: 0.9rem;
+            border: 1px solid #e5e7eb;
+            transition: all 0.2s;
+        }
+        .tg-practice-link:hover { border-color: #1e40af; color: #1e40af; transform: translateX(4px); }
+        .tg-practice-link .link-icon { font-size: 1.1rem; flex-shrink: 0; }
+        .tg-practice-link .chevron { margin-left: auto; color: #9ca3af; }
+
+        /* ===== REVIEWS SECTION ===== */
+        .tg-reviews-section {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+        }
+        .tg-reviews-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+        }
+        .tg-reviews-title { font-size: 1.1rem; font-weight: 700; }
+        .tg-review-card {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+        }
+        .tg-review-badge {
+            background: #e5e7eb;
+            border-radius: 6px;
+            padding: 0.15rem 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #374151;
+            display: inline-block;
+            margin-right: 0.5rem;
+        }
+        .tg-review-score { font-weight: 700; font-size: 1.1rem; }
+        .tg-review-text { font-size: 0.9rem; color: #4b5563; margin-top: 0.5rem; line-height: 1.6; }
+        .tg-write-review {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+            padding: 1rem 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .tg-write-review span { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; color: #6b7280; }
+        .btn-write-review {
+            background: #1f2937;
+            color: #fff;
+            border-radius: 999px;
+            padding: 0.45rem 1.1rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: none;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .btn-write-review:hover { background: #374151; color: #fff; }
+
+        /* ===== FEATURES SECTION (Key Features at a Glance) ===== */
+        .tg-features-section {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+        }
+        .tg-features-title {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+        .tg-features-title .icon {
+            width: 28px;
+            height: 28px;
+            background: #1e40af;
+            color: #fff;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+        }
+        .tg-feature-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1.1rem 1.25rem;
+            background: #f9fafb;
+            border-radius: 14px;
+            margin-bottom: 0.75rem;
+            transition: all 0.2s;
+        }
+        .tg-feature-item:hover { background: #f0f4ff; transform: translateX(4px); }
+        .tg-feature-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            flex-shrink: 0;
+            background: #e8efff;
+        }
+        .tg-feature-info h6 { font-weight: 600; margin: 0 0 0.15rem; font-size: 0.95rem; }
+        .tg-feature-info p { margin: 0; font-size: 0.82rem; color: #6b7280; }
+
+        /* ===== FAQ SECTION ===== */
+        .tg-faq-section {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+        }
+        .tg-faq-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 1.25rem; }
+        .tg-faq-item {
+            border-bottom: 1px solid #f3f4f6;
+            padding: 1rem 0;
+        }
+        .tg-faq-item:last-child { border-bottom: none; }
+        .tg-faq-question {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            cursor: pointer;
+            width: 100%;
+            background: none;
+            border: none;
+            text-align: left;
+            font-size: 0.92rem;
+            font-weight: 500;
+            color: #1f2937;
+            padding: 0;
+        }
+        .tg-faq-question .q-icon {
+            width: 28px;
+            height: 28px;
+            background: #e8efff;
+            color: #1e40af;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .tg-faq-question .chevron {
+            margin-left: auto;
+            color: #9ca3af;
+            transition: transform 0.3s;
+        }
+        .tg-faq-question.active .chevron { transform: rotate(180deg); }
+        .tg-faq-answer {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease, padding 0.3s ease;
+            font-size: 0.88rem;
+            color: #6b7280;
+            line-height: 1.7;
+            padding-left: 3rem;
+        }
+        .tg-faq-answer.open { max-height: 200px; padding-top: 0.75rem; }
+
+        /* ===== PACKAGES / LOGIN SECTION ===== */
+        .tg-packages-section {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+        }
+        .tg-section-header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+        .tg-section-header h2 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 0.35rem;
+        }
+        .tg-section-header p { color: #6b7280; font-size: 0.9rem; }
+
+        .tg-package-card {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 16px;
+            padding: 1.75rem;
+            text-align: center;
+            transition: all 0.3s;
+            height: 100%;
+        }
+        .tg-package-card:hover { border-color: #1e40af; transform: translateY(-5px); box-shadow: 0 12px 30px rgba(30,64,175,0.1); }
+        .tg-package-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #1e40af, #3b82f6);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            font-size: 1.5rem;
+        }
+        .tg-package-card h5 { font-weight: 700; margin-bottom: 0.5rem; font-size: 1.05rem; }
+        .tg-package-card p { font-size: 0.85rem; color: #6b7280; margin-bottom: 1rem; }
+        .btn-tg-primary {
+            background: #1e40af;
+            color: #fff;
+            border-radius: 999px;
+            padding: 0.5rem 1.25rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: none;
+            text-decoration: none;
+            transition: all 0.2s;
+            display: inline-block;
+        }
+        .btn-tg-primary:hover { background: #1d4ed8; color: #fff; transform: translateY(-1px); }
+        .btn-tg-outline {
+            background: #fff;
+            color: #1e40af;
+            border-radius: 999px;
+            padding: 0.5rem 1.25rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: 1px solid #1e40af;
+            text-decoration: none;
+            transition: all 0.2s;
+            display: inline-block;
+        }
+        .btn-tg-outline:hover { background: #e8efff; color: #1e40af; }
+
+        /* ===== FOOTER ===== */
+        .tg-footer {
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 3rem 0 1rem;
+            margin-top: 2rem;
+        }
+        .tg-footer-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 2rem;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 1.5rem 2rem;
+        }
+        .tg-footer-col h6 {
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: #fff;
+            margin-bottom: 0.75rem;
+        }
+        .tg-footer-col a {
+            display: block;
+            color: #94a3b8;
+            text-decoration: none;
+            font-size: 0.82rem;
+            padding: 0.2rem 0;
+            transition: color 0.2s;
+        }
+        .tg-footer-col a:hover { color: #fff; }
+
+        .tg-footer-bottom {
+            border-top: 1px solid #1e293b;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 1.25rem 1.5rem 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+        .tg-footer-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #fff;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        .tg-footer-brand i { font-size: 1.3rem; }
+        .tg-footer-links a {
+            color: #94a3b8;
+            text-decoration: none;
+            font-size: 0.8rem;
+            margin-left: 1rem;
+        }
+        .tg-footer-links a:hover { color: #fff; }
+        .tg-footer-disclaimer {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 1rem 1.5rem;
+            font-size: 0.72rem;
+            color: #64748b;
+            line-height: 1.6;
+        }
+        .tg-footer-copyright {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 1rem 1.5rem;
+            border-top: 1px solid #1e293b;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            font-size: 0.78rem;
+            color: #64748b;
+        }
+        .tg-footer-copyright a { color: #94a3b8; text-decoration: none; }
+        .tg-footer-copyright a:hover { color: #fff; }
+        .tg-social-links { display: flex; gap: 0.75rem; }
+        .tg-social-links a { color: #94a3b8; font-size: 1rem; }
+        .tg-social-links a:hover { color: #fff; }
+
+        /* ===== ANIMATIONS ===== */
+        .tg-animate {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+        .tg-animate.visible {
+            opacity: 1;
+            transform: translateY(0);
         }
 
-        /* Responsive Design */
+        /* ===== RESPONSIVE ===== */
         @media (max-width: 768px) {
-            .hero-title {
-                font-size: 2.5rem;
+            .tg-nav-links { display: none; }
+            .tg-menu-toggle { display: block; }
+            .tg-nav-links.mobile-open {
+                display: flex;
+                flex-direction: column;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                background: #fff;
+                border-bottom: 1px solid #e5e7eb;
+                padding: 1rem;
+                box-shadow: 0 8px 20px rgba(0,0,0,0.1);
             }
-
-            .hero-subtitle {
-                font-size: 1.1rem;
-            }
-
-            .hero-stats {
-                justify-content: center;
-            }
-
-            .stat-number {
-                font-size: 2rem;
-            }
-
-            .cta-buttons {
-                text-align: center;
-            }
-
-            .btn-hero {
-                display: block;
-                margin: 0.5rem auto;
-                max-width: 250px;
-            }
-        }
-
-        /* Animations */
-        @keyframes fadeInUp {
-            from {
-                opacity: 0;
-                transform: translateY(30px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .animate-fade-in-up {
-            animation: fadeInUp 0.8s ease-out;
-        }
-
-        .animate-delay-1 {
-            animation-delay: 0.2s;
-        }
-
-        .animate-delay-2 {
-            animation-delay: 0.4s;
-        }
-
-        .animate-delay-3 {
-            animation-delay: 0.6s;
-        }
-
-        .animate-delay-4 {
-            animation-delay: 0.8s;
+            .tg-nav-links.mobile-open .divider { display: none; }
+            .tg-hero-text { max-width: 100%; }
+            .tg-hero-visual { display: none; }
+            .tg-hero-title { font-size: 1.5rem; }
+            .tg-hero-slide { padding: 2rem 1.5rem; min-height: 240px; }
+            .tg-category-row { gap: 1rem; }
+            .tg-practice-links { grid-template-columns: 1fr; }
+            .tg-lesson-cards { gap: 0.75rem; }
         }
     </style>
 </head>
 
 <body>
-    <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-light fixed-top">
+    <!-- ===== NAVBAR ===== -->
+    <nav class="tg-navbar" id="tgNavbar">
         <div class="container">
-            <a class="navbar-brand" href="#">
+            <a class="tg-brand" href="#">
                 <?php if (!empty($website_logo) && file_exists($website_logo)): ?>
-                    <img src="<?php echo htmlspecialchars($website_logo); ?>" alt="Logo"
-                        style="height: 40px; margin-right: 10px;">
+                    <img src="<?php echo htmlspecialchars($website_logo); ?>" alt="Logo">
                 <?php else: ?>
-                    <i class="fas fa-graduation-cap me-2"></i>
+                    <i class="fas fa-graduation-cap"></i>
                 <?php endif; ?>
                 <?php echo htmlspecialchars($website_title); ?>
             </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
+
+            <button class="tg-menu-toggle" onclick="document.getElementById('tgNavLinks').classList.toggle('mobile-open')">
+                <i class="fas fa-bars"></i>
             </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
-                    <li class="nav-item">
-                        <a class="nav-link" href="#home">Home</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#features">Features</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="trial.php">Free Trial</a>
-                    </li>
-                    <?php if ($is_logged_in): ?>
-                        <?php if ($is_admin): ?>
-                            <li class="nav-item">
-                                <a class="nav-link" href="admin/index.php">
-                                    <i class="fas fa-tachometer-alt me-1"></i>Admin Dashboard
-                                </a>
-                            </li>
-                        <?php elseif ($is_user): ?>
-                            <li class="nav-item">
-                                <a class="nav-link" href="user/index.php">
-                                    <i class="fas fa-user me-1"></i>My Dashboard
-                                </a>
-                            </li>
-                        <?php endif; ?>
-                        <li class="nav-item">
-                            <a class="nav-link" href="logout.php">
-                                <i class="fas fa-sign-out-alt me-1"></i>Logout
-                            </a>
-                        </li>
-                    <?php else: ?>
-                        <li class="nav-item">
-                            <a class="nav-link" href="#login">Login</a>
-                        </li>
+
+            <ul class="tg-nav-links" id="tgNavLinks">
+                <li><a href="#features">Features</a></li>
+                <li class="divider"></li>
+                <li><a href="#faq">FAQ</a></li>
+                <li class="divider"></li>
+                <li><a href="trial.php">Free Trial</a></li>
+
+                <?php if ($is_logged_in): ?>
+                    <?php if ($is_admin): ?>
+                        <li class="divider"></li>
+                        <li><a href="admin/index.php"><i class="fas fa-tachometer-alt me-1"></i>Admin</a></li>
+                    <?php elseif ($is_user): ?>
+                        <li class="divider"></li>
+                        <li><a href="user/index.php"><i class="fas fa-user me-1"></i>Dashboard</a></li>
                     <?php endif; ?>
-                </ul>
-            </div>
+                    <li class="divider"></li>
+                    <li><a href="user/index.php" class="btn-purchase">Go to Dashboard</a></li>
+                    <li><a href="logout.php" class="btn-login-nav">Logout</a></li>
+                <?php else: ?>
+                    <li class="divider"></li>
+                    <li><a href="register.php" class="btn-purchase">Get Started</a></li>
+                    <li><a href="login.php" class="btn-login-nav">Login</a></li>
+                <?php endif; ?>
+            </ul>
         </div>
     </nav>
 
-    <!-- Hero Section -->
-    <section id="home" class="hero-section">
-        <div class="container">
-            <div class="row align-items-center">
-                <div class="col-lg-6">
-                    <div class="hero-content animate-fade-in-up">
-                        <h1 class="hero-title">Master English Proficiency with
-                            <?php echo htmlspecialchars($website_title); ?>
-                        </h1>
-                        <p class="hero-subtitle">
-                            Institutional Testing Program platform designed to help you achieve your English language
-                            goals with comprehensive practice and real-time scoring.
-                        </p>
+    <!-- ===== MAIN CONTENT ===== -->
+    <div class="tg-main">
 
-                        <div class="hero-stats animate-fade-in-up animate-delay-1">
-                            <div class="stat-item">
-                                <span class="stat-number">432</span>
-                                <span class="stat-label">Practice Questions</span>
-                            </div>
-                            <div class="stat-item">
-                                <span class="stat-number">3</span>
-                                <span class="stat-label">Test Sections</span>
-                            </div>
-                            <div class="stat-item">
-                                <span class="stat-number">115</span>
-                                <span class="stat-label">Minutes Total</span>
-                            </div>
-                        </div>
-
-                        <div class="cta-buttons animate-fade-in-up animate-delay-2">
-                            <a href="trial.php" class="btn-hero btn-primary-hero">
-                                <i class="fas fa-flask me-2"></i>Try Free Trial
-                            </a>
-                            <a href="#login" class="btn-hero btn-secondary-hero">
-                                <i class="fas fa-play me-2"></i>Start Practice Test
-                            </a>
-                            <a href="#features" class="btn-hero btn-secondary-hero">
-                                <i class="fas fa-info-circle me-2"></i>Learn More
-                            </a>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-6">
-                    <div class="text-center animate-fade-in-up animate-delay-3">
-                        <i class="fas fa-graduation-cap" style="font-size: 15rem; opacity: 0.3;"></i>
-                    </div>
-                </div>
-            </div>
+        <!-- Notification Bar -->
+        <div class="tg-notif-bar tg-animate">
+            <div class="notif-icon"><i class="fas fa-volume-up"></i></div>
+            <div class="notif-text">🎯 Simulasi TOEFL ITP baru tersedia! Coba paket latihan terbaru sekarang dan pantau progresmu.</div>
         </div>
-    </section>
 
-    <!-- Features Section -->
-    <section id="features" class="features-section">
-        <div class="container">
-            <div class="text-center mb-5">
-                <h2 class="display-5 fw-bold mb-3">Comprehensive Test Preparation</h2>
-                <p class="lead text-muted">Everything you need to excel in the TOEFL Institutional Testing Program</p>
-            </div>
-
-            <!-- Swiper Carousel -->
-            <div class="swiper featuresSwiper">
+        <!-- Hero Carousel -->
+        <div class="tg-hero-carousel tg-animate">
+            <div class="swiper heroSwiper">
                 <div class="swiper-wrapper">
                     <div class="swiper-slide">
-                        <div class="feature-card animate-fade-in-up">
-                            <div class="feature-icon listening">
-                                <i class="fas fa-headphones"></i>
+                        <div class="tg-hero-slide">
+                            <div class="tg-hero-text">
+                                <div class="tg-hero-kicker">Simulasi TOEFL ITP Terlengkap</div>
+                                <h1 class="tg-hero-title">
+                                    <span class="emoji">🎉</span> TOEFL ITP Practice<br>
+                                    Full Simulation
+                                </h1>
+                                <p class="tg-hero-subtitle">Latihan lengkap 3 section dengan predictive scoring dan analisis performa instan.</p>
                             </div>
-                            <h4 class="feature-title">Listening Comprehension</h4>
-                            <p class="feature-description">
-                                48 questions covering short dialogues, long conversations, and academic talks with audio
-                                transcripts.
-                            </p>
+                            <div class="tg-hero-visual">
+                                <div class="big-text">TOEFL<br>ITP</div>
+                            </div>
                         </div>
                     </div>
-
                     <div class="swiper-slide">
-                        <div class="feature-card animate-fade-in-up">
-                            <div class="feature-icon structure">
-                                <i class="fas fa-spell-check"></i>
+                        <div class="tg-hero-slide slide-2">
+                            <div class="tg-hero-text">
+                                <div class="tg-hero-kicker">Paket Latihan Baru</div>
+                                <h1 class="tg-hero-title">
+                                    120+ Paket Simulasi<br>
+                                    Siap Dikerjakan
+                                </h1>
+                                <p class="tg-hero-subtitle">Listening, Structure, Reading — pilih paket fokus atau full-length test.</p>
                             </div>
-                            <h4 class="feature-title">Structure & Expression</h4>
-                            <p class="feature-description">
-                                40 questions covering grammar structures and written expression with detailed
-                                explanations.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="swiper-slide">
-                        <div class="feature-card animate-fade-in-up">
-                            <div class="feature-icon reading">
-                                <i class="fas fa-book-open"></i>
+                            <div class="tg-hero-visual">
+                                <div class="big-text">120+<br>Paket</div>
                             </div>
-                            <h4 class="feature-title">Reading Comprehension</h4>
-                            <p class="feature-description">
-                                50 questions based on academic passages covering various topics and question types.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="swiper-slide">
-                        <!-- Use Gift Icon for "Test Glider Feature" / Scoring as requested -->
-                        <div class="feature-card animate-fade-in-up">
-                            <div class="feature-icon scoring">
-                                <i class="fas fa-gift"></i>
-                            </div>
-                            <h4 class="feature-title">Real-time Scoring</h4>
-                            <p class="feature-description">
-                                Instant results with detailed score breakdown and performance analytics.
-                            </p>
                         </div>
                     </div>
                 </div>
-                <!-- Add Pagination -->
                 <div class="swiper-pagination"></div>
+                <div class="swiper-button-prev"></div>
+                <div class="swiper-button-next"></div>
+            </div>
+        </div>
+
+        <!-- Category Icons -->
+        <div class="tg-category-row tg-animate">
+            <a href="<?php echo $is_logged_in ? 'user/test.php?section=listening' : 'login.php'; ?>" class="tg-cat-item">
+                <div class="tg-cat-icon listening"><i class="fas fa-headphones"></i></div>
+                <span class="tg-cat-label">Listening</span>
+            </a>
+            <a href="<?php echo $is_logged_in ? 'user/test.php?section=structure' : 'login.php'; ?>" class="tg-cat-item">
+                <div class="tg-cat-icon structure"><i class="fas fa-spell-check"></i></div>
+                <span class="tg-cat-label">Structure</span>
+            </a>
+            <a href="<?php echo $is_logged_in ? 'user/test.php?section=reading' : 'login.php'; ?>" class="tg-cat-item">
+                <div class="tg-cat-icon reading"><i class="fas fa-book-open"></i></div>
+                <span class="tg-cat-label">Reading</span>
+            </a>
+            <a href="trial.php" class="tg-cat-item">
+                <div class="tg-cat-icon trial"><i class="fas fa-flask"></i></div>
+                <span class="tg-cat-label">Free Trial</span>
+            </a>
+            <a href="<?php echo $is_logged_in ? 'user/packages.php' : 'login.php'; ?>" class="tg-cat-item">
+                <div class="tg-cat-icon packages"><i class="fas fa-layer-group"></i></div>
+                <span class="tg-cat-label">Packages</span>
+            </a>
+            <a href="<?php echo $is_logged_in ? 'user/index.php' : 'login.php'; ?>" class="tg-cat-item">
+                <div class="tg-cat-icon dashboard"><i class="fas fa-tachometer-alt"></i></div>
+                <span class="tg-cat-label">Dashboard</span>
+            </a>
+        </div>
+
+        <!-- Study Lessons Section -->
+        <div class="tg-study-section tg-animate">
+            <div class="tg-study-header">
+                <span class="tg-badge-new">NEW <span class="dot"></span></span>
+                <span class="tg-study-title">TOEFL ITP Study Lessons & Practice Questions</span>
+            </div>
+            <p class="tg-study-subtitle">*Paket simulasi terus ditambahkan</p>
+            <a href="<?php echo $is_logged_in ? 'user/packages.php' : 'register.php'; ?>" class="tg-study-see-more">See More</a>
+
+            <div class="tg-lesson-cards">
+                <a href="<?php echo $is_logged_in ? 'user/packages.php' : 'register.php'; ?>" class="tg-lesson-card">
+                    <div class="tg-lesson-thumb overview-bg"><i class="fas fa-clipboard-list"></i></div>
+                    <div class="tg-lesson-card-body">TOEFL ITP<br>TEST OVERVIEW</div>
+                </a>
+                <a href="<?php echo $is_logged_in ? 'user/test.php?section=listening' : 'register.php'; ?>" class="tg-lesson-card">
+                    <div class="tg-lesson-thumb listening-bg"><i class="fas fa-headphones-alt"></i></div>
+                    <div class="tg-lesson-card-body">LISTENING<br>Section</div>
+                </a>
+                <a href="<?php echo $is_logged_in ? 'user/test.php?section=structure' : 'register.php'; ?>" class="tg-lesson-card">
+                    <div class="tg-lesson-thumb structure-bg"><i class="fas fa-pen-nib"></i></div>
+                    <div class="tg-lesson-card-body">STRUCTURE<br>Section</div>
+                </a>
+                <a href="<?php echo $is_logged_in ? 'user/test.php?section=reading' : 'register.php'; ?>" class="tg-lesson-card">
+                    <div class="tg-lesson-thumb reading-bg"><i class="fas fa-book-reader"></i></div>
+                    <div class="tg-lesson-card-body">READING<br>Section</div>
+                </a>
             </div>
 
-            <div class="row mt-5">
-                <div class="col-lg-8 mx-auto">
-                    <div class="text-center">
-                        <h3 class="mb-3">Why Choose Our Platform?</h3>
-                        <div class="row g-3">
-                            <div class="col-md-4">
-                                <i class="fas fa-random fa-2x mb-2" style="color: #2859bd;"></i>
-                                <h6 style="color: #1a3c8a;">Randomized Questions</h6>
-                                <p class="small" style="color: #495057;">Each test draws from a large question pool for
-                                    unique
-                                    experiences</p>
-                            </div>
-                            <div class="col-md-4">
-                                <i class="fas fa-clock fa-2x mb-2" style="color: #2859bd;"></i>
-                                <h6 style="color: #1a3c8a;">Authentic Timing</h6>
-                                <p class="small" style="color: #495057;">Official TOEFL ITP timing for realistic
-                                    practice</p>
-                            </div>
-                            <div class="col-md-4">
-                                <i class="fas fa-certificate fa-2x mb-2" style="color: #2859bd;"></i>
-                                <h6 style="color: #1a3c8a;">Official Certificates</h6>
-                                <p class="small" style="color: #495057;">Download PDF certificates for completed exams
-                                </p>
-                            </div>
-                        </div>
-                    </div>
+            <div class="tg-practice-links">
+                <a href="<?php echo $is_logged_in ? 'user/test.php?section=listening' : 'login.php'; ?>" class="tg-practice-link">
+                    <span class="link-icon">🎧</span> Listening Practice Questions
+                    <i class="fas fa-chevron-right chevron"></i>
+                </a>
+                <a href="<?php echo $is_logged_in ? 'user/test.php?section=structure' : 'login.php'; ?>" class="tg-practice-link">
+                    <span class="link-icon">✏️</span> Structure Practice Questions
+                    <i class="fas fa-chevron-right chevron"></i>
+                </a>
+                <a href="<?php echo $is_logged_in ? 'user/test.php?section=reading' : 'login.php'; ?>" class="tg-practice-link">
+                    <span class="link-icon">📖</span> Reading Practice Questions
+                    <i class="fas fa-chevron-right chevron"></i>
+                </a>
+                <a href="trial.php" class="tg-practice-link">
+                    <span class="link-icon">🆓</span> Free Trial Questions
+                    <i class="fas fa-chevron-right chevron"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- Reviews Section -->
+        <div class="tg-reviews-section tg-animate">
+            <div class="tg-reviews-header">
+                <span class="tg-reviews-title">Actual Test Reviews</span>
+                <a href="#" style="font-size:0.85rem;color:#6b7280;text-decoration:none;font-weight:500;">View More</a>
+            </div>
+
+            <div class="tg-review-card">
+                <span class="tg-review-badge">TOEFL ITP</span>
+                <span class="tg-review-score">⭐ 4.8</span>
+                <p class="tg-review-text">Simulasi ini sangat membantu persiapan saya. Soalnya mirip dengan format asli, dan predictive score-nya cukup akurat. Sangat direkomendasikan!</p>
+            </div>
+            <div class="tg-review-card">
+                <span class="tg-review-badge">TOEFL ITP</span>
+                <span class="tg-review-score">⭐ 4.5</span>
+                <p class="tg-review-text">Platform yang bagus untuk latihan. Analisis performa per section sangat berguna untuk mengetahui kelemahan. Audio listening-nya juga jernih.</p>
+            </div>
+
+            <div class="tg-write-review">
+                <span>💡 How was the test?</span>
+                <?php if ($is_logged_in): ?>
+                    <a href="user/index.php" class="btn-write-review">Write a Review</a>
+                <?php else: ?>
+                    <a href="login.php" class="btn-write-review">Write a Review</a>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <!-- Key Features Section -->
+        <div id="features" class="tg-features-section tg-animate">
+            <div class="tg-features-title">
+                <span class="icon"><i class="fas fa-star"></i></span>
+                Key Features at a Glance
+            </div>
+
+            <div class="tg-feature-item">
+                <div class="tg-feature-icon">🎯</div>
+                <div class="tg-feature-info">
+                    <h6>Adaptive-style Practice</h6>
+                    <p>Paket dan latihan disusun agar tingkat kesulitan terasa naik bertahap sesuai performa.</p>
+                </div>
+            </div>
+            <div class="tg-feature-item">
+                <div class="tg-feature-icon">📊</div>
+                <div class="tg-feature-info">
+                    <h6>Predictive Scoring</h6>
+                    <p>Skor simulasi membantu memetakan progres dan target belajar Anda.</p>
+                </div>
+            </div>
+            <div class="tg-feature-item">
+                <div class="tg-feature-icon">📋</div>
+                <div class="tg-feature-info">
+                    <h6>Practical Content</h6>
+                    <p>Soal simulasi berbasis konteks akademik nyata untuk melatih strategi memahami informasi.</p>
+                </div>
+            </div>
+            <div class="tg-feature-item">
+                <div class="tg-feature-icon">🎧</div>
+                <div class="tg-feature-info">
+                    <h6>Clear Audio Quality</h6>
+                    <p>Pemutaran listening berkualitas tinggi agar fokus tidak terganggu.</p>
+                </div>
+            </div>
+            <div class="tg-feature-item">
+                <div class="tg-feature-icon">⚡</div>
+                <div class="tg-feature-info">
+                    <h6>Faster Results</h6>
+                    <p>Skor dan analisis langsung keluar setelah ujian selesai untuk evaluasi cepat.</p>
+                </div>
+            </div>
+            <div class="tg-feature-item">
+                <div class="tg-feature-icon">✅</div>
+                <div class="tg-feature-info">
+                    <h6>Simple Registration</h6>
+                    <p>Daftar cepat, pilih paket, dan mulai simulasi tanpa langkah yang rumit.</p>
                 </div>
             </div>
         </div>
-    </section>
 
-    <!-- Login Section -->
-    <section id="login" class="login-section">
-        <div class="container">
+        <!-- FAQ Section -->
+        <div id="faq" class="tg-faq-section tg-animate">
+            <div class="tg-faq-title">Frequently Asked Questions</div>
+
+            <div class="tg-faq-item">
+                <button class="tg-faq-question" onclick="toggleFaq(this)">
+                    <span class="q-icon">Q</span>
+                    Apakah ini skor resmi ETS?
+                    <i class="fas fa-chevron-down chevron"></i>
+                </button>
+                <div class="tg-faq-answer">Tidak. Skor yang ditampilkan adalah predictive score dari simulasi untuk latihan.</div>
+            </div>
+            <div class="tg-faq-item">
+                <button class="tg-faq-question" onclick="toggleFaq(this)">
+                    <span class="q-icon">Q</span>
+                    Apakah soal berasal dari ETS?
+                    <i class="fas fa-chevron-down chevron"></i>
+                </button>
+                <div class="tg-faq-answer">Tidak. Semua soal adalah konten simulasi yang dibuat khusus untuk latihan.</div>
+            </div>
+            <div class="tg-faq-item">
+                <button class="tg-faq-question" onclick="toggleFaq(this)">
+                    <span class="q-icon">Q</span>
+                    Berapa lama hasil simulasi keluar?
+                    <i class="fas fa-chevron-down chevron"></i>
+                </button>
+                <div class="tg-faq-answer">Hasil muncul segera setelah simulasi selesai, termasuk ringkasan performa per section.</div>
+            </div>
+            <div class="tg-faq-item">
+                <button class="tg-faq-question" onclick="toggleFaq(this)">
+                    <span class="q-icon">Q</span>
+                    Apakah bisa memilih paket tertentu?
+                    <i class="fas fa-chevron-down chevron"></i>
+                </button>
+                <div class="tg-faq-answer">Ya. Anda bisa memilih paket simulasi atau fokus skill dari halaman Packages.</div>
+            </div>
+        </div>
+
+        <!-- Packages / Login Section -->
+        <div id="login" class="tg-packages-section tg-animate">
             <?php if ($is_logged_in): ?>
-                <!-- Logged in users section -->
-                <div class="text-center mb-5">
-                    <h2 class="display-5 fw-bold mb-3">Welcome Back!</h2>
-                    <p class="lead">You are logged in as <?php echo htmlspecialchars($_SESSION['full_name']); ?></p>
+                <div class="tg-section-header">
+                    <h2>Welcome Back!</h2>
+                    <p>You are logged in as <?php echo htmlspecialchars($_SESSION['full_name']); ?></p>
                 </div>
-
                 <div class="row g-4 justify-content-center">
                     <?php if ($is_admin): ?>
                         <div class="col-lg-6 col-md-8">
-                            <div class="login-card animate-fade-in-up">
-                                <div class="login-icon">
-                                    <i class="fas fa-user-shield"></i>
-                                </div>
-                                <h3 class="login-title">Administrator Panel</h3>
-                                <p class="login-description">
-                                    Access the admin dashboard to manage questions, view test results, and configure system
-                                    settings.
-                                </p>
-                                <div class="mb-3">
-                                    <small class="d-block mb-2">Admin Features:</small>
-                                    <ul class="list-unstyled small text-start">
-                                        <li><i class="fas fa-check me-2"></i>Question Management</li>
-                                        <li><i class="fas fa-check me-2"></i>Student Analytics</li>
-                                        <li><i class="fas fa-check me-2"></i>System Settings</li>
-                                        <li><i class="fas fa-check me-2"></i>User Management</li>
-                                    </ul>
-                                </div>
-                                <a href="admin/index.php" class="btn-login">
-                                    <i class="fas fa-tachometer-alt me-2"></i>Go to Admin Dashboard
-                                </a>
+                            <div class="tg-package-card">
+                                <div class="tg-package-icon"><i class="fas fa-user-shield"></i></div>
+                                <h5>Administrator Panel</h5>
+                                <p>Manage questions, view test results, and configure system settings.</p>
+                                <ul class="list-unstyled small text-start mb-3" style="max-width:250px;margin:0 auto;">
+                                    <li><i class="fas fa-check me-2" style="color:#16a34a"></i>Question Management</li>
+                                    <li><i class="fas fa-check me-2" style="color:#16a34a"></i>Student Analytics</li>
+                                    <li><i class="fas fa-check me-2" style="color:#16a34a"></i>System Settings</li>
+                                    <li><i class="fas fa-check me-2" style="color:#16a34a"></i>User Management</li>
+                                </ul>
+                                <a href="admin/index.php" class="btn-tg-primary"><i class="fas fa-tachometer-alt me-2"></i>Go to Admin Dashboard</a>
                             </div>
                         </div>
                     <?php elseif ($is_user): ?>
                         <div class="col-lg-6 col-md-8">
-                            <div class="login-card animate-fade-in-up">
-                                <div class="login-icon">
-                                    <i class="fas fa-user-graduate"></i>
-                                </div>
-                                <h3 class="login-title">Student Dashboard</h3>
-                                <p class="login-description">
-                                    Continue your TOEFL preparation journey. Access practice tests, view your progress, and
-                                    track your scores.
-                                </p>
-                                <div class="mb-3">
-                                    <small class="d-block mb-2">Available Features:</small>
-                                    <ul class="list-unstyled small text-start">
-                                        <li><i class="fas fa-check me-2"></i>Practice Tests</li>
-                                        <li><i class="fas fa-check me-2"></i>Score History</li>
-                                        <li><i class="fas fa-check me-2"></i>Progress Tracking</li>
-                                        <li><i class="fas fa-check me-2"></i>Certificates</li>
-                                    </ul>
-                                </div>
-                                <a href="user/index.php" class="btn-login">
-                                    <i class="fas fa-user me-2"></i>Go to My Dashboard
-                                </a>
+                            <div class="tg-package-card">
+                                <div class="tg-package-icon"><i class="fas fa-user-graduate"></i></div>
+                                <h5>Student Dashboard</h5>
+                                <p>Continue your TOEFL preparation. Access tests, view progress, and track scores.</p>
+                                <ul class="list-unstyled small text-start mb-3" style="max-width:250px;margin:0 auto;">
+                                    <li><i class="fas fa-check me-2" style="color:#16a34a"></i>Practice Tests</li>
+                                    <li><i class="fas fa-check me-2" style="color:#16a34a"></i>Score History</li>
+                                    <li><i class="fas fa-check me-2" style="color:#16a34a"></i>Progress Tracking</li>
+                                    <li><i class="fas fa-check me-2" style="color:#16a34a"></i>Certificates</li>
+                                </ul>
+                                <a href="user/index.php" class="btn-tg-primary"><i class="fas fa-user me-2"></i>Go to My Dashboard</a>
                             </div>
                         </div>
                     <?php endif; ?>
                 </div>
             <?php else: ?>
-                <!-- Not logged in section -->
-                <div class="text-center mb-5">
-                    <h2 class="display-5 fw-bold mb-3">Get Started Today</h2>
-                    <p class="lead">Join thousands of students preparing for TOEFL success</p>
+                <div class="tg-section-header">
+                    <h2>Get Started Today</h2>
+                    <p>Join thousands of students preparing for TOEFL success</p>
                 </div>
-
                 <div class="row g-4 justify-content-center">
                     <div class="col-lg-5 col-md-6">
-                        <div class="login-card animate-fade-in-up">
-                            <div class="login-icon">
-                                <i class="fas fa-sign-in-alt"></i>
-                            </div>
-                            <h3 class="login-title">Login to Your Account</h3>
-                            <p class="login-description">
-                                Already have an account? Sign in to continue your TOEFL preparation and access your test
-                                history.
-                            </p>
-                            <a href="login.php" class="btn-login">
-                                <i class="fas fa-sign-in-alt me-2"></i>Login Now
-                            </a>
+                        <div class="tg-package-card">
+                            <div class="tg-package-icon"><i class="fas fa-sign-in-alt"></i></div>
+                            <h5>Login to Your Account</h5>
+                            <p>Already have an account? Sign in to continue your TOEFL preparation.</p>
+                            <a href="login.php" class="btn-tg-primary"><i class="fas fa-sign-in-alt me-2"></i>Login Now</a>
                         </div>
                     </div>
-
                     <div class="col-lg-5 col-md-6">
-                        <div class="login-card animate-fade-in-up animate-delay-1">
-                            <div class="login-icon">
-                                <i class="fas fa-user-plus"></i>
-                            </div>
-                            <h3 class="login-title">Create New Account</h3>
-                            <p class="login-description">
-                                New to our platform? Register now to start your TOEFL preparation journey with personalized
-                                practice tests.
-                            </p>
-                            <div class="mb-3">
-                                <small class="d-block mb-2">What you'll get:</small>
-                                <ul class="list-unstyled small text-start">
-                                    <li><i class="fas fa-check me-2"></i>Unlimited practice tests</li>
-                                    <li><i class="fas fa-check me-2"></i>Detailed score reports</li>
-                                    <li><i class="fas fa-check me-2"></i>Progress tracking</li>
-                                    <li><i class="fas fa-check me-2"></i>Official certificates</li>
-                                </ul>
-                            </div>
-                            <a href="register.php" class="btn-login">
-                                <i class="fas fa-user-plus me-2"></i>Register Free
-                            </a>
+                        <div class="tg-package-card">
+                            <div class="tg-package-icon" style="background:linear-gradient(135deg,#059669,#10b981)"><i class="fas fa-user-plus"></i></div>
+                            <h5>Create New Account</h5>
+                            <p>Register now to start your TOEFL preparation with personalized tests.</p>
+                            <ul class="list-unstyled small text-start mb-3" style="max-width:220px;margin:0 auto;">
+                                <li><i class="fas fa-check me-2" style="color:#16a34a"></i>Unlimited practice tests</li>
+                                <li><i class="fas fa-check me-2" style="color:#16a34a"></i>Detailed score reports</li>
+                                <li><i class="fas fa-check me-2" style="color:#16a34a"></i>Progress tracking</li>
+                                <li><i class="fas fa-check me-2" style="color:#16a34a"></i>Completion certificates</li>
+                            </ul>
+                            <a href="register.php" class="btn-tg-primary" style="background:#059669"><i class="fas fa-user-plus me-2"></i>Register Free</a>
                         </div>
                     </div>
                 </div>
             <?php endif; ?>
         </div>
-    </section>
 
-    <!-- Footer -->
-    <footer class="footer">
-        <div class="container">
-            <div class="footer-bottom">
-                <p>&copy; 2025 TOEFL ITP System. All rights reserved. | Developed with <span
-                        style="color: white;">❤️</span> by <a href="https://frans.web.id" target="_blank"
-                        style="color: white; text-decoration: none;">Frans Creative Studio</a></p>
+    </div><!-- end .tg-main -->
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="tg-footer">
+        <div class="tg-footer-grid">
+            <div class="tg-footer-col">
+                <h6>Simulation</h6>
+                <a href="<?php echo $is_logged_in ? 'user/index.php' : 'login.php'; ?>">Home</a>
+                <a href="<?php echo $is_logged_in ? 'user/packages.php' : 'login.php'; ?>">Packages</a>
+                <a href="trial.php">Free Trial</a>
+            </div>
+            <div class="tg-footer-col">
+                <h6>Practice</h6>
+                <a href="<?php echo $is_logged_in ? 'user/test.php?section=listening' : 'login.php'; ?>">Listening</a>
+                <a href="<?php echo $is_logged_in ? 'user/test.php?section=structure' : 'login.php'; ?>">Structure</a>
+                <a href="<?php echo $is_logged_in ? 'user/test.php?section=reading' : 'login.php'; ?>">Reading</a>
+            </div>
+            <div class="tg-footer-col">
+                <h6>Account</h6>
+                <?php if ($is_logged_in): ?>
+                    <a href="user/index.php">Dashboard</a>
+                    <a href="logout.php">Logout</a>
+                <?php else: ?>
+                    <a href="login.php">Login</a>
+                    <a href="register.php">Register</a>
+                <?php endif; ?>
+            </div>
+            <div class="tg-footer-col">
+                <h6>Support</h6>
+                <a href="#faq">FAQ</a>
+                <a href="#features">Features</a>
+            </div>
+        </div>
+
+        <div class="tg-footer-bottom">
+            <div class="tg-footer-brand">
+                <i class="fas fa-graduation-cap"></i>
+                <?php echo htmlspecialchars($website_title); ?>
+            </div>
+            <div class="tg-footer-links">
+                <a href="#faq">FAQ</a>
+                <a href="#features">Features</a>
+                <a href="trial.php">Free Trial</a>
+            </div>
+        </div>
+
+        <div class="tg-footer-disclaimer">
+            <?php echo strip_tags(getComplianceDisclaimerHTML()); ?>
+        </div>
+
+        <div class="tg-footer-copyright">
+            <span>&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved. | Developed with ❤️ by <a href="https://frans.web.id" target="_blank">Frans Creative Studio</a></span>
+            <div class="tg-social-links">
+                <a href="#"><i class="fab fa-facebook"></i></a>
+                <a href="#"><i class="fab fa-youtube"></i></a>
+                <a href="#"><i class="fab fa-instagram"></i></a>
             </div>
         </div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <!-- Swiper JS -->
     <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
     <script>
-        // Initialize Swiper
-        var swiper = new Swiper(".featuresSwiper", {
-            slidesPerView: 1, // Mobile defaults to 1
-            spaceBetween: 20,
-            pagination: {
-                el: ".swiper-pagination",
-                clickable: true,
-            },
-            breakpoints: {
-                768: {
-                    slidesPerView: 2,
-                    spaceBetween: 30,
-                },
-                1024: {
-                    slidesPerView: 3, // Desktop
-                    spaceBetween: 30,
-                },
-            },
-            autoplay: {
-                delay: 5000,
-                disableOnInteraction: false,
-            },
+        // Hero Swiper
+        new Swiper(".heroSwiper", {
+            loop: true,
+            autoplay: { delay: 5000, disableOnInteraction: false },
+            pagination: { el: ".swiper-pagination", type: "fraction" },
+            navigation: { nextEl: ".swiper-button-next", prevEl: ".swiper-button-prev" },
         });
 
         // Navbar scroll effect
-        window.addEventListener('scroll', function () {
-            const navbar = document.querySelector('.navbar');
-            if (window.scrollY > 50) {
-                navbar.classList.add('scrolled');
-            } else {
-                navbar.classList.remove('scrolled');
-            }
+        window.addEventListener('scroll', function() {
+            document.getElementById('tgNavbar').classList.toggle('scrolled', window.scrollY > 30);
         });
 
-        // Smooth scrolling for navigation links
-        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-            anchor.addEventListener('click', function (e) {
-                e.preventDefault();
-                const target = document.querySelector(this.getAttribute('href'));
-                if (target) {
-                    const offsetTop = target.offsetTop - 80;
-                    window.scrollTo({
-                        top: offsetTop,
-                        behavior: 'smooth'
-                    });
-                }
+        // Smooth scrolling
+        document.querySelectorAll('a[href^="#"]').forEach(a => {
+            a.addEventListener('click', function(e) {
+                const t = document.querySelector(this.getAttribute('href'));
+                if (t) { e.preventDefault(); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
             });
         });
+
+        // FAQ toggle
+        function toggleFaq(btn) {
+            const answer = btn.nextElementSibling;
+            const isOpen = answer.classList.contains('open');
+            // Close all
+            document.querySelectorAll('.tg-faq-answer').forEach(a => a.classList.remove('open'));
+            document.querySelectorAll('.tg-faq-question').forEach(q => q.classList.remove('active'));
+            // Open clicked
+            if (!isOpen) { answer.classList.add('open'); btn.classList.add('active'); }
+        }
 
         // Intersection Observer for animations
-        const observerOptions = {
-            threshold: 0.1,
-            rootMargin: '0px 0px -50px 0px'
-        };
-
-        const observer = new IntersectionObserver(function (entries) {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.style.opacity = '1';
-                    entry.target.style.transform = 'translateY(0)';
-                }
-            });
-        }, observerOptions);
-
-        // Observe all animated elements
-        document.querySelectorAll('.animate-fade-in-up').forEach(el => {
-            el.style.opacity = '0';
-            el.style.transform = 'translateY(30px)';
-            el.style.transition = 'opacity 0.8s ease, transform 0.8s ease';
-            observer.observe(el);
-        });
-
-        // Add loading animation to login buttons
-        document.querySelectorAll('.btn-login').forEach(btn => {
-            btn.addEventListener('click', function (e) {
-                const icon = this.querySelector('i');
-                const originalClass = icon.className;
-                icon.className = 'fas fa-spinner fa-spin me-2';
-
-                setTimeout(() => {
-                    icon.className = originalClass;
-                }, 1000);
-            });
-        });
-
-        // Dynamic statistics counter
-        function animateCounter(element, target, duration = 2000) {
-            let start = 0;
-            const increment = target / (duration / 16);
-
-            function updateCounter() {
-                start += increment;
-                if (start < target) {
-                    element.textContent = Math.floor(start);
-                    requestAnimationFrame(updateCounter);
-                } else {
-                    element.textContent = target;
-                }
-            }
-
-            updateCounter();
-        }
-
-        // Animate counters when they come into view
-        const statsObserver = new IntersectionObserver(function (entries) {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    const numbers = entry.target.querySelectorAll('.stat-number');
-                    numbers.forEach(num => {
-                        const target = parseInt(num.textContent);
-                        num.textContent = '0';
-                        animateCounter(num, target);
-                    });
-                    statsObserver.unobserve(entry.target);
-                }
-            });
-        });
-
-        const statsSection = document.querySelector('.hero-stats');
-        if (statsSection) {
-            statsObserver.observe(statsSection);
-        }
+        const obs = new IntersectionObserver((entries) => {
+            entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+        }, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });
+        document.querySelectorAll('.tg-animate').forEach(el => obs.observe(el));
     </script>
 </body>
 

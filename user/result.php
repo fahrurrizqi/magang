@@ -190,6 +190,7 @@ try {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Test Results - <?php echo htmlspecialchars($website_title); ?></title>
+    <?php echo getHreflangTags(); ?>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="../includes/modern-theme.css" rel="stylesheet">
@@ -375,7 +376,7 @@ try {
 
         <div class="header">
             <h1 class="h2 mb-2">
-                <?php echo $test_type == 'trial' ? 'Practice Test Results' : 'Official Exam Results'; ?>
+                <?php echo $test_type == 'trial' ? 'Practice Test Results' : 'Simulation Results'; ?>
             </h1>
             <p class="text-muted">
                 Session ID: #<?php echo substr($test_session, -6); ?> • <?php echo date('F j, Y'); ?>
@@ -390,7 +391,7 @@ try {
                 </div>
                 <div class="big-score"><?php echo $total_score; ?></div>
                 <div class="result-badge">
-                    <?php echo $level[0]; ?> Level
+                    <?php echo $level[0]; ?> Level • Predictive Score
                 </div>
             </div>
             <div class="score-right">
@@ -514,6 +515,12 @@ try {
             </div>
         <?php endif; ?>
 
+    </div>
+
+    <div class="container">
+        <div class="mt-4 mb-5">
+            <?php echo getComplianceDisclaimerHTML(); ?>
+        </div>
     </div>
 
 </body>
