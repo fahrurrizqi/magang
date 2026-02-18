@@ -49,6 +49,7 @@ function callAI($prompt, $config, $max_tokens = 2000)
     $provider = $config['provider'] ?? '';
     $api_key = $config['api_key'] ?? '';
     $model = $config['llm'] ?? '';
+    $base_url = $config['base_url'] ?? '';
 
     switch (strtolower($provider)) {
         case 'groq':
@@ -59,9 +60,45 @@ function callAI($prompt, $config, $max_tokens = 2000)
             return callGeminiAPI($prompt, $api_key, $model, $max_tokens);
         case 'openrouter':
             return callOpenRouterAPI($prompt, $api_key, $model, $max_tokens);
+        case 'custom':
+            return callCustomAPI($prompt, $api_key, $model, $max_tokens, $base_url);
         default:
             throw new Exception("Unsupported AI provider: " . $provider);
     }
+}
+
+/**
+ * Call Custom AI API (OpenAI Compatible)
+ */
+function callCustomAPI($prompt, $api_key, $model, $max_tokens, $base_url)
+{
+    if (empty($base_url)) {
+        throw new Exception("Base URL is required for custom provider");
+    }
+
+    // Ensure URL ends with v1/chat/completions if not provided
+    if (!strpos($base_url, '/chat/completions')) {
+        $url = rtrim($base_url, '/') . '/v1/chat/completions';
+    } else {
+        $url = $base_url;
+    }
+
+    $data = [
+        'model' => $model ?: 'gpt-3.5-turbo',
+        'messages' => [
+            ['role' => 'user', 'content' => $prompt]
+        ],
+        'max_tokens' => $max_tokens,
+        'temperature' => 0.7
+    ];
+
+    $response = makeHttpRequest($url, $api_key, $data);
+
+    if (isset($response['choices'][0]['message']['content'])) {
+        return $response['choices'][0]['message']['content'];
+    }
+
+    throw new Exception("Invalid Custom API response");
 }
 
 /**

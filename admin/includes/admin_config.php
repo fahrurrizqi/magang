@@ -44,6 +44,18 @@ function getAdminNavigation()
             'description' => 'Manage questions and files in bulk',
             'group' => 'content'
         ],
+        'questions_factory.php' => [
+            'icon' => 'fa-flask',
+            'title' => 'Questions Factory',
+            'description' => 'AI-powered question generation pipeline',
+            'group' => 'ai'
+        ],
+        'questions_factory_setup.php' => [
+            'icon' => 'fa-wrench',
+            'title' => 'Questions Factory Setup',
+            'description' => 'Run required migrations and seed reference examples',
+            'group' => 'ai'
+        ],
         'ai_generator_structure.php' => [
             'icon' => 'fa-sitemap',
             'title' => 'AI Generator Structure',
@@ -60,12 +72,6 @@ function getAdminNavigation()
             'icon' => 'fa-headphones-alt',
             'title' => 'AI Generator Listening',
             'description' => 'Generate listening questions with AI',
-            'group' => 'ai'
-        ],
-        'ai_generator_itp.php' => [
-            'icon' => 'fa-robot',
-            'title' => 'AI Generator Pro',
-            'description' => 'Unified AI question generator with draft system',
             'group' => 'ai'
         ],
         'test_results.php' => [
@@ -86,16 +92,16 @@ function getAdminNavigation()
             'description' => 'System configuration',
             'group' => 'system'
         ],
+        'ai_api_settings.php' => [
+            'icon' => 'fa-robot',
+            'title' => 'AI Settings',
+            'description' => 'Manage AI API keys and models',
+            'group' => 'system'
+        ],
         'certificate_config.php' => [
             'icon' => 'fa-certificate',
             'title' => 'Certificate Config',
             'description' => 'Customize certificate template',
-            'group' => 'system'
-        ],
-        'ai_api_settings.php' => [
-            'icon' => 'fa-robot',
-            'title' => 'AI API Settings',
-            'description' => 'Configure AI providers',
             'group' => 'system'
         ],
     ];
@@ -119,11 +125,11 @@ function getAdminNavGroups()
         ],
         'analytics' => [
             'title' => 'Analytics',
-            'order' => 4
+            'order' => 5
         ],
         'system' => [
             'title' => 'System',
-            'order' => 5
+            'order' => 6
         ]
     ];
 }

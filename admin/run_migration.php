@@ -3,13 +3,30 @@
 session_start();
 require_once '../includes/config.php';
 
-// Simple Auth Check (Ensure user is logged in as admin)
-// Adjust this based on your actual session keys
-if (!isset($_SESSION['admin_logged_in']) && !isset($_SESSION['role'])) {
-    die("Access Denied. Please log in as admin first.");
+// Standard Admin Auth Check
+if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+    http_response_code(403);
+    die('Access Denied. Please log in as admin first.');
 }
 
-$migrationFile = '../migrations/add_question_type_columns.sql';
+// Allowlist migrations that can be run from web.
+$allowedMigrations = [
+    'add_question_type_columns.sql',
+    'create_ai_question_drafts.sql',
+    'create_reference_questions.sql',
+    'create_assessment_engine_tables.sql',
+    'create_bulk_manager_tables.sql',
+];
+
+$requested = $_GET['file'] ?? null;
+$file = is_string($requested) ? basename($requested) : 'add_question_type_columns.sql';
+
+if (!in_array($file, $allowedMigrations, true)) {
+    http_response_code(400);
+    die('Invalid migration file.');
+}
+
+$migrationFile = '../migrations/' . $file;
 
 if (!file_exists($migrationFile)) {
     die("Migration file not found: " . $migrationFile);
@@ -32,7 +49,13 @@ foreach ($lines as $line) {
 $queries = explode(";", $cleanSql);
 
 echo "<h1>Database Migration Runner</h1>";
-echo "<p>Running migration: <strong>" . basename($migrationFile) . "</strong></p>";
+echo "<p>Running migration: <strong>" . htmlspecialchars(basename($migrationFile)) . "</strong></p>";
+echo "<p>Quick links: ";
+foreach ($allowedMigrations as $m) {
+    $u = 'run_migration.php?file=' . rawurlencode($m);
+    echo "<a href='" . htmlspecialchars($u) . "'>" . htmlspecialchars($m) . "</a> ";
+}
+echo "</p>";
 echo "<hr>";
 
 $success = 0;
