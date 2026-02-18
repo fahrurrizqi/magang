@@ -92,7 +92,7 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
             border-radius: 8px;
             transition: all 0.2s;
         }
-        .tg-nav-links a:hover { background: #f3f4f6; color: #1e40af; }
+        .tg-nav-links a:hover { background: #f3f4f6; color: #1e40af!important; }
         .tg-nav-links .divider {
             width: 1px;
             height: 20px;
@@ -1168,7 +1168,7 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
         </div>
 
         <div class="tg-footer-copyright">
-            <span>&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved. | Developed with ❤️ by <a href="https://frans.web.id" target="_blank">Frans Creative Studio</a></span>
+            <span>&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved. | Developed with ❤️ by <a href="https://google.com" target="_blank">Jogja dev</a></span>
             <div class="tg-social-links">
                 <a href="#"><i class="fab fa-facebook"></i></a>
                 <a href="#"><i class="fab fa-youtube"></i></a>
