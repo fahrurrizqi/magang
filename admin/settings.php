@@ -190,351 +190,420 @@ $current_favicon = getSetting('website_favicon');
 ?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo htmlspecialchars($website_title); ?> - Settings</title>
+    <title>Settings - <?php echo htmlspecialchars($website_title); ?></title>
     <?php echo getFaviconHTML(); ?>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="../includes/modern-theme.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="../includes/tg-theme.css" rel="stylesheet">
     <style>
         body {
-            background: linear-gradient(135deg, var(--light-gray) 0%, var(--white) 100%);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
         }
 
-
-
-        .admin-content {
-            background: var(--white);
+        .main-content {
+            margin-left: 16.66667%;
+            padding: 2rem;
             min-height: 100vh;
-            padding: 2rem;
         }
 
-        .admin-header {
-            background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
-            color: white;
-            padding: 1.5rem 2rem;
-            margin: -2rem -2rem 2rem -2rem;
-            border-radius: 13px 13px 0 0;
-            border-bottom: 3px solid var(--maroon-dark);
+        @media (max-width: 768px) {
+            .main-content {
+                margin-left: 0;
+                padding: 1rem;
+                padding-top: 5rem;
+            }
         }
 
-        .admin-header h1 {
-            margin: 0;
-            font-weight: bold;
-            font-size: 2rem;
-        }
-
+        /* Content Card */
         .content-card {
-            background: var(--white);
-            border: 2px solid var(--maroon-primary);
-            border-radius: 15px;
+            background: white;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
             padding: 2rem;
-            margin-bottom: 2rem;
-            box-shadow: var(--shadow);
-            transition: all 0.3s ease;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
         }
 
-        .content-card:hover {
-            box-shadow: var(--shadow-hover);
+        .section-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
         }
 
-        .content-card h4 {
-            color: var(--maroon-primary);
-            font-weight: bold;
-            margin-bottom: 1rem;
+        .section-title .icon-box {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            flex-shrink: 0;
         }
 
-        .setting-section {
-            border-left: 4px solid var(--maroon-primary);
-            padding-left: 1.5rem;
-            margin-bottom: 2rem;
-        }
-
+        /* Upload Area */
         .upload-area {
-            border: 3px dashed var(--border-gray);
-            border-radius: 15px;
-            padding: 3rem 2rem;
+            border: 2px dashed #cbd5e1;
+            border-radius: 16px;
+            padding: 2.5rem 1.5rem;
             text-align: center;
-            transition: all 0.3s ease;
+            transition: all 0.25s ease;
             cursor: pointer;
-            background: linear-gradient(135deg, rgba(128, 0, 32, 0.02) 0%, rgba(160, 0, 42, 0.02) 100%);
+            background: #f8fafc;
         }
 
         .upload-area:hover {
-            border-color: var(--maroon-primary);
-            background: linear-gradient(135deg, rgba(128, 0, 32, 0.05) 0%, rgba(160, 0, 42, 0.05) 100%);
-            transform: translateY(-2px);
-            box-shadow: var(--shadow);
+            border-color: #3b82f6;
+            background: #eff6ff;
         }
 
         .upload-area.dragover {
-            border-color: var(--maroon-secondary);
-            background: linear-gradient(135deg, rgba(128, 0, 32, 0.1) 0%, rgba(160, 0, 42, 0.1) 100%);
-            transform: scale(1.02);
+            border-color: #2563eb;
+            background: #dbeafe;
+            transform: scale(1.01);
         }
 
+        .upload-area .upload-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            margin-bottom: 0.75rem;
+        }
+
+        /* Preview image */
         .preview-image {
             max-width: 200px;
             max-height: 100px;
             border-radius: 12px;
-            box-shadow: var(--shadow);
-            border: 2px solid var(--maroon-primary);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border: 2px solid #e2e8f0;
         }
 
         .favicon-preview {
             width: 32px;
             height: 32px;
             border-radius: 6px;
-            box-shadow: var(--shadow);
-            border: 2px solid var(--maroon-primary);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border: 2px solid #e2e8f0;
         }
 
-        .info-card {
-            background: linear-gradient(135deg, rgba(128, 0, 32, 0.05) 0%, rgba(160, 0, 42, 0.05) 100%);
-            border: 2px solid var(--maroon-primary);
+        /* Current preview */
+        .current-preview {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
             border-radius: 12px;
-            padding: 1.5rem;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 1rem;
+        }
+
+        /* Info card */
+        .info-tip {
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            border-radius: 12px;
+            padding: 1.25rem;
             margin-bottom: 1.5rem;
         }
-
-        .settings-table {
-            background: var(--white);
-            border: 2px solid var(--maroon-primary);
-            border-radius: 12px;
-            overflow: hidden;
+        .info-tip h6 {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #0369a1;
+            margin-bottom: 0.75rem;
+        }
+        .info-tip ul {
+            margin: 0;
+            padding-left: 1.2rem;
+        }
+        .info-tip li {
+            font-size: 0.8rem;
+            color: #475569;
+            margin-bottom: 0.35rem;
+            line-height: 1.5;
         }
 
-        .settings-table th {
-            background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
-            color: white;
-            border: none;
-            padding: 1rem;
+        /* Settings summary table */
+        .summary-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+        .summary-table td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.85rem;
+        }
+        .summary-table tr:last-child td {
+            border-bottom: none;
+        }
+        .summary-table .label-col {
             font-weight: 600;
+            color: #64748b;
+            width: 40%;
         }
 
-        .settings-table td {
-            padding: 1rem;
-            border-bottom: 1px solid var(--border-gray);
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
         }
-
-        .upload-icon {
-            color: var(--maroon-primary);
-            margin-bottom: 1rem;
+        .status-pill.uploaded {
+            background: #dcfce7;
+            color: #16a34a;
+        }
+        .status-pill.not-set {
+            background: #f1f5f9;
+            color: #94a3b8;
         }
     </style>
 </head>
-
 <body>
     <div class="container-fluid p-0">
         <div class="row g-0">
+            <!-- Sidebar -->
             <?php include 'sidebar.php'; ?>
 
             <!-- Main Content -->
-            <div class="col-md-9 col-lg-10 admin-content">
-                <div class="admin-header">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <h1><i class="fas fa-cog me-3"></i>Website Settings</h1>
-                        <div class="text-end">
-                            <a href="index.php" class="btn btn-light">
-                                <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
-                            </a>
-                        </div>
-                    </div>
-                </div>
+            <div class="col-md-10 offset-md-2 main-content">
 
-                <?php if (!empty($error)): ?>
-                    <div class="alert alert-danger alert-dismissible fade show">
-                        <i class="fas fa-exclamation-triangle me-2"></i><?php echo $error; ?>
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                <!-- Header -->
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h1 class="fw-bold mb-1" style="color: #0f172a; font-size: 1.6rem;">
+                            <i class="fas fa-cog me-2" style="color: #64748b;"></i>Website Settings
+                        </h1>
+                        <p class="text-muted mb-0" style="font-size: 0.9rem;">Manage your website branding and appearance</p>
                     </div>
-                <?php endif; ?>
+                    <a href="index.php" class="btn btn-outline-secondary rounded-pill px-3">
+                        <i class="fas fa-arrow-left me-2"></i>Dashboard
+                    </a>
+                </div>
 
                 <?php if (!empty($success)): ?>
-                    <div class="alert alert-success alert-dismissible fade show">
-                        <i class="fas fa-check-circle me-2"></i><?php echo $success; ?>
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    <div class="alert alert-success py-3 rounded-3 border-0 shadow-sm d-flex align-items-center mb-4" role="alert">
+                        <i class="fas fa-check-circle fs-4 me-3"></i>
+                        <div><?php echo $success; ?></div>
+                        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
                     </div>
                 <?php endif; ?>
 
-                <div class="row">
-                    <!-- Website Title -->
-                    <div class="col-lg-6">
-                        <div class="content-card">
-                            <div class="setting-section">
-                                <h4><i class="fas fa-heading me-2"></i>Website Title</h4>
-                                <p class="text-muted">Set the main title for your website that appears in browser tabs
-                                    and headers.</p>
+                <?php if (!empty($error)): ?>
+                    <div class="alert alert-danger py-3 rounded-3 border-0 shadow-sm d-flex align-items-center mb-4" role="alert">
+                        <i class="fas fa-exclamation-triangle fs-4 me-3"></i>
+                        <div><?php echo $error; ?></div>
+                        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+                    </div>
+                <?php endif; ?>
 
-                                <form method="POST">
-                                    <input type="hidden" name="action" value="update_settings">
-                                    <div class="mb-3">
-                                        <label for="website_title" class="form-label">Website Title</label>
-                                        <input type="text" class="form-control" id="website_title" name="website_title"
-                                            value="<?php echo htmlspecialchars($current_title); ?>" required>
-                                        <small class="text-muted">This will appear in browser tabs and page
-                                            headers</small>
-                                    </div>
-                                    <button type="submit" class="btn btn-primary">
-                                        <i class="fas fa-save me-2"></i>Update Title
+                <div class="row g-4">
+                    <!-- Left Column -->
+                    <div class="col-lg-7">
+                        <!-- Website Title -->
+                        <div class="content-card">
+                            <div class="section-title">
+                                <span class="icon-box" style="background: #eff6ff; color: #2563eb;">
+                                    <i class="fas fa-heading"></i>
+                                </span>
+                                Website Title
+                            </div>
+                            <p class="text-muted small mb-3">Set the main title that appears in browser tabs and page headers.</p>
+                            <form method="POST">
+                                <input type="hidden" name="action" value="update_settings">
+                                <div class="input-group">
+                                    <input type="text" class="form-control" id="website_title" name="website_title"
+                                        value="<?php echo htmlspecialchars($current_title); ?>"
+                                        placeholder="Enter website title..." required>
+                                    <button type="submit" class="btn btn-primary px-4">
+                                        <i class="fas fa-save me-2"></i>Save
                                     </button>
-                                </form>
-
-                                <div class="mt-3">
-                                    <strong>Current Title:</strong> <?php echo htmlspecialchars($current_title); ?>
                                 </div>
+                                <div class="mt-2 small text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>Current: <strong><?php echo htmlspecialchars($current_title); ?></strong>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Website Logo -->
+                        <div class="content-card">
+                            <div class="section-title">
+                                <span class="icon-box" style="background: #faf5ff; color: #7c3aed;">
+                                    <i class="fas fa-image"></i>
+                                </span>
+                                Website Logo
                             </div>
+                            <p class="text-muted small mb-3">Upload your website logo. Recommended size: 200×60px or similar ratio.</p>
+
+                            <?php if (!empty($current_logo) && file_exists('../' . $current_logo)): ?>
+                                <div class="current-preview">
+                                    <img src="../<?php echo htmlspecialchars($current_logo); ?>" alt="Current Logo" class="preview-image">
+                                    <div>
+                                        <div class="fw-semibold text-dark" style="font-size: 0.85rem;">Current Logo</div>
+                                        <div class="text-muted" style="font-size: 0.75rem;"><?php echo basename($current_logo); ?></div>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
+
+                            <form method="POST" enctype="multipart/form-data" id="logoForm">
+                                <input type="hidden" name="action" value="upload_logo">
+                                <div class="upload-area" onclick="document.getElementById('logoFile').click()">
+                                    <div class="upload-icon" style="background: #faf5ff; color: #7c3aed;">
+                                        <i class="fas fa-cloud-upload-alt"></i>
+                                    </div>
+                                    <p class="mb-1 fw-semibold text-dark" style="font-size: 0.9rem;">Click to upload or drag and drop</p>
+                                    <p class="mb-0 text-muted" style="font-size: 0.78rem;">JPG, PNG, GIF, SVG — Max 2MB</p>
+                                    <input type="file" id="logoFile" name="logo" accept=".jpg,.jpeg,.png,.gif,.svg"
+                                        style="display: none;" onchange="previewLogo(this)">
+                                </div>
+                                <div id="logoPreview" class="mt-3" style="display: none;">
+                                    <img id="logoPreviewImg" class="preview-image mb-2">
+                                    <div class="d-flex gap-2">
+                                        <button type="submit" class="btn btn-primary rounded-pill px-3">
+                                            <i class="fas fa-upload me-1"></i>Upload Logo
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary rounded-pill px-3"
+                                            onclick="clearLogoPreview()">
+                                            <i class="fas fa-times me-1"></i>Cancel
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Website Favicon -->
+                        <div class="content-card">
+                            <div class="section-title">
+                                <span class="icon-box" style="background: #fef3c7; color: #d97706;">
+                                    <i class="fas fa-star"></i>
+                                </span>
+                                Website Favicon
+                            </div>
+                            <p class="text-muted small mb-3">Upload the small icon that appears in browser tabs. Recommended: 32×32px.</p>
+
+                            <?php if (!empty($current_favicon) && file_exists('../' . $current_favicon)): ?>
+                                <div class="current-preview">
+                                    <img src="../<?php echo htmlspecialchars($current_favicon); ?>" alt="Current Favicon" class="favicon-preview">
+                                    <div>
+                                        <div class="fw-semibold text-dark" style="font-size: 0.85rem;">Current Favicon</div>
+                                        <div class="text-muted" style="font-size: 0.75rem;"><?php echo basename($current_favicon); ?></div>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
+
+                            <form method="POST" enctype="multipart/form-data" id="faviconForm">
+                                <input type="hidden" name="action" value="upload_favicon">
+                                <div class="upload-area" onclick="document.getElementById('faviconFile').click()">
+                                    <div class="upload-icon" style="background: #fef3c7; color: #d97706;">
+                                        <i class="fas fa-star"></i>
+                                    </div>
+                                    <p class="mb-1 fw-semibold text-dark" style="font-size: 0.9rem;">Click to upload or drag and drop</p>
+                                    <p class="mb-0 text-muted" style="font-size: 0.78rem;">ICO, PNG, JPG, GIF — Max 1MB</p>
+                                    <input type="file" id="faviconFile" name="favicon"
+                                        accept=".ico,.png,.jpg,.jpeg,.gif" style="display: none;"
+                                        onchange="previewFavicon(this)">
+                                </div>
+                                <div id="faviconPreview" class="mt-3" style="display: none;">
+                                    <img id="faviconPreviewImg" class="favicon-preview mb-2">
+                                    <div class="d-flex gap-2">
+                                        <button type="submit" class="btn btn-primary rounded-pill px-3">
+                                            <i class="fas fa-upload me-1"></i>Upload Favicon
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary rounded-pill px-3"
+                                            onclick="clearFaviconPreview()">
+                                            <i class="fas fa-times me-1"></i>Cancel
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
                         </div>
                     </div>
 
-                    <!-- Website Logo -->
-                    <div class="col-lg-6">
+                    <!-- Right Column -->
+                    <div class="col-lg-5">
+                        <!-- Tips -->
                         <div class="content-card">
-                            <div class="setting-section">
-                                <h4><i class="fas fa-image me-2"></i>Website Logo</h4>
-                                <p class="text-muted">Upload your website logo. Recommended size: 200x60px or similar
-                                    ratio.</p>
-
-                                <?php if (!empty($current_logo) && file_exists('../' . $current_logo)): ?>
-                                    <div class="mb-3">
-                                        <strong>Current Logo:</strong><br>
-                                        <img src="../<?php echo htmlspecialchars($current_logo); ?>" alt="Current Logo"
-                                            class="preview-image mt-2">
-                                    </div>
-                                <?php endif; ?>
-
-                                <form method="POST" enctype="multipart/form-data" id="logoForm">
-                                    <input type="hidden" name="action" value="upload_logo">
-                                    <div class="upload-area" onclick="document.getElementById('logoFile').click()">
-                                        <i class="fas fa-cloud-upload-alt fa-3x upload-icon"></i>
-                                        <p class="mb-2 fw-bold">Click to upload logo or drag and drop</p>
-                                        <small class="text-muted">JPG, JPEG, PNG, GIF, SVG (Max: 2MB)</small>
-                                        <input type="file" id="logoFile" name="logo" accept=".jpg,.jpeg,.png,.gif,.svg"
-                                            style="display: none;" onchange="previewLogo(this)">
-                                    </div>
-                                    <div id="logoPreview" class="mt-3" style="display: none;">
-                                        <img id="logoPreviewImg" class="preview-image">
-                                        <div class="mt-2">
-                                            <button type="submit" class="btn btn-success me-2">
-                                                <i class="fas fa-upload me-2"></i>Upload Logo
-                                            </button>
-                                            <button type="button" class="btn btn-secondary"
-                                                onclick="clearLogoPreview()">
-                                                <i class="fas fa-times me-2"></i>Cancel
-                                            </button>
-                                        </div>
-                                    </div>
-                                </form>
+                            <div class="section-title">
+                                <span class="icon-box" style="background: #dcfce7; color: #16a34a;">
+                                    <i class="fas fa-lightbulb"></i>
+                                </span>
+                                Tips for Best Results
                             </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row">
-                    <!-- Website Favicon -->
-                    <div class="col-lg-6">
-                        <div class="content-card">
-                            <div class="setting-section">
-                                <h4><i class="fas fa-star me-2"></i>Website Favicon</h4>
-                                <p class="text-muted">Upload your website favicon (the small icon that appears in
-                                    browser tabs).</p>
-
-                                <?php if (!empty($current_favicon) && file_exists('../' . $current_favicon)): ?>
-                                    <div class="mb-3">
-                                        <strong>Current Favicon:</strong><br>
-                                        <img src="../<?php echo htmlspecialchars($current_favicon); ?>"
-                                            alt="Current Favicon" class="favicon-preview mt-2">
-                                    </div>
-                                <?php endif; ?>
-
-                                <form method="POST" enctype="multipart/form-data" id="faviconForm">
-                                    <input type="hidden" name="action" value="upload_favicon">
-                                    <div class="upload-area" onclick="document.getElementById('faviconFile').click()">
-                                        <i class="fas fa-star fa-3x upload-icon"></i>
-                                        <p class="mb-2 fw-bold">Click to upload favicon or drag and drop</p>
-                                        <small class="text-muted">ICO, PNG, JPG, JPEG, GIF (Max: 1MB, Recommended:
-                                            32x32px)</small>
-                                        <input type="file" id="faviconFile" name="favicon"
-                                            accept=".ico,.png,.jpg,.jpeg,.gif" style="display: none;"
-                                            onchange="previewFavicon(this)">
-                                    </div>
-                                    <div id="faviconPreview" class="mt-3" style="display: none;">
-                                        <img id="faviconPreviewImg" class="favicon-preview">
-                                        <div class="mt-2">
-                                            <button type="submit" class="btn btn-success me-2">
-                                                <i class="fas fa-upload me-2"></i>Upload Favicon
-                                            </button>
-                                            <button type="button" class="btn btn-secondary"
-                                                onclick="clearFaviconPreview()">
-                                                <i class="fas fa-times me-2"></i>Cancel
-                                            </button>
-                                        </div>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Settings Info -->
-                    <div class="col-lg-6">
-                        <div class="content-card">
-                            <h4><i class="fas fa-info-circle me-2"></i>Settings Information</h4>
-
-                            <div class="info-card">
-                                <h6><i class="fas fa-lightbulb me-2"></i>Tips for Best Results:</h6>
-                                <ul class="mb-0">
-                                    <li><strong>Logo:</strong> Use PNG or SVG for best quality. Recommended size:
-                                        200x60px</li>
-                                    <li><strong>Favicon:</strong> Use ICO or PNG format. Size should be 32x32px or
-                                        16x16px</li>
-                                    <li><strong>File Size:</strong> Keep files small for faster loading</li>
-                                    <li><strong>Format:</strong> PNG supports transparency, JPG is smaller</li>
+                            <div class="info-tip">
+                                <h6><i class="fas fa-image me-1"></i> Logo Guidelines</h6>
+                                <ul>
+                                    <li>Use <strong>PNG</strong> or <strong>SVG</strong> for best quality</li>
+                                    <li>Recommended size: <strong>200×60px</strong></li>
+                                    <li>PNG supports transparency, JPG is smaller</li>
                                 </ul>
                             </div>
-
-                            <div class="mt-4">
-                                <h6 class="text-maroon mb-3">Current Settings Summary:</h6>
-                                <div class="settings-table">
-                                    <table class="table table-sm mb-0">
-                                        <thead>
-                                            <tr>
-                                                <th>Setting</th>
-                                                <th>Status</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr>
-                                                <td><strong>Website Title</strong></td>
-                                                <td><?php echo htmlspecialchars($current_title); ?></td>
-                                            </tr>
-                                            <tr>
-                                                <td><strong>Logo</strong></td>
-                                                <td>
-                                                    <span
-                                                        class="badge <?php echo !empty($current_logo) ? 'bg-success' : 'bg-secondary'; ?>">
-                                                        <?php echo !empty($current_logo) ? 'Uploaded' : 'Not set'; ?>
-                                                    </span>
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td><strong>Favicon</strong></td>
-                                                <td>
-                                                    <span
-                                                        class="badge <?php echo !empty($current_favicon) ? 'bg-success' : 'bg-secondary'; ?>">
-                                                        <?php echo !empty($current_favicon) ? 'Uploaded' : 'Not set'; ?>
-                                                    </span>
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
+                            <div class="info-tip" style="background: #fffbeb; border-color: #fde68a;">
+                                <h6 style="color: #92400e;"><i class="fas fa-star me-1"></i> Favicon Guidelines</h6>
+                                <ul>
+                                    <li>Use <strong>ICO</strong> or <strong>PNG</strong> format</li>
+                                    <li>Size should be <strong>32×32px</strong> or <strong>16×16px</strong></li>
+                                    <li>Keep file size as small as possible</li>
+                                </ul>
                             </div>
+                        </div>
+
+                        <!-- Settings Summary -->
+                        <div class="content-card">
+                            <div class="section-title">
+                                <span class="icon-box" style="background: #f1f5f9; color: #475569;">
+                                    <i class="fas fa-clipboard-list"></i>
+                                </span>
+                                Current Settings
+                            </div>
+                            <table class="summary-table">
+                                <tr>
+                                    <td class="label-col">Website Title</td>
+                                    <td><strong class="text-dark"><?php echo htmlspecialchars($current_title); ?></strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="label-col">Logo</td>
+                                    <td>
+                                        <span class="status-pill <?php echo !empty($current_logo) ? 'uploaded' : 'not-set'; ?>">
+                                            <i class="fas fa-<?php echo !empty($current_logo) ? 'check-circle' : 'minus-circle'; ?>"></i>
+                                            <?php echo !empty($current_logo) ? 'Uploaded' : 'Not set'; ?>
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="label-col">Favicon</td>
+                                    <td>
+                                        <span class="status-pill <?php echo !empty($current_favicon) ? 'uploaded' : 'not-set'; ?>">
+                                            <i class="fas fa-<?php echo !empty($current_favicon) ? 'check-circle' : 'minus-circle'; ?>"></i>
+                                            <?php echo !empty($current_favicon) ? 'Uploaded' : 'Not set'; ?>
+                                        </span>
+                                    </td>
+                                </tr>
+                            </table>
                         </div>
                     </div>
                 </div>
+
             </div>
         </div>
     </div>
@@ -623,5 +692,4 @@ $current_favicon = getSetting('website_favicon');
         }, 5000);
     </script>
 </body>
-
 </html>

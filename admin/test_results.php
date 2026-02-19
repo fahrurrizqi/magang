@@ -145,255 +145,382 @@ function getScoreLevel($score)
 ?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo htmlspecialchars($website_title); ?> - Test Results</title>
+    <title>Test Results - <?php echo htmlspecialchars($website_title); ?></title>
     <?php echo getFaviconHTML(); ?>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="../includes/modern-theme.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="../includes/tg-theme.css" rel="stylesheet">
     <style>
         body {
-            background: linear-gradient(135deg, var(--light-gray) 0%, var(--white) 100%);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
         }
 
-
-
-        .admin-content {
-            background: var(--white);
+        .main-content {
+            margin-left: 16.66667%;
+            padding: 2rem;
             min-height: 100vh;
-            padding: 2rem;
         }
 
-        .admin-header {
-            background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
-            color: white;
-            padding: 1.5rem 2rem;
-            margin: -2rem -2rem 2rem -2rem;
-            border-radius: 13px 13px 0 0;
-            border-bottom: 3px solid var(--maroon-dark);
+        @media (max-width: 768px) {
+            .main-content {
+                margin-left: 0;
+                padding: 1rem;
+                padding-top: 5rem;
+            }
         }
 
-        .admin-header h1 {
-            margin: 0;
-            font-weight: bold;
-            font-size: 2rem;
-        }
-
-        .stats-card {
-            background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
-            color: white;
-            border-radius: 15px;
-            padding: 2rem;
-            text-align: center;
-            transition: all 0.3s ease;
-            box-shadow: var(--shadow);
-            border: 2px solid var(--maroon-dark);
-        }
-
-        .stats-card:hover {
-            transform: translateY(-5px);
-            box-shadow: var(--shadow-hover);
-        }
-
-        .stats-card h3 {
-            font-size: 2.5rem;
-            font-weight: bold;
-            margin-bottom: 0.5rem;
-        }
-
-        .content-card {
-            background: var(--white);
-            border: 2px solid var(--maroon-primary);
-            border-radius: 15px;
-            padding: 2rem;
-            margin-bottom: 2rem;
-            box-shadow: var(--shadow);
-            transition: all 0.3s ease;
-        }
-
-        .content-card:hover {
-            box-shadow: var(--shadow-hover);
-        }
-
-        .content-card h4 {
-            color: var(--maroon-primary);
-            font-weight: bold;
-            margin-bottom: 1.5rem;
-            padding-bottom: 0.75rem;
-            border-bottom: 2px solid var(--border-gray);
-        }
-
-        .table-container {
-            background: var(--white);
-            border: 2px solid var(--maroon-primary);
-            border-radius: 15px;
-            overflow: hidden;
-            box-shadow: var(--shadow);
-        }
-
-        .table thead th {
-            background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
-            color: white;
-            border: none;
-            padding: 1.25rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .table tbody td {
-            padding: 1.25rem;
-            border-bottom: 1px solid var(--border-gray);
-            vertical-align: middle;
-        }
-
-        .table tbody tr:hover {
-            background: rgba(128, 0, 32, 0.05);
-        }
-
-        .score-badge {
-            font-size: 1.1rem;
-            padding: 0.75rem 1.25rem;
-            border-radius: 20px;
-            font-weight: 600;
-        }
-
-        .badge-maroon {
-            background: linear-gradient(135deg, var(--maroon-primary), var(--maroon-secondary));
-            color: white;
-            padding: 0.5rem 1rem;
-            border-radius: 20px;
-            font-weight: 600;
-        }
-
-        .distribution-card {
-            background: var(--white);
-            border: 2px solid var(--maroon-primary);
-            border-radius: 12px;
+        /* Stat Cards */
+        .stat-card {
+            background: white;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
             padding: 1.5rem;
             text-align: center;
-            transition: all 0.3s ease;
-            box-shadow: var(--shadow);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        .stat-card .stat-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            margin-bottom: 0.75rem;
+        }
+        .stat-card .stat-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1;
+            margin-bottom: 0.25rem;
+        }
+        .stat-card .stat-label {
+            font-size: 0.78rem;
+            color: #94a3b8;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
         }
 
-        .distribution-card:hover {
-            transform: translateY(-3px);
-            box-shadow: var(--shadow-hover);
+        /* Content Card */
+        .content-card {
+            background: white;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .section-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Distribution Bars */
+        .dist-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.6rem 0;
+        }
+        .dist-item .dist-label {
+            min-width: 90px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #475569;
+        }
+        .dist-item .dist-range {
+            font-size: 0.72rem;
+            color: #94a3b8;
+            min-width: 60px;
+        }
+        .dist-item .dist-bar-wrap {
+            flex: 1;
+            background: #f1f5f9;
+            border-radius: 999px;
+            height: 8px;
+            overflow: hidden;
+        }
+        .dist-item .dist-bar {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.5s ease;
+        }
+        .dist-item .dist-count {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #0f172a;
+            min-width: 28px;
+            text-align: right;
+        }
+
+        /* Table */
+        .table-custom {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+        .table-custom th {
+            background: #f8fafc;
+            color: #64748b;
+            font-weight: 600;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid #e2e8f0;
+            white-space: nowrap;
+        }
+        .table-custom td {
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+            color: #334155;
+            font-size: 0.85rem;
+        }
+        .table-custom tr:last-child td {
+            border-bottom: none;
+        }
+        .table-custom tr:hover td {
+            background-color: #f8fafc;
+        }
+
+        /* Score badge */
+        .score-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+            padding: 0.35rem 0.9rem;
+            border-radius: 999px;
+            min-width: 52px;
+        }
+        .score-pill.excellent { background: #dcfce7; color: #16a34a; }
+        .score-pill.good { background: #dbeafe; color: #2563eb; }
+        .score-pill.fair { background: #fef3c7; color: #d97706; }
+        .score-pill.limited { background: #e0f2fe; color: #0284c7; }
+        .score-pill.weak { background: #fee2e2; color: #dc2626; }
+
+        .level-badge {
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.2rem 0.6rem;
+            border-radius: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .section-scores {
+            font-size: 0.78rem;
+            line-height: 1.6;
+        }
+        .section-scores .label {
+            font-weight: 700;
+            color: #64748b;
+            min-width: 14px;
+            display: inline-block;
+        }
+
+        /* Action buttons */
+        .btn-icon {
+            width: 32px;
+            height: 32px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            transition: all 0.2s;
+            color: #64748b;
+            background: #f1f5f9;
+            border: none;
+            font-size: 0.8rem;
+        }
+        .btn-icon:hover {
+            color: white;
+            background: #2563eb;
+        }
+        .btn-icon.delete:hover {
+            background: #ef4444;
+        }
+
+        /* Pagination */
+        .pagination .page-link {
+            border: 1px solid #e2e8f0;
+            color: #475569;
+            font-weight: 500;
+            font-size: 0.85rem;
+            border-radius: 8px !important;
+            margin: 0 2px;
+            padding: 0.4rem 0.75rem;
+        }
+        .pagination .page-item.active .page-link {
+            background: #0f172a;
+            border-color: #0f172a;
+            color: white;
+        }
+        .pagination .page-link:hover {
+            background: #f1f5f9;
+        }
+
+        /* Filter form */
+        .filter-form .form-label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
         }
     </style>
 </head>
-
 <body>
     <div class="container-fluid p-0">
         <div class="row g-0">
+            <!-- Sidebar -->
             <?php include 'sidebar.php'; ?>
 
             <!-- Main Content -->
-            <div class="col-md-9 col-lg-10 admin-content">
-                <div class="admin-header">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <h1><i class="fas fa-chart-line me-3"></i>Test Results</h1>
-                        <div class="text-end">
-                            <div class="text-white-50 small">Analytics</div>
-                            <div class="fw-bold"><?php echo $stats['total_tests']; ?> Tests |
-                                <?php echo $stats['unique_users']; ?> Users
-                            </div>
-                        </div>
+            <div class="col-md-10 offset-md-2 main-content">
+
+                <!-- Header -->
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h1 class="fw-bold mb-1" style="color: #0f172a; font-size: 1.6rem;">Test Results</h1>
+                        <p class="text-muted mb-0" style="font-size: 0.9rem;">View and analyze student performance data</p>
+                    </div>
+                    <div class="d-flex gap-2 align-items-center">
+                        <span class="badge rounded-pill" style="background: #f1f5f9; color: #475569; font-size: 0.8rem; padding: 0.5rem 1rem;">
+                            <i class="fas fa-clipboard-list me-1"></i><?php echo $stats['total_tests']; ?> Tests
+                        </span>
+                        <span class="badge rounded-pill" style="background: #f1f5f9; color: #475569; font-size: 0.8rem; padding: 0.5rem 1rem;">
+                            <i class="fas fa-users me-1"></i><?php echo $stats['unique_users']; ?> Users
+                        </span>
                     </div>
                 </div>
 
                 <?php if (isset($success)): ?>
-                    <div class="alert alert-success alert-dismissible fade show">
-                        <i class="fas fa-check-circle me-2"></i><?php echo $success; ?>
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    <div class="alert alert-success py-3 rounded-3 border-0 shadow-sm d-flex align-items-center mb-4" role="alert">
+                        <i class="fas fa-check-circle fs-4 me-3"></i>
+                        <div><?php echo $success; ?></div>
+                        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
                     </div>
                 <?php endif; ?>
 
                 <?php if (isset($error)): ?>
-                    <div class="alert alert-danger alert-dismissible fade show">
-                        <i class="fas fa-exclamation-triangle me-2"></i><?php echo $error; ?>
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    <div class="alert alert-danger py-3 rounded-3 border-0 shadow-sm d-flex align-items-center mb-4" role="alert">
+                        <i class="fas fa-exclamation-triangle fs-4 me-3"></i>
+                        <div><?php echo $error; ?></div>
+                        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
                     </div>
                 <?php endif; ?>
 
                 <!-- Statistics -->
-                <div class="row mb-4">
-                    <div class="col-md-3">
-                        <div class="stats-card">
-                            <h5><i class="fas fa-clipboard-list me-2"></i>Total Tests</h5>
-                            <h3><?php echo $stats['total_tests']; ?></h3>
+                <div class="row g-3 mb-4">
+                    <div class="col-6 col-lg-3">
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: #eff6ff; color: #2563eb;">
+                                <i class="fas fa-clipboard-list"></i>
+                            </div>
+                            <div class="stat-value"><?php echo $stats['total_tests']; ?></div>
+                            <div class="stat-label">Total Tests</div>
                         </div>
                     </div>
-                    <div class="col-md-3">
-                        <div class="stats-card">
-                            <h5><i class="fas fa-chart-bar me-2"></i>Average Score</h5>
-                            <h3><?php echo round($stats['avg_score']); ?></h3>
+                    <div class="col-6 col-lg-3">
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: #fef3c7; color: #d97706;">
+                                <i class="fas fa-chart-bar"></i>
+                            </div>
+                            <div class="stat-value"><?php echo round($stats['avg_score']); ?></div>
+                            <div class="stat-label">Average Score</div>
                         </div>
                     </div>
-                    <div class="col-md-3">
-                        <div class="stats-card">
-                            <h5><i class="fas fa-trophy me-2"></i>Highest Score</h5>
-                            <h3><?php echo $stats['max_score']; ?></h3>
+                    <div class="col-6 col-lg-3">
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: #dcfce7; color: #16a34a;">
+                                <i class="fas fa-trophy"></i>
+                            </div>
+                            <div class="stat-value"><?php echo $stats['max_score']; ?></div>
+                            <div class="stat-label">Highest Score</div>
                         </div>
                     </div>
-                    <div class="col-md-3">
-                        <div class="stats-card">
-                            <h5><i class="fas fa-users me-2"></i>Unique Users</h5>
-                            <h3><?php echo $stats['unique_users']; ?></h3>
+                    <div class="col-6 col-lg-3">
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: #fce7f3; color: #db2777;">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <div class="stat-value"><?php echo $stats['unique_users']; ?></div>
+                            <div class="stat-label">Unique Users</div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Score Distribution -->
+                <?php
+                    $total_for_dist = max(1, (int)($score_distribution['excellent'] + $score_distribution['good'] + $score_distribution['fair'] + $score_distribution['limited'] + $score_distribution['weak']));
+                ?>
                 <div class="content-card">
-                    <h4><i class="fas fa-chart-pie me-2"></i>Score Distribution</h4>
-                    <div class="row">
-                        <div class="col-md-2">
-                            <div class="text-center">
-                                <span
-                                    class="badge bg-success score-badge"><?php echo $score_distribution['excellent']; ?></span>
-                                <div class="mt-2">Excellent<br><small>(600-677)</small></div>
-                            </div>
-                        </div>
-                        <div class="col-md-2">
-                            <div class="text-center">
-                                <span
-                                    class="badge bg-primary score-badge"><?php echo $score_distribution['good']; ?></span>
-                                <div class="mt-2">Good<br><small>(550-599)</small></div>
-                            </div>
-                        </div>
-                        <div class="col-md-2">
-                            <div class="text-center">
-                                <span
-                                    class="badge bg-warning score-badge"><?php echo $score_distribution['fair']; ?></span>
-                                <div class="mt-2">Fair<br><small>(500-549)</small></div>
-                            </div>
-                        </div>
-                        <div class="col-md-2">
-                            <div class="text-center">
-                                <span
-                                    class="badge bg-info score-badge"><?php echo $score_distribution['limited']; ?></span>
-                                <div class="mt-2">Limited<br><small>(450-499)</small></div>
-                            </div>
-                        </div>
-                        <div class="col-md-2">
-                            <div class="text-center">
-                                <span
-                                    class="badge bg-danger score-badge"><?php echo $score_distribution['weak']; ?></span>
-                                <div class="mt-2">Weak<br><small>(310-449)</small></div>
-                            </div>
-                        </div>
+                    <div class="section-title">
+                        <i class="fas fa-chart-pie text-primary"></i>
+                        Score Distribution
+                    </div>
+                    <div class="dist-item">
+                        <span class="dist-label" style="color: #16a34a;">Excellent</span>
+                        <span class="dist-range">600-677</span>
+                        <div class="dist-bar-wrap"><div class="dist-bar" style="width: <?php echo round(($score_distribution['excellent'] / $total_for_dist) * 100); ?>%; background: #22c55e;"></div></div>
+                        <span class="dist-count"><?php echo $score_distribution['excellent'] ?? 0; ?></span>
+                    </div>
+                    <div class="dist-item">
+                        <span class="dist-label" style="color: #2563eb;">Good</span>
+                        <span class="dist-range">550-599</span>
+                        <div class="dist-bar-wrap"><div class="dist-bar" style="width: <?php echo round(($score_distribution['good'] / $total_for_dist) * 100); ?>%; background: #3b82f6;"></div></div>
+                        <span class="dist-count"><?php echo $score_distribution['good'] ?? 0; ?></span>
+                    </div>
+                    <div class="dist-item">
+                        <span class="dist-label" style="color: #d97706;">Fair</span>
+                        <span class="dist-range">500-549</span>
+                        <div class="dist-bar-wrap"><div class="dist-bar" style="width: <?php echo round(($score_distribution['fair'] / $total_for_dist) * 100); ?>%; background: #f59e0b;"></div></div>
+                        <span class="dist-count"><?php echo $score_distribution['fair'] ?? 0; ?></span>
+                    </div>
+                    <div class="dist-item">
+                        <span class="dist-label" style="color: #0284c7;">Limited</span>
+                        <span class="dist-range">450-499</span>
+                        <div class="dist-bar-wrap"><div class="dist-bar" style="width: <?php echo round(($score_distribution['limited'] / $total_for_dist) * 100); ?>%; background: #0ea5e9;"></div></div>
+                        <span class="dist-count"><?php echo $score_distribution['limited'] ?? 0; ?></span>
+                    </div>
+                    <div class="dist-item">
+                        <span class="dist-label" style="color: #dc2626;">Weak</span>
+                        <span class="dist-range">310-449</span>
+                        <div class="dist-bar-wrap"><div class="dist-bar" style="width: <?php echo round(($score_distribution['weak'] / $total_for_dist) * 100); ?>%; background: #ef4444;"></div></div>
+                        <span class="dist-count"><?php echo $score_distribution['weak'] ?? 0; ?></span>
                     </div>
                 </div>
 
                 <!-- Filter and Search -->
                 <div class="content-card">
-                    <h4><i class="fas fa-filter me-2"></i>Filter & Search Results</h4>
-                    <form method="GET" class="row g-3">
+                    <div class="section-title">
+                        <i class="fas fa-filter text-info"></i>
+                        Filter & Search
+                    </div>
+                    <form method="GET" class="row g-3 filter-form">
                         <div class="col-md-3">
                             <label class="form-label">Search</label>
                             <input type="text" name="search" class="form-control"
@@ -404,16 +531,11 @@ function getScoreLevel($score)
                             <label class="form-label">Score Level</label>
                             <select name="filter_score" class="form-select">
                                 <option value="">All Levels</option>
-                                <option value="excellent" <?php echo $filter_score == 'excellent' ? 'selected' : ''; ?>>
-                                    Excellent (600+)</option>
-                                <option value="good" <?php echo $filter_score == 'good' ? 'selected' : ''; ?>>Good
-                                    (550-599)</option>
-                                <option value="fair" <?php echo $filter_score == 'fair' ? 'selected' : ''; ?>>Fair
-                                    (500-549)</option>
-                                <option value="limited" <?php echo $filter_score == 'limited' ? 'selected' : ''; ?>>
-                                    Limited (450-499)</option>
-                                <option value="weak" <?php echo $filter_score == 'weak' ? 'selected' : ''; ?>>Weak
-                                    (310-449)</option>
+                                <option value="excellent" <?php echo $filter_score == 'excellent' ? 'selected' : ''; ?>>Excellent (600+)</option>
+                                <option value="good" <?php echo $filter_score == 'good' ? 'selected' : ''; ?>>Good (550-599)</option>
+                                <option value="fair" <?php echo $filter_score == 'fair' ? 'selected' : ''; ?>>Fair (500-549)</option>
+                                <option value="limited" <?php echo $filter_score == 'limited' ? 'selected' : ''; ?>>Limited (450-499)</option>
+                                <option value="weak" <?php echo $filter_score == 'weak' ? 'selected' : ''; ?>>Weak (310-449)</option>
                             </select>
                         </div>
                         <div class="col-md-3">
@@ -423,28 +545,31 @@ function getScoreLevel($score)
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">&nbsp;</label>
-                            <div>
-                                <button type="submit" class="btn btn-primary">
-                                    <i class="fas fa-search me-2"></i>Filter
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-primary rounded-pill px-3">
+                                    <i class="fas fa-search me-1"></i>Filter
                                 </button>
-                                <a href="test_results.php" class="btn btn-secondary ms-2">
-                                    <i class="fas fa-times me-2"></i>Clear
+                                <a href="test_results.php" class="btn btn-outline-secondary rounded-pill px-3">
+                                    <i class="fas fa-times me-1"></i>Clear
                                 </a>
                             </div>
                         </div>
                     </form>
                 </div>
 
-                <!-- Results List -->
-                <div class="content-card">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h4><i class="fas fa-list me-2"></i>Test Results</h4>
-                        <span class="text-muted">Showing <?php echo $results->num_rows; ?> of
-                            <?php echo $total_results; ?> results</span>
+                <!-- Results Table -->
+                <div class="content-card p-0 overflow-hidden">
+                    <div class="px-4 py-3 d-flex justify-content-between align-items-center border-bottom">
+                        <h6 class="mb-0 fw-bold text-dark">
+                            <i class="fas fa-list me-2 text-muted"></i>Test Results
+                        </h6>
+                        <span class="text-muted small">
+                            Showing <?php echo $results->num_rows; ?> of <?php echo $total_results; ?> results
+                        </span>
                     </div>
 
                     <div class="table-responsive">
-                        <table class="table table-hover">
+                        <table class="table-custom">
                             <thead>
                                 <tr>
                                     <th>Student</th>
@@ -454,102 +579,121 @@ function getScoreLevel($score)
                                     <th>Correct Answers</th>
                                     <th>Date</th>
                                     <th>Session</th>
-                                    <th>Actions</th>
+                                    <th class="text-end">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <?php while ($result = $results->fetch_assoc()):
                                     $level = getScoreLevel($result['total_score']);
+                                    $levelClass = strtolower($level[0]);
                                     ?>
                                     <tr>
                                         <td>
-                                            <strong><?php echo htmlspecialchars($result['full_name']); ?></strong><br>
-                                            <small
-                                                class="text-muted"><?php echo htmlspecialchars($result['username']); ?></small>
+                                            <div class="fw-semibold text-dark"><?php echo htmlspecialchars($result['full_name']); ?></div>
+                                            <div class="text-muted" style="font-size: 0.75rem;">@<?php echo htmlspecialchars($result['username']); ?></div>
                                         </td>
                                         <td>
-                                            <span class="badge bg-<?php echo $level[1]; ?> fs-6">
+                                            <span class="score-pill <?php echo $levelClass; ?>">
                                                 <?php echo $result['total_score']; ?>
                                             </span>
                                         </td>
                                         <td>
-                                            <span class="badge bg-<?php echo $level[1]; ?>">
+                                            <span class="level-badge bg-<?php echo $level[1]; ?> bg-opacity-10 text-<?php echo $level[1]; ?>">
                                                 <?php echo $level[0]; ?>
                                             </span>
                                         </td>
                                         <td>
-                                            <small>
-                                                <strong>L:</strong> <?php echo $result['listening_score']; ?><br>
-                                                <strong>S:</strong> <?php echo $result['structure_score']; ?><br>
-                                                <strong>R:</strong> <?php echo $result['reading_score']; ?>
-                                            </small>
+                                            <div class="section-scores">
+                                                <span class="label">L</span> <?php echo $result['listening_score']; ?><br>
+                                                <span class="label">S</span> <?php echo $result['structure_score']; ?><br>
+                                                <span class="label">R</span> <?php echo $result['reading_score']; ?>
+                                            </div>
                                         </td>
                                         <td>
-                                            <small>
-                                                <strong>L:</strong> <?php echo $result['listening_correct']; ?>/48<br>
-                                                <strong>S:</strong> <?php echo $result['structure_correct']; ?>/40<br>
-                                                <strong>R:</strong> <?php echo $result['reading_correct']; ?>/50
-                                            </small>
+                                            <div class="section-scores">
+                                                <span class="label">L</span> <?php echo $result['listening_correct']; ?>/48<br>
+                                                <span class="label">S</span> <?php echo $result['structure_correct']; ?>/40<br>
+                                                <span class="label">R</span> <?php echo $result['reading_correct']; ?>/50
+                                            </div>
                                         </td>
                                         <td>
-                                            <?php echo date('M j, Y', strtotime($result['completed_at'])); ?><br>
-                                            <small
-                                                class="text-muted"><?php echo date('g:i A', strtotime($result['completed_at'])); ?></small>
+                                            <div class="fw-medium" style="font-size: 0.82rem;"><?php echo date('M j, Y', strtotime($result['completed_at'])); ?></div>
+                                            <div class="text-muted" style="font-size: 0.72rem;"><?php echo date('g:i A', strtotime($result['completed_at'])); ?></div>
                                         </td>
                                         <td>
-                                            <small class="font-monospace">
+                                            <code style="font-size: 0.75rem; background: #f1f5f9; padding: 0.2rem 0.5rem; border-radius: 4px; color: #475569;">
                                                 <?php echo substr($result['test_session'], -8); ?>
-                                            </small>
+                                            </code>
                                         </td>
-                                        <td>
-                                            <a href="view_result.php?id=<?php echo $result['id']; ?>"
-                                                class="btn btn-sm btn-info me-1" title="View Details">
-                                                <i class="fas fa-eye"></i>
-                                            </a>
-                                            <a href="?delete=<?php echo $result['id']; ?>" class="btn btn-sm btn-danger"
-                                                onclick="return confirm('Delete this test result?')" title="Delete">
-                                                <i class="fas fa-trash"></i>
-                                            </a>
+                                        <td class="text-end">
+                                            <div class="d-flex gap-1 justify-content-end">
+                                                <a href="view_result.php?id=<?php echo $result['id']; ?>"
+                                                    class="btn-icon" title="View Details">
+                                                    <i class="fas fa-eye"></i>
+                                                </a>
+                                                <a href="?delete=<?php echo $result['id']; ?>" class="btn-icon delete"
+                                                    onclick="return confirm('Delete this test result?')" title="Delete">
+                                                    <i class="fas fa-trash"></i>
+                                                </a>
+                                            </div>
                                         </td>
                                     </tr>
                                 <?php endwhile; ?>
+
+                                <?php if ($results->num_rows === 0): ?>
+                                    <tr>
+                                        <td colspan="8" class="text-center py-5">
+                                            <div class="text-muted">
+                                                <i class="fas fa-inbox fa-2x mb-3 d-block" style="color: #cbd5e1;"></i>
+                                                <p class="mb-0 fw-medium">No test results found</p>
+                                                <p class="small mb-0">Try adjusting your search or filters</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
                             </tbody>
                         </table>
                     </div>
 
                     <!-- Pagination -->
                     <?php if ($total_pages > 1): ?>
-                        <nav aria-label="Results pagination">
-                            <ul class="pagination justify-content-center">
-                                <?php if ($page > 1): ?>
-                                    <li class="page-item">
-                                        <a class="page-link"
-                                            href="?page=<?php echo $page - 1; ?>&search=<?php echo urlencode($search); ?>&filter_score=<?php echo $filter_score; ?>&filter_date=<?php echo $filter_date; ?>">Previous</a>
-                                    </li>
-                                <?php endif; ?>
+                        <div class="px-4 py-3 border-top d-flex justify-content-center">
+                            <nav aria-label="Results pagination">
+                                <ul class="pagination mb-0">
+                                    <?php if ($page > 1): ?>
+                                        <li class="page-item">
+                                            <a class="page-link"
+                                                href="?page=<?php echo $page - 1; ?>&search=<?php echo urlencode($search); ?>&filter_score=<?php echo $filter_score; ?>&filter_date=<?php echo $filter_date; ?>">
+                                                <i class="fas fa-chevron-left"></i>
+                                            </a>
+                                        </li>
+                                    <?php endif; ?>
 
-                                <?php for ($i = max(1, $page - 2); $i <= min($total_pages, $page + 2); $i++): ?>
-                                    <li class="page-item <?php echo $i == $page ? 'active' : ''; ?>">
-                                        <a class="page-link"
-                                            href="?page=<?php echo $i; ?>&search=<?php echo urlencode($search); ?>&filter_score=<?php echo $filter_score; ?>&filter_date=<?php echo $filter_date; ?>"><?php echo $i; ?></a>
-                                    </li>
-                                <?php endfor; ?>
+                                    <?php for ($i = max(1, $page - 2); $i <= min($total_pages, $page + 2); $i++): ?>
+                                        <li class="page-item <?php echo $i == $page ? 'active' : ''; ?>">
+                                            <a class="page-link"
+                                                href="?page=<?php echo $i; ?>&search=<?php echo urlencode($search); ?>&filter_score=<?php echo $filter_score; ?>&filter_date=<?php echo $filter_date; ?>"><?php echo $i; ?></a>
+                                        </li>
+                                    <?php endfor; ?>
 
-                                <?php if ($page < $total_pages): ?>
-                                    <li class="page-item">
-                                        <a class="page-link"
-                                            href="?page=<?php echo $page + 1; ?>&search=<?php echo urlencode($search); ?>&filter_score=<?php echo $filter_score; ?>&filter_date=<?php echo $filter_date; ?>">Next</a>
-                                    </li>
-                                <?php endif; ?>
-                            </ul>
-                        </nav>
+                                    <?php if ($page < $total_pages): ?>
+                                        <li class="page-item">
+                                            <a class="page-link"
+                                                href="?page=<?php echo $page + 1; ?>&search=<?php echo urlencode($search); ?>&filter_score=<?php echo $filter_score; ?>&filter_date=<?php echo $filter_date; ?>">
+                                                <i class="fas fa-chevron-right"></i>
+                                            </a>
+                                        </li>
+                                    <?php endif; ?>
+                                </ul>
+                            </nav>
+                        </div>
                     <?php endif; ?>
                 </div>
+
             </div>
         </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
-
 </html>

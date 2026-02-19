@@ -40,10 +40,10 @@ $user_role = $_SESSION['role'] ?? '';
 <div class="col-md-2 admin-sidebar p-0" id="adminSidebar">
     <div class="d-flex flex-column h-100">
         <!-- Header Section -->
-        <div class="sidebar-header p-4 border-bottom">
+        <div class="sidebar-header p-4 border-bottom border-dark-subtle">
             <div class="d-flex align-items-center gap-3">
-                <div class="logo-container bg-primary-subtle text-primary rounded-3 d-flex align-items-center justify-content-center"
-                    style="width: 40px; height: 40px;">
+                <div class="logo-container rounded-3 d-flex align-items-center justify-content-center"
+                    style="width: 40px; height: 40px; background: rgba(255,255,255,0.1); color: #fff;">
                     <?php if (!empty($website_logo) && file_exists('../' . $website_logo)): ?>
                         <img src="../<?php echo htmlspecialchars($website_logo); ?>" alt="Logo" class="sidebar-logo">
                     <?php else: ?>
@@ -51,8 +51,8 @@ $user_role = $_SESSION['role'] ?? '';
                     <?php endif; ?>
                 </div>
                 <div>
-                    <h6 class="mb-0 fw-bold text-dark"><?php echo htmlspecialchars($website_title); ?></h6>
-                    <small class="text-muted" style="font-size: 0.75rem;">Admin Panel</small>
+                    <h6 class="mb-0 fw-bold text-white"><?php echo htmlspecialchars($website_title); ?></h6>
+                    <small class="text-white-50" style="font-size: 0.75rem;">Admin Panel</small>
                 </div>
             </div>
         </div>
@@ -63,8 +63,8 @@ $user_role = $_SESSION['role'] ?? '';
                 <?php foreach ($grouped_nav as $group_key => $group): ?>
                     <?php if ($group_key !== 'main' && $admin_config['show_group_titles']): ?>
                         <div class="nav-group-title mt-3 mb-2 px-3">
-                            <small class="text-uppercase text-muted fw-bold"
-                                style="font-size: 0.7rem; letter-spacing: 0.5px;"><?php echo $group['title']; ?></small>
+                            <small class="text-uppercase fw-bold text-white-50"
+                                style="font-size: 0.7rem; letter-spacing: 1px;"><?php echo $group['title']; ?></small>
                         </div>
                     <?php endif; ?>
 
@@ -79,30 +79,30 @@ $user_role = $_SESSION['role'] ?? '';
                     <?php endforeach; ?>
 
                     <?php if ($group_key !== 'system' && count($grouped_nav) > 1): ?>
-                        <div class="my-2 border-top mx-3 opacity-25"></div>
+                        <div class="my-2 border-top border-dark-subtle mx-3 opacity-25"></div>
                     <?php endif; ?>
                 <?php endforeach; ?>
             </nav>
         </div>
 
         <!-- Footer Section -->
-        <div class="sidebar-footer p-3 border-top bg-light">
+        <div class="sidebar-footer p-3 border-top border-dark-subtle bg-dark-subtle">
             <div class="d-flex align-items-center gap-3 mb-3 px-2">
                 <div class="bg-white border rounded-circle d-flex align-items-center justify-content-center"
-                    style="width: 36px; height: 36px;">
-                    <span class="text-primary fw-bold small">
+                    style="width: 36px; height: 36px; color: #0f172a;">
+                    <span class="fw-bold small">
                         <?php echo strtoupper(substr($_SESSION['full_name'] ?? 'AD', 0, 2)); ?>
                     </span>
                 </div>
                 <div class="overflow-hidden">
-                    <div class="text-dark fw-bold small text-truncate">
+                    <div class="text-white fw-bold small text-truncate">
                         <?php echo htmlspecialchars($_SESSION['full_name'] ?? 'Admin'); ?>
                     </div>
-                    <div class="text-muted small" style="font-size: 0.7rem;">Administrator</div>
+                    <div class="text-white-50 small" style="font-size: 0.7rem;">Administrator</div>
                 </div>
             </div>
             <a href="logout.php"
-                class="btn btn-outline-danger w-100 btn-sm d-flex align-items-center justify-content-center gap-2">
+                class="btn btn-outline-light w-100 btn-sm d-flex align-items-center justify-content-center gap-2 hover-danger">
                 <i class="fas fa-sign-out-alt"></i> Logout
             </a>
         </div>
@@ -110,15 +110,31 @@ $user_role = $_SESSION['role'] ?? '';
 </div>
 
 <style>
-    /* Modern Sidebar Styles */
+    /* Modern Admin Sidebar Styles - Dark Theme */
     .admin-sidebar {
-        background: #ffffff;
-        border-right: 1px solid #e2e8f0;
+        background: #0f172a; /* Slate 900 */
+        border-right: 1px solid #1e293b;
         transition: transform 0.3s ease;
+        color: #94a3b8;
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 100;
+        overflow-y: auto;
+        height: 100vh;
+    }
+
+    .border-dark-subtle {
+        border-color: #1e293b !important;
+    }
+
+    .bg-dark-subtle {
+        background-color: #1e293b !important;
     }
 
     .nav-link {
-        color: #64748b;
+        color: #94a3b8; /* Slate 400 */
         border-radius: 8px;
         padding: 0.75rem 1rem;
         font-weight: 500;
@@ -126,29 +142,43 @@ $user_role = $_SESSION['role'] ?? '';
         display: flex;
         align-items: center;
         transition: all 0.2s;
+        border: 1px solid transparent;
     }
 
     .nav-link:hover {
-        background-color: #f1f5f9;
-        color: #1e293b;
+        background-color: #1e293b;
+        color: #ffffff;
     }
 
     .nav-link.active {
-        background-color: #eff6ff;
-        color: #2563eb;
+        background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); /* Blue gradient active */
+        color: #ffffff;
         font-weight: 600;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
     }
 
     .nav-icon {
         width: 20px;
         text-align: center;
         margin-right: 0.75rem;
+        opacity: 0.8;
+    }
+    
+    .nav-link.active .nav-icon {
+        opacity: 1;
     }
 
     .sidebar-logo {
         width: 24px;
         height: 24px;
         object-fit: contain;
+    }
+
+    /* Hover Danger Effect for Logout */
+    .hover-danger:hover {
+        background-color: #ef4444;
+        border-color: #ef4444;
+        color: white;
     }
 
     /* Mobile Responsiveness */
@@ -224,7 +254,10 @@ $user_role = $_SESSION['role'] ?? '';
         const links = document.querySelectorAll('.nav-link');
         const currentPath = window.location.pathname.split('/').pop();
         links.forEach(link => {
-            if (link.getAttribute('href') === currentPath) {
+            // Check if href matches current path 
+            // Also handle index.php appearing as directory root
+            const href = link.getAttribute('href');
+            if (href === currentPath || (currentPath === '' && href === 'index.php') || (currentPath === 'index.php' && href === './')) {
                 link.classList.add('active');
             }
         });

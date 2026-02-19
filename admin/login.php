@@ -37,321 +37,139 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 ?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo htmlspecialchars($website_title); ?> - Admin Login</title>
+    <title>Admin Login - <?php echo htmlspecialchars($website_title); ?></title>
     <?php echo getFaviconHTML(); ?>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="../includes/modern-theme.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="../includes/tg-theme.css" rel="stylesheet">
     <style>
+        /* Admin Specific Overrides */
         body {
-            background: var(--white);
+            /* Dark Slate Background for Admin */
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            padding: 2rem 1rem;
+            padding: 1.5rem;
         }
 
-        .login-container {
-            background: var(--white);
-            border: 1px solid var(--border-gray);
-            border-radius: 8px;
-            box-shadow: var(--shadow);
-            overflow: hidden;
-            max-width: 400px;
+        .admin-card {
+            background: white;
+            border-radius: 16px;
+            padding: 2.5rem;
             width: 100%;
-            margin: 0 auto;
+            max-width: 400px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            border-top: 4px solid #ef4444; /* Red accent for Admin */
+            animation: slideDown 0.5s ease-out;
         }
 
-        .login-header {
-            background: var(--maroon-primary);
-            color: white;
-            padding: 2rem 1.5rem;
-            text-align: center;
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
-        .logo-container {
-            width: 60px;
-            height: 60px;
-            background: var(--white);
-            border-radius: 8px;
+        .logo-box {
+            width: 64px;
+            height: 64px;
+            background: #fef2f2; /* Red-ish bg */
+            color: #ef4444;
+            border-radius: 16px;
             display: flex;
             align-items: center;
             justify-content: center;
             margin: 0 auto 1rem;
-            box-shadow: var(--shadow);
+            font-size: 1.75rem;
         }
 
-        .login-header h2 {
-            font-weight: 500;
-            font-size: 1.5rem;
-            margin-bottom: 0.5rem;
+        .btn-admin {
+            background: #0f172a; /* Dark button */
+            color: white;
+            border-radius: 999px;
+            padding: 0.75rem 1.25rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border: none;
+            width: 100%;
+            transition: all 0.2s;
         }
-
-        .login-header p {
-            margin: 0;
-            opacity: 0.9;
-            font-size: 0.875rem;
-        }
-
-        .login-body {
-            padding: 2rem 1.5rem;
-            background: var(--white);
+        .btn-admin:hover {
+            background: #1e293b;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
         }
 
         .form-group {
-            margin-bottom: 1.5rem;
+            position: relative;
+            margin-bottom: 1.25rem;
         }
-
-        .form-label {
-            font-weight: 500;
-            color: var(--text-dark);
-            margin-bottom: 0.5rem;
-            font-size: 0.875rem;
+        .form-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
         }
-
-        .form-control {
-            border: 1px solid var(--border-gray);
-            border-radius: 4px;
-            padding: 0.75rem;
-            font-size: 0.875rem;
-            transition: border-color 0.2s ease;
-            background: var(--white);
+        .tg-form-control {
+            padding-left: 2.75rem;
+            background: #f8fafc;
+            border-color: #e2e8f0;
         }
-
-        .form-control:focus {
-            border-color: var(--maroon-primary);
-            box-shadow: 0 0 0 2px rgba(128, 0, 32, 0.1);
-            outline: none;
-        }
-
-        .btn-login {
-            background: var(--maroon-primary);
-            border: 1px solid var(--maroon-primary);
-            border-radius: 4px;
-            padding: 0.75rem 1.5rem;
-            font-weight: 500;
-            transition: all 0.2s ease;
-            width: 100%;
-            color: white;
-            font-size: 0.875rem;
-        }
-
-        .btn-login:hover {
-            background: var(--maroon-secondary);
-            border-color: var(--maroon-secondary);
-            color: white;
-        }
-
-        .btn-login:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-
-        .alert-danger {
-            background: rgba(128, 0, 32, 0.1);
-            border: 1px solid var(--maroon-primary);
-            color: var(--maroon-primary);
-            border-radius: 4px;
-            padding: 0.75rem;
-            font-size: 0.875rem;
-            margin-bottom: 1.5rem;
-        }
-
-        .footer-link {
-            text-align: center;
-            margin-top: 1.5rem;
-            padding-top: 1.5rem;
-            border-top: 1px solid var(--border-gray);
-        }
-
-        .footer-link a {
-            color: var(--maroon-primary);
-            text-decoration: none;
-            font-weight: 500;
-            font-size: 0.875rem;
-            transition: color 0.2s ease;
-        }
-
-        .footer-link a:hover {
-            color: var(--maroon-secondary);
-        }
-
-        .security-info {
-            background: var(--light-gray);
-            border: 1px solid var(--border-gray);
-            border-radius: 4px;
-            padding: 0.75rem;
-            margin-top: 1rem;
-            font-size: 0.75rem;
-            color: #6c757d;
-            text-align: center;
-        }
-
-        .input-group-text {
-            background: var(--light-gray);
-            border: 1px solid var(--border-gray);
-            color: #6c757d;
-            border-radius: 4px 0 0 4px;
-        }
-
-        .input-group .form-control {
-            border-left: none;
-            border-radius: 0 4px 4px 0;
-        }
-
-        .input-group .form-control:focus {
-            border-left: 1px solid var(--maroon-primary);
-        }
-
-        /* Mobile responsive */
-        @media (max-width: 576px) {
-            body {
-                padding: 1rem 0.5rem;
-            }
-
-            .login-container {
-                max-width: 100%;
-            }
-
-            .login-header {
-                padding: 1.5rem 1rem;
-            }
-
-            .login-body {
-                padding: 1.5rem 1rem;
-            }
-
-            .logo-container {
-                width: 50px;
-                height: 50px;
-            }
-
-            .login-header h2 {
-                font-size: 1.25rem;
-            }
+        .tg-form-control:focus {
+            background: white;
+            border-color: #0f172a; /* Dark border on focus */
+            box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
         }
     </style>
 </head>
+<body class="tg-body">
 
-<body>
-    <div class="login-container">
-        <div class="login-header">
-            <div class="logo-container">
-                <?php if (!empty($website_logo) && file_exists('../' . $website_logo)): ?>
-                    <img src="../<?php echo htmlspecialchars($website_logo); ?>" alt="Logo"
-                        style="height: 50px; width: 50px; object-fit: contain;">
-                <?php else: ?>
-                    <i class="fas fa-shield-alt fa-2x" style="color: var(--maroon-primary);"></i>
-                <?php endif; ?>
+    <div class="admin-card">
+        <div style="text-align:center; margin-bottom:2rem;">
+            <div class="logo-box">
+                <i class="fas fa-user-shield"></i>
             </div>
-            <h2><i class="fas fa-crown me-2"></i>Admin Panel</h2>
-            <p class="mb-0 opacity-75"><?php echo htmlspecialchars($website_title); ?> Management System</p>
-            <div class="security-badge">
-                <i class="fas fa-lock me-1"></i>Secure Access
-            </div>
+            <h2 style="font-size:1.5rem; font-weight:700; color:#0f172a; margin-bottom:0.25rem;">Admin Portal</h2>
+            <p style="color:#64748b; font-size:0.9rem; margin:0;">Restricted Access Only</p>
         </div>
-        <div class="login-body">
-            <?php if (isset($error)): ?>
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                    <i class="fas fa-exclamation-triangle me-2"></i><?php echo $error; ?>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-            <?php endif; ?>
 
-            <form action="login.php" method="POST" id="adminLoginForm">
-                <div class="form-floating">
-                    <input type="text" class="form-control" id="username" name="username" placeholder="Admin Username"
-                        required>
-                    <label for="username">
-                        <i class="fas fa-user-shield me-2"></i>Admin Username
-                    </label>
-                </div>
-
-                <div class="form-floating">
-                    <input type="password" class="form-control" id="password" name="password"
-                        placeholder="Admin Password" required>
-                    <label for="password">
-                        <i class="fas fa-lock me-2"></i>Admin Password
-                    </label>
-                </div>
-
-                <button type="submit" class="btn btn-login">
-                    <i class="fas fa-sign-in-alt me-2"></i>Access Admin Panel
-                </button>
-            </form>
-
-            <div class="footer-link">
-                <div class="text-center">
-                    <div class="small text-muted mb-2">
-                        <i class="fas fa-shield-check me-1"></i>Administrator Access Only
-                    </div>
-                    <a href="../login.php">
-                        <i class="fas fa-arrow-left me-1"></i>Back to Student Login
-                    </a>
-                </div>
+        <?php if (isset($error)): ?>
+            <div class="tg-alert error" style="margin-bottom:1.5rem; border-color:#fecaca; background:#fef2f2; color:#b91c1c;">
+                <i class="fas fa-lock me-2"></i><?php echo $error; ?>
             </div>
+        <?php endif; ?>
+
+        <form action="login.php" method="POST">
+            <div class="form-group">
+                <i class="fas fa-user-tag form-icon"></i>
+                <input type="text" class="tg-form-control" name="username" placeholder="Admin Username" required>
+            </div>
+
+            <div class="form-group">
+                <i class="fas fa-key form-icon"></i>
+                <input type="password" class="tg-form-control" name="password" placeholder="Admin Password" required>
+            </div>
+
+            <button type="submit" class="btn-admin">
+                <i class="fas fa-sign-in-alt" style="margin-right:0.5rem;"></i> Access Dashboard
+            </button>
+        </form>
+
+        <div style="margin-top:2rem; padding-top:1.5rem; border-top:1px solid #f1f5f9; text-align:center;">
+            <a href="../login.php" style="color:#64748b; font-size:0.85rem; text-decoration:none; display:inline-flex; align-items:center; transition:color 0.2s;">
+                <i class="fas fa-arrow-left" style="margin-right:0.4rem;"></i> Return to Student Login
+            </a>
         </div>
     </div>
 
-    <!-- Footer -->
-    <footer
-        style="position: fixed; bottom: 0; width: 100%; background: linear-gradient(135deg, var(--maroon-primary), var(--maroon-secondary)); color: white; padding: 1rem 0; border-top: 3px solid var(--maroon-dark); box-shadow: 0 -4px 15px rgba(128, 0, 32, 0.2);">
-        <div class="container">
-            <div style="text-align: center; color: rgba(255, 255, 255, 0.9);">
-                <p class="mb-0">&copy; 2025 <?php echo htmlspecialchars($website_title); ?> System. All rights reserved.
-                    | Developed with <span style="color: #ffd700;">❤️</span> by <a href="https://frans.web.id"
-                        target="_blank" style="color: white; text-decoration: none; font-weight: 600;">Frans Creative
-                        Studio</a></p>
-            </div>
-        </div>
-    </footer>
+    <!-- Simple Footer for Admin Context -->
+    <div style="position:fixed; bottom:1rem; width:100%; text-align:center; color:rgba(255,255,255,0.3); font-size:0.75rem;">
+        &copy; <?php echo date('Y'); ?> <?php echo htmlspecialchars($website_title); ?> System
+    </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        // Add loading animation to login button
-        document.getElementById('adminLoginForm').addEventListener('submit', function (e) {
-            const submitBtn = this.querySelector('.btn-login');
-            const originalText = submitBtn.innerHTML;
-
-            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Authenticating...';
-            submitBtn.disabled = true;
-
-            // Re-enable button after 3 seconds if form doesn't submit
-            setTimeout(() => {
-                submitBtn.innerHTML = originalText;
-                submitBtn.disabled = false;
-            }, 3000);
-        });
-
-        // Add floating animation to form elements
-        const formInputs = document.querySelectorAll('.form-floating input');
-        formInputs.forEach(input => {
-            input.addEventListener('focus', function () {
-                this.parentElement.style.transform = 'translateY(-2px)';
-                this.parentElement.style.transition = 'transform 0.3s ease';
-            });
-
-            input.addEventListener('blur', function () {
-                this.parentElement.style.transform = 'translateY(0)';
-            });
-        });
-
-        // Auto-dismiss alerts after 5 seconds
-        setTimeout(() => {
-            const alerts = document.querySelectorAll('.alert');
-            alerts.forEach(alert => {
-                if (alert.querySelector('.btn-close')) {
-                    alert.querySelector('.btn-close').click();
-                }
-            });
-        }, 5000);
-    </script>
 </body>
-
 </html>

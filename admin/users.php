@@ -184,235 +184,355 @@ $stats = $conn->query("
 ?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo htmlspecialchars($website_title); ?> - Manage Users</title>
+    <title>Manage Users - <?php echo htmlspecialchars($website_title); ?></title>
     <?php echo getFaviconHTML(); ?>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="../includes/modern-theme.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="../includes/tg-theme.css" rel="stylesheet">
     <style>
         body {
-            background: linear-gradient(135deg, var(--light-gray) 0%, var(--white) 100%);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
         }
 
-
-
-        .admin-content {
-            background: var(--white);
+        .main-content {
+            margin-left: 16.66667%;
+            padding: 2rem;
             min-height: 100vh;
-            padding: 2rem;
         }
 
-        .admin-header {
-            background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
-            color: white;
-            padding: 1.5rem 2rem;
-            margin: -2rem -2rem 2rem -2rem;
-            border-radius: 13px 13px 0 0;
-            border-bottom: 3px solid var(--maroon-dark);
+        @media (max-width: 768px) {
+            .main-content {
+                margin-left: 0;
+                padding: 1rem;
+                padding-top: 5rem;
+            }
         }
 
-        .admin-header h1 {
-            margin: 0;
-            font-weight: bold;
-            font-size: 2rem;
-        }
-
-        .stats-card {
-            background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
-            color: white;
-            border-radius: 15px;
-            padding: 2rem;
+        /* Stat Cards */
+        .stat-card {
+            background: white;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            padding: 1.5rem;
             text-align: center;
-            transition: all 0.3s ease;
-            box-shadow: var(--shadow);
-            border: 2px solid var(--maroon-dark);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            transition: all 0.2s;
         }
-
-        .stats-card:hover {
-            transform: translateY(-5px);
-            box-shadow: var(--shadow-hover);
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
         }
-
-        .stats-card h3 {
-            font-size: 2.5rem;
-            font-weight: bold;
-            margin-bottom: 0.5rem;
+        .stat-card .stat-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            margin-bottom: 0.75rem;
         }
-
-        .content-card {
-            background: var(--white);
-            border: 2px solid var(--maroon-primary);
-            border-radius: 15px;
-            padding: 2rem;
-            margin-bottom: 2rem;
-            box-shadow: var(--shadow);
-            transition: all 0.3s ease;
+        .stat-card .stat-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1;
+            margin-bottom: 0.25rem;
         }
-
-        .content-card:hover {
-            box-shadow: var(--shadow-hover);
-        }
-
-        .content-card h4 {
-            color: var(--maroon-primary);
-            font-weight: bold;
-            margin-bottom: 1.5rem;
-            padding-bottom: 0.75rem;
-            border-bottom: 2px solid var(--border-gray);
-        }
-
-        .edit-form {
-            background: var(--white);
-            border: 3px solid var(--maroon-primary);
-            border-radius: 15px;
-            padding: 2rem;
-            margin-bottom: 2rem;
-            box-shadow: var(--shadow-hover);
-            border-left: 6px solid var(--maroon-secondary);
-        }
-
-        .table-container {
-            background: var(--white);
-            border: 2px solid var(--maroon-primary);
-            border-radius: 15px;
-            overflow: hidden;
-            box-shadow: var(--shadow);
-        }
-
-        .table thead th {
-            background: linear-gradient(135deg, var(--maroon-primary) 0%, var(--maroon-secondary) 100%);
-            color: white;
-            border: none;
-            padding: 1.25rem;
+        .stat-card .stat-label {
+            font-size: 0.78rem;
+            color: #94a3b8;
             font-weight: 600;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.04em;
         }
 
-        .table tbody td {
-            padding: 1.25rem;
-            border-bottom: 1px solid var(--border-gray);
-            vertical-align: middle;
+        /* Content Card */
+        .content-card {
+            background: white;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
         }
 
-        .table tbody tr:hover {
-            background: rgba(128, 0, 32, 0.05);
+        .section-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
         }
 
-        .badge-maroon {
-            background: linear-gradient(135deg, var(--maroon-primary), var(--maroon-secondary));
-            color: white;
-            padding: 0.5rem 1rem;
-            border-radius: 20px;
+        /* Table */
+        .table-custom {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+        .table-custom th {
+            background: #f8fafc;
+            color: #64748b;
             font-weight: 600;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid #e2e8f0;
+            white-space: nowrap;
+        }
+        .table-custom td {
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+            color: #334155;
+            font-size: 0.85rem;
+        }
+        .table-custom tr:last-child td {
+            border-bottom: none;
+        }
+        .table-custom tr:hover td {
+            background-color: #f8fafc;
+        }
+
+        /* Role badge */
+        .role-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0.3rem 0.7rem;
+            border-radius: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .role-badge.admin {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .role-badge.student {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        /* Test stats */
+        .test-stats {
+            font-size: 0.78rem;
+            line-height: 1.6;
+        }
+        .test-stats .label {
+            font-weight: 700;
+            color: #64748b;
+            min-width: 35px;
+            display: inline-block;
+        }
+
+        /* Action buttons */
+        .btn-icon {
+            width: 32px;
+            height: 32px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            transition: all 0.2s;
+            color: #64748b;
+            background: #f1f5f9;
+            border: none;
+            font-size: 0.8rem;
+            text-decoration: none;
+        }
+        .btn-icon:hover {
+            color: white;
+            background: #2563eb;
+        }
+        .btn-icon.delete:hover {
+            background: #ef4444;
+        }
+
+        .current-user-badge {
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 0.2rem 0.5rem;
+            border-radius: 6px;
+            background: #f0fdf4;
+            color: #16a34a;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        /* Pagination */
+        .pagination .page-link {
+            border: 1px solid #e2e8f0;
+            color: #475569;
+            font-weight: 500;
+            font-size: 0.85rem;
+            border-radius: 8px !important;
+            margin: 0 2px;
+            padding: 0.4rem 0.75rem;
+        }
+        .pagination .page-item.active .page-link {
+            background: #0f172a;
+            border-color: #0f172a;
+            color: white;
+        }
+        .pagination .page-link:hover {
+            background: #f1f5f9;
+        }
+
+        /* Filter form */
+        .filter-form .form-label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        /* Edit form */
+        .edit-card {
+            background: white;
+            border-radius: 16px;
+            border: 2px solid #f59e0b;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
         }
     </style>
 </head>
-
 <body>
     <div class="container-fluid p-0">
         <div class="row g-0">
+            <!-- Sidebar -->
             <?php include 'sidebar.php'; ?>
 
             <!-- Main Content -->
-            <div class="col-md-9 col-lg-10 admin-content">
-                <div class="admin-header">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <h1><i class="fas fa-users me-3"></i>Manage Users</h1>
-                        <div class="text-end">
-                            <div class="text-white-50 small">User Management</div>
-                            <div class="fw-bold"><?php echo $stats['total_users']; ?> Total |
-                                <?php echo $stats['students']; ?> Students | <?php echo $stats['admins']; ?> Admins
-                            </div>
-                        </div>
+            <div class="col-md-10 offset-md-2 main-content">
+
+                <!-- Header -->
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h1 class="fw-bold mb-1" style="color: #0f172a; font-size: 1.6rem;">Manage Users</h1>
+                        <p class="text-muted mb-0" style="font-size: 0.9rem;">Create, edit, and manage user accounts</p>
+                    </div>
+                    <div class="d-flex gap-2 align-items-center">
+                        <span class="badge rounded-pill" style="background: #f1f5f9; color: #475569; font-size: 0.8rem; padding: 0.5rem 1rem;">
+                            <i class="fas fa-users me-1"></i><?php echo $stats['total_users']; ?> Total
+                        </span>
+                        <span class="badge rounded-pill" style="background: #dbeafe; color: #1e40af; font-size: 0.8rem; padding: 0.5rem 1rem;">
+                            <i class="fas fa-user-graduate me-1"></i><?php echo $stats['students']; ?> Students
+                        </span>
+                        <span class="badge rounded-pill" style="background: #fef3c7; color: #92400e; font-size: 0.8rem; padding: 0.5rem 1rem;">
+                            <i class="fas fa-user-shield me-1"></i><?php echo $stats['admins']; ?> Admins
+                        </span>
                     </div>
                 </div>
-
-                <!-- Statistics -->
-                <div class="row mb-4">
-                    <div class="col-md-3">
-                        <div class="stats-card">
-                            <h5><i class="fas fa-users me-2"></i>Total Users</h5>
-                            <h3><?php echo $stats['total_users']; ?></h3>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="stats-card">
-                            <h5><i class="fas fa-user-graduate me-2"></i>Students</h5>
-                            <h3><?php echo $stats['students']; ?></h3>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="stats-card">
-                            <h5><i class="fas fa-user-shield me-2"></i>Admins</h5>
-                            <h3><?php echo $stats['admins']; ?></h3>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="stats-card">
-                            <h5><i class="fas fa-user-plus me-2"></i>New (30d)</h5>
-                            <h3><?php echo $stats['new_users_30d']; ?></h3>
-                        </div>
-                    </div>
-                </div>
-
-                <?php if (!empty($error)): ?>
-                    <div class="alert alert-danger alert-dismissible fade show">
-                        <i class="fas fa-exclamation-triangle me-2"></i><?php echo $error; ?>
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                <?php endif; ?>
 
                 <?php if (!empty($success)): ?>
-                    <div class="alert alert-success alert-dismissible fade show">
-                        <i class="fas fa-check-circle me-2"></i><?php echo $success; ?>
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    <div class="alert alert-success py-3 rounded-3 border-0 shadow-sm d-flex align-items-center mb-4" role="alert">
+                        <i class="fas fa-check-circle fs-4 me-3"></i>
+                        <div><?php echo $success; ?></div>
+                        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
                     </div>
                 <?php endif; ?>
+
+                <?php if (!empty($error)): ?>
+                    <div class="alert alert-danger py-3 rounded-3 border-0 shadow-sm d-flex align-items-center mb-4" role="alert">
+                        <i class="fas fa-exclamation-triangle fs-4 me-3"></i>
+                        <div><?php echo $error; ?></div>
+                        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+                    </div>
+                <?php endif; ?>
+
+                <!-- Statistics -->
+                <div class="row g-3 mb-4">
+                    <div class="col-6 col-lg-3">
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: #eff6ff; color: #2563eb;">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <div class="stat-value"><?php echo $stats['total_users']; ?></div>
+                            <div class="stat-label">Total Users</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-lg-3">
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: #dbeafe; color: #1e40af;">
+                                <i class="fas fa-user-graduate"></i>
+                            </div>
+                            <div class="stat-value"><?php echo $stats['students']; ?></div>
+                            <div class="stat-label">Students</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-lg-3">
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: #fef3c7; color: #d97706;">
+                                <i class="fas fa-user-shield"></i>
+                            </div>
+                            <div class="stat-value"><?php echo $stats['admins']; ?></div>
+                            <div class="stat-label">Admins</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-lg-3">
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: #dcfce7; color: #16a34a;">
+                                <i class="fas fa-user-plus"></i>
+                            </div>
+                            <div class="stat-value"><?php echo $stats['new_users_30d']; ?></div>
+                            <div class="stat-label">New (30 days)</div>
+                        </div>
+                    </div>
+                </div>
 
                 <!-- Edit User Form -->
                 <?php if ($edit_user): ?>
-                    <div class="edit-form">
-                        <h4><i class="fas fa-edit me-2"></i>Edit User</h4>
+                    <div class="edit-card">
+                        <div class="section-title" style="border-bottom-color: #fef3c7;">
+                            <i class="fas fa-edit" style="color: #d97706;"></i>
+                            Edit User — <?php echo htmlspecialchars($edit_user['full_name']); ?>
+                        </div>
                         <form method="POST">
                             <input type="hidden" name="action" value="edit_user">
                             <input type="hidden" name="id" value="<?php echo $edit_user['id']; ?>">
-                            <div class="row">
+                            <div class="row g-3">
                                 <div class="col-md-6">
-                                    <label class="form-label">Username</label>
+                                    <label class="form-label small fw-bold text-muted">Username</label>
                                     <input type="text" name="username" class="form-control"
                                         value="<?php echo htmlspecialchars($edit_user['username']); ?>" required>
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label">Full Name</label>
+                                    <label class="form-label small fw-bold text-muted">Full Name</label>
                                     <input type="text" name="full_name" class="form-control"
                                         value="<?php echo htmlspecialchars($edit_user['full_name']); ?>" required>
                                 </div>
-                            </div>
-                            <div class="row mt-3">
                                 <div class="col-md-6">
-                                    <label class="form-label">Password (leave empty to keep current)</label>
+                                    <label class="form-label small fw-bold text-muted">Password <span class="text-muted fw-normal">(leave empty to keep current)</span></label>
                                     <input type="password" name="password" class="form-control">
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label">Role</label>
+                                    <label class="form-label small fw-bold text-muted">Role</label>
                                     <select name="role" class="form-select" required>
                                         <option value="student" <?php echo $edit_user['role'] == 'student' ? 'selected' : ''; ?>>Student</option>
-                                        <option value="admin" <?php echo $edit_user['role'] == 'admin' ? 'selected' : ''; ?>>
-                                            Admin</option>
+                                        <option value="admin" <?php echo $edit_user['role'] == 'admin' ? 'selected' : ''; ?>>Admin</option>
                                     </select>
                                 </div>
                             </div>
-                            <div class="mt-3">
-                                <button type="submit" class="btn btn-primary">
+                            <div class="mt-3 d-flex gap-2">
+                                <button type="submit" class="btn btn-primary rounded-pill px-4">
                                     <i class="fas fa-save me-2"></i>Update User
                                 </button>
-                                <a href="users.php" class="btn btn-secondary ms-2">
+                                <a href="users.php" class="btn btn-outline-secondary rounded-pill px-4">
                                     <i class="fas fa-times me-2"></i>Cancel
                                 </a>
                             </div>
@@ -420,190 +540,211 @@ $stats = $conn->query("
                     </div>
                 <?php endif; ?>
 
-                <!-- Add User -->
+                <!-- Add New User -->
                 <?php if (!$edit_user): ?>
                     <div class="content-card">
-                        <h4><i class="fas fa-plus me-2"></i>Add New User</h4>
+                        <div class="section-title">
+                            <i class="fas fa-user-plus text-success"></i>
+                            Add New User
+                        </div>
                         <form method="POST">
                             <input type="hidden" name="action" value="add_user">
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <label class="form-label">Username</label>
-                                    <input type="text" name="username" class="form-control" required>
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold text-muted">Username</label>
+                                    <input type="text" name="username" class="form-control" placeholder="Enter username" required>
                                 </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Full Name</label>
-                                    <input type="text" name="full_name" class="form-control" required>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold text-muted">Full Name</label>
+                                    <input type="text" name="full_name" class="form-control" placeholder="Enter full name" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold text-muted">Password</label>
+                                    <input type="password" name="password" class="form-control" placeholder="Enter password" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-bold text-muted">Role</label>
+                                    <div class="d-flex gap-2">
+                                        <select name="role" class="form-select" required>
+                                            <option value="">Select</option>
+                                            <option value="student">Student</option>
+                                            <option value="admin">Admin</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-primary rounded-pill px-3 flex-shrink-0">
+                                            <i class="fas fa-plus me-1"></i>Add
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
-                            <div class="row mt-3">
-                                <div class="col-md-6">
-                                    <label class="form-label">Password</label>
-                                    <input type="password" name="password" class="form-control" required>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Role</label>
-                                    <select name="role" class="form-select" required>
-                                        <option value="">Select Role</option>
-                                        <option value="student">Student</option>
-                                        <option value="admin">Admin</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <button type="submit" class="btn btn-success mt-3">
-                                <i class="fas fa-plus me-2"></i>Add User
-                            </button>
                         </form>
                     </div>
                 <?php endif; ?>
 
                 <!-- Filter and Search -->
                 <div class="content-card">
-                    <h4><i class="fas fa-filter me-2"></i>Filter & Search Users</h4>
-                    <form method="GET" class="row g-3">
+                    <div class="section-title">
+                        <i class="fas fa-filter text-info"></i>
+                        Filter & Search
+                    </div>
+                    <form method="GET" class="row g-3 filter-form">
                         <div class="col-md-4">
                             <label class="form-label">Search</label>
                             <input type="text" name="search" class="form-control"
-                                value="<?php echo htmlspecialchars($search); ?>" placeholder="Name or username...">
+                                value="<?php echo htmlspecialchars($search); ?>"
+                                placeholder="Name or username...">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Filter by Role</label>
+                            <label class="form-label">Role</label>
                             <select name="filter_role" class="form-select">
                                 <option value="">All Roles</option>
-                                <option value="student" <?php echo $filter_role == 'student' ? 'selected' : ''; ?>>
-                                    Students</option>
-                                <option value="admin" <?php echo $filter_role == 'admin' ? 'selected' : ''; ?>>Admins
-                                </option>
+                                <option value="student" <?php echo $filter_role == 'student' ? 'selected' : ''; ?>>Students</option>
+                                <option value="admin" <?php echo $filter_role == 'admin' ? 'selected' : ''; ?>>Admins</option>
                             </select>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">&nbsp;</label>
-                            <div>
-                                <button type="submit" class="btn btn-primary">
-                                    <i class="fas fa-search me-2"></i>Search
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-primary rounded-pill px-3">
+                                    <i class="fas fa-search me-1"></i>Filter
                                 </button>
-                                <a href="users.php" class="btn btn-secondary ms-2">
-                                    <i class="fas fa-times me-2"></i>Clear
+                                <a href="users.php" class="btn btn-outline-secondary rounded-pill px-3">
+                                    <i class="fas fa-times me-1"></i>Clear
                                 </a>
                             </div>
                         </div>
                     </form>
                 </div>
 
-                <!-- Users List -->
-                <div class="content-card">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h4><i class="fas fa-list me-2"></i>Users</h4>
-                        <span class="text-muted">Showing <?php echo $users->num_rows; ?> of <?php echo $total_users; ?>
-                            users</span>
+                <!-- Users Table -->
+                <div class="content-card p-0 overflow-hidden">
+                    <div class="px-4 py-3 d-flex justify-content-between align-items-center border-bottom">
+                        <h6 class="mb-0 fw-bold text-dark">
+                            <i class="fas fa-list me-2 text-muted"></i>Users
+                        </h6>
+                        <span class="text-muted small">
+                            Showing <?php echo $users->num_rows; ?> of <?php echo $total_users; ?> users
+                        </span>
                     </div>
 
-                    <div class="table-container">
-                        <div class="table-responsive">
-                            <table class="table table-hover mb-0">
-                                <thead>
+                    <div class="table-responsive">
+                        <table class="table-custom">
+                            <thead>
+                                <tr>
+                                    <th>User</th>
+                                    <th>Role</th>
+                                    <th>Test Statistics</th>
+                                    <th>Last Activity</th>
+                                    <th>Joined</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php while ($user = $users->fetch_assoc()): ?>
                                     <tr>
-                                        <th>User</th>
-                                        <th>Role</th>
-                                        <th>Test Statistics</th>
-                                        <th>Last Activity</th>
-                                        <th>Joined</th>
-                                        <th>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <?php while ($user = $users->fetch_assoc()): ?>
-                                        <tr>
-                                            <td>
-                                                <strong><?php echo htmlspecialchars($user['full_name']); ?></strong><br>
-                                                <small
-                                                    class="text-muted">@<?php echo htmlspecialchars($user['username']); ?></small>
-                                            </td>
-                                            <td>
-                                                <span class="badge-maroon">
-                                                    <i
-                                                        class="fas fa-<?php echo $user['role'] == 'admin' ? 'shield-alt' : 'user-graduate'; ?> me-1"></i>
-                                                    <?php echo ucfirst($user['role']); ?>
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <?php if ($user['test_count'] > 0): ?>
-                                                    <small>
-                                                        <strong>Tests:</strong> <?php echo $user['test_count']; ?><br>
-                                                        <strong>Avg:</strong> <?php echo round($user['avg_score']); ?><br>
-                                                        <strong>Best:</strong> <?php echo $user['best_score']; ?>
-                                                    </small>
-                                                <?php else: ?>
-                                                    <span class="text-muted">No tests taken</span>
-                                                <?php endif; ?>
-                                            </td>
-                                            <td>
-                                                <?php if ($user['last_test']): ?>
-                                                    <?php echo date('M j, Y', strtotime($user['last_test'])); ?><br>
-                                                    <small
-                                                        class="text-muted"><?php echo date('g:i A', strtotime($user['last_test'])); ?></small>
-                                                <?php else: ?>
-                                                    <span class="text-muted">Never</span>
-                                                <?php endif; ?>
-                                            </td>
-                                            <td>
-                                                <?php echo date('M j, Y', strtotime($user['created_at'])); ?>
-                                            </td>
-                                            <td>
-                                                <a href="?edit=<?php echo $user['id']; ?>"
-                                                    class="btn btn-sm btn-warning me-1" title="Edit">
+                                        <td>
+                                            <div class="fw-semibold text-dark"><?php echo htmlspecialchars($user['full_name']); ?></div>
+                                            <div class="text-muted" style="font-size: 0.75rem;">@<?php echo htmlspecialchars($user['username']); ?></div>
+                                        </td>
+                                        <td>
+                                            <span class="role-badge <?php echo $user['role']; ?>">
+                                                <i class="fas fa-<?php echo $user['role'] == 'admin' ? 'shield-alt' : 'user-graduate'; ?>"></i>
+                                                <?php echo ucfirst($user['role']); ?>
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <?php if ($user['test_count'] > 0): ?>
+                                                <div class="test-stats">
+                                                    <span class="label">Tests</span> <?php echo $user['test_count']; ?><br>
+                                                    <span class="label">Avg</span> <?php echo round($user['avg_score']); ?><br>
+                                                    <span class="label">Best</span> <?php echo $user['best_score']; ?>
+                                                </div>
+                                            <?php else: ?>
+                                                <span class="text-muted" style="font-size: 0.78rem;">No tests taken</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td>
+                                            <?php if ($user['last_test']): ?>
+                                                <div class="fw-medium" style="font-size: 0.82rem;"><?php echo date('M j, Y', strtotime($user['last_test'])); ?></div>
+                                                <div class="text-muted" style="font-size: 0.72rem;"><?php echo date('g:i A', strtotime($user['last_test'])); ?></div>
+                                            <?php else: ?>
+                                                <span class="text-muted" style="font-size: 0.78rem;">Never</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td>
+                                            <div class="fw-medium" style="font-size: 0.82rem;"><?php echo date('M j, Y', strtotime($user['created_at'])); ?></div>
+                                        </td>
+                                        <td class="text-end">
+                                            <div class="d-flex gap-1 justify-content-end align-items-center">
+                                                <a href="?edit=<?php echo $user['id']; ?>" class="btn-icon" title="Edit">
                                                     <i class="fas fa-edit"></i>
                                                 </a>
                                                 <?php if ($user['id'] != $_SESSION['user_id']): ?>
-                                                    <a href="?delete=<?php echo $user['id']; ?>" class="btn btn-sm btn-danger"
-                                                        onclick="return confirm('Delete this user and all their data?')"
-                                                        title="Delete">
+                                                    <a href="?delete=<?php echo $user['id']; ?>" class="btn-icon delete"
+                                                        onclick="return confirm('Delete this user and all their data?')" title="Delete">
                                                         <i class="fas fa-trash"></i>
                                                     </a>
                                                 <?php else: ?>
-                                                    <span class="badge-maroon">Current User</span>
+                                                    <span class="current-user-badge">You</span>
                                                 <?php endif; ?>
-                                            </td>
-                                        </tr>
-                                    <?php endwhile; ?>
-                                </tbody>
-                            </table>
-                        </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endwhile; ?>
+
+                                <?php if ($users->num_rows === 0): ?>
+                                    <tr>
+                                        <td colspan="6" class="text-center py-5">
+                                            <div class="text-muted">
+                                                <i class="fas fa-users fa-2x mb-3 d-block" style="color: #cbd5e1;"></i>
+                                                <p class="mb-0 fw-medium">No users found</p>
+                                                <p class="small mb-0">Try adjusting your search or filters</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
                     </div>
 
                     <!-- Pagination -->
                     <?php if ($total_pages > 1): ?>
-                        <nav aria-label="Users pagination">
-                            <ul class="pagination justify-content-center">
-                                <?php if ($page > 1): ?>
-                                    <li class="page-item">
-                                        <a class="page-link"
-                                            href="?page=<?php echo $page - 1; ?>&search=<?php echo urlencode($search); ?>&filter_role=<?php echo $filter_role; ?>">Previous</a>
-                                    </li>
-                                <?php endif; ?>
+                        <div class="px-4 py-3 border-top d-flex justify-content-center">
+                            <nav aria-label="Users pagination">
+                                <ul class="pagination mb-0">
+                                    <?php if ($page > 1): ?>
+                                        <li class="page-item">
+                                            <a class="page-link"
+                                                href="?page=<?php echo $page - 1; ?>&search=<?php echo urlencode($search); ?>&filter_role=<?php echo $filter_role; ?>">
+                                                <i class="fas fa-chevron-left"></i>
+                                            </a>
+                                        </li>
+                                    <?php endif; ?>
 
-                                <?php for ($i = max(1, $page - 2); $i <= min($total_pages, $page + 2); $i++): ?>
-                                    <li class="page-item <?php echo $i == $page ? 'active' : ''; ?>">
-                                        <a class="page-link"
-                                            href="?page=<?php echo $i; ?>&search=<?php echo urlencode($search); ?>&filter_role=<?php echo $filter_role; ?>"><?php echo $i; ?></a>
-                                    </li>
-                                <?php endfor; ?>
+                                    <?php for ($i = max(1, $page - 2); $i <= min($total_pages, $page + 2); $i++): ?>
+                                        <li class="page-item <?php echo $i == $page ? 'active' : ''; ?>">
+                                            <a class="page-link"
+                                                href="?page=<?php echo $i; ?>&search=<?php echo urlencode($search); ?>&filter_role=<?php echo $filter_role; ?>"><?php echo $i; ?></a>
+                                        </li>
+                                    <?php endfor; ?>
 
-                                <?php if ($page < $total_pages): ?>
-                                    <li class="page-item">
-                                        <a class="page-link"
-                                            href="?page=<?php echo $page + 1; ?>&search=<?php echo urlencode($search); ?>&filter_role=<?php echo $filter_role; ?>">Next</a>
-                                    </li>
-                                <?php endif; ?>
-                            </ul>
-                        </nav>
+                                    <?php if ($page < $total_pages): ?>
+                                        <li class="page-item">
+                                            <a class="page-link"
+                                                href="?page=<?php echo $page + 1; ?>&search=<?php echo urlencode($search); ?>&filter_role=<?php echo $filter_role; ?>">
+                                                <i class="fas fa-chevron-right"></i>
+                                            </a>
+                                        </li>
+                                    <?php endif; ?>
+                                </ul>
+                            </nav>
+                        </div>
                     <?php endif; ?>
                 </div>
+
             </div>
         </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
-
 </html>

@@ -135,98 +135,372 @@ $checks = [
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo htmlspecialchars($website_title); ?> - Questions Factory Setup</title>
+    <title>Factory Setup - <?php echo htmlspecialchars($website_title); ?></title>
     <?php echo getFaviconHTML(); ?>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="../includes/modern-theme.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="../includes/tg-theme.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .main-content {
+            margin-left: 16.66667%;
+            padding: 2rem;
+            min-height: 100vh;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                margin-left: 0;
+                padding: 1rem;
+                padding-top: 5rem;
+            }
+        }
+
+        .content-card {
+            background: white;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .section-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.85rem 1rem;
+            border-radius: 10px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 0.5rem;
+            transition: all 0.2s;
+        }
+        .status-item:hover {
+            border-color: #cbd5e1;
+        }
+        .status-item .table-name {
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #334155;
+        }
+        .status-badge {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.3rem 0.8rem;
+            border-radius: 999px;
+            letter-spacing: 0.03em;
+        }
+        .status-badge.ok {
+            background: #dcfce7;
+            color: #16a34a;
+        }
+        .status-badge.missing {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .info-banner {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #94a3b8;
+            border-radius: 12px;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1.5rem;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            border: 1px solid #334155;
+        }
+        .info-banner strong {
+            color: #e2e8f0;
+        }
+        .info-banner i {
+            color: #60a5fa;
+        }
+
+        .migration-item {
+            padding: 0.75rem 1rem;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            transition: all 0.2s;
+        }
+        .migration-item:hover {
+            border-color: #93c5fd;
+            background: #eff6ff;
+        }
+        .migration-item .migration-name {
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 0.8rem;
+            color: #2563eb;
+            font-weight: 600;
+        }
+        .migration-item .migration-desc {
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+
+        .log-output {
+            background: #0f172a;
+            color: #94a3b8;
+            padding: 1rem 1.25rem;
+            border-radius: 10px;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 0.78rem;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 0.75rem;
+        }
+        .log-output .log-ok { color: #4ade80; }
+        .log-output .log-skip { color: #facc15; }
+        .log-output .log-err { color: #f87171; }
+
+        .btn-run {
+            background: linear-gradient(135deg, #2563eb, #3b82f6);
+            color: white;
+            border: none;
+            padding: 0.5rem 1.25rem;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+            box-shadow: 0 2px 8px rgba(37,99,235,0.25);
+        }
+        .btn-run:hover {
+            background: linear-gradient(135deg, #1d4ed8, #2563eb);
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(37,99,235,0.35);
+        }
+
+        .btn-seed {
+            background: linear-gradient(135deg, #059669, #10b981);
+            color: white;
+            border: none;
+            padding: 0.5rem 1.25rem;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+            box-shadow: 0 2px 8px rgba(5,150,105,0.25);
+        }
+        .btn-seed:hover {
+            background: linear-gradient(135deg, #047857, #059669);
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(5,150,105,0.35);
+        }
+
+        .tip-text {
+            color: #94a3b8;
+            font-size: 0.78rem;
+            margin-top: 0.75rem;
+        }
+        .tip-text code {
+            background: #f1f5f9;
+            color: #2563eb;
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.78rem;
+        }
+    </style>
 </head>
 <body>
-    <div class="container-fluid">
+    <div class="container-fluid p-0">
         <div class="row g-0">
-            <?php include __DIR__ . '/includes/admin_sidebar.php'; ?>
+            <!-- Sidebar -->
+            <?php include 'sidebar.php'; ?>
 
-            <div class="col-md-10 p-4">
-                <div class="d-flex align-items-center justify-content-between mb-3">
-                    <h1 class="h3 mb-0">Questions Factory Setup</h1>
-                    <a class="btn btn-outline-secondary btn-sm" href="questions_factory.php">
-                        <i class="fa-solid fa-flask"></i> Back to Questions Factory
+            <!-- Main Content -->
+            <div class="col-md-10 offset-md-2 main-content">
+
+                <!-- Header -->
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h1 class="fw-bold mb-1" style="color: #0f172a; font-size: 1.6rem;">
+                            <i class="fas fa-cogs me-2 text-primary"></i>Factory Setup
+                        </h1>
+                        <p class="text-muted mb-0" style="font-size: 0.9rem;">Run database migrations and seed reference data</p>
+                    </div>
+                    <a href="questions_factory.php" class="btn btn-outline-secondary rounded-pill px-3">
+                        <i class="fas fa-flask me-2"></i>Back to Factory
                     </a>
                 </div>
 
-                <div class="alert alert-info">
-                    <div class="fw-semibold mb-1">Why this page exists</div>
-                    <div class="small">Because on Railway you said you can’t use a MySQL shell, so we run migrations from a web page.</div>
+                <!-- Info Banner -->
+                <div class="info-banner">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Why this page exists:</strong> Because on Railway you can't use a MySQL shell directly, this page lets you run migrations and seed data from the web interface.
                 </div>
 
-                <div class="card mb-3">
-                    <div class="card-header">Current status</div>
-                    <div class="card-body">
-                        <ul class="mb-0">
-                            <li>
-                                ai_question_drafts: 
-                                <?php echo $checks['ai_question_drafts'] ? '<span class="text-success fw-semibold">OK</span>' : '<span class="text-danger fw-semibold">Missing</span>'; ?>
-                            </li>
-                            <li>
-                                reference_questions: 
-                                <?php echo $checks['reference_questions'] ? '<span class="text-success fw-semibold">OK</span>' : '<span class="text-danger fw-semibold">Missing</span>'; ?>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-
+                <!-- Messages -->
                 <?php foreach ($messages as $m): ?>
-                    <div class="alert alert-<?php echo htmlspecialchars($m['type']); ?>">
-                        <div><?php echo htmlspecialchars($m['text']); ?></div>
+                    <div class="alert alert-<?php echo htmlspecialchars($m['type']); ?> py-3 rounded-3 border-0 shadow-sm d-flex align-items-start mb-3" role="alert">
+                        <i class="fas fa-<?php echo $m['type'] === 'success' ? 'check-circle text-success' : 'exclamation-triangle text-danger'; ?> fs-5 me-3 mt-1"></i>
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold"><?php echo htmlspecialchars($m['text']); ?></div>
 
-                        <?php if (!empty($m['log']) && is_array($m['log'])): ?>
-                            <details class="mt-2">
-                                <summary>Show log</summary>
-                                <pre class="mt-2 mb-0" style="white-space: pre-wrap;"><?php echo htmlspecialchars(implode("\n", $m['log'])); ?></pre>
-                            </details>
-                        <?php endif; ?>
+                            <?php if (!empty($m['log']) && is_array($m['log'])): ?>
+                                <details class="mt-2">
+                                    <summary class="small fw-bold" style="cursor:pointer; color: #64748b;">Show execution log</summary>
+                                    <div class="log-output"><?php
+                                        foreach ($m['log'] as $logLine) {
+                                            $escaped = htmlspecialchars($logLine);
+                                            if (str_starts_with($logLine, '[OK]')) {
+                                                echo '<span class="log-ok">' . $escaped . '</span>' . "\n";
+                                            } elseif (str_starts_with($logLine, '[SKIP]')) {
+                                                echo '<span class="log-skip">' . $escaped . '</span>' . "\n";
+                                            } elseif (str_starts_with($logLine, '[ERR]')) {
+                                                echo '<span class="log-err">' . $escaped . '</span>' . "\n";
+                                            } else {
+                                                echo $escaped . "\n";
+                                            }
+                                        }
+                                    ?></div>
+                                </details>
+                            <?php endif; ?>
+                        </div>
+                        <button type="button" class="btn-close ms-2" data-bs-dismiss="alert"></button>
                     </div>
                 <?php endforeach; ?>
 
-                <div class="card mb-3">
-                    <div class="card-header">Run required migrations</div>
-                    <div class="card-body">
-                        <form method="post" class="row g-2 align-items-end">
-                            <input type="hidden" name="action" value="run_migration" />
-                            <div class="col-md-6">
-                                <label class="form-label">Migration</label>
-                                <select class="form-select" name="file" required>
-                                    <?php foreach ($migrations as $file => $label): ?>
-                                        <option value="<?php echo htmlspecialchars($file); ?>"><?php echo htmlspecialchars($label); ?></option>
-                                    <?php endforeach; ?>
-                                </select>
+                <div class="row g-4">
+                    <!-- Left Column: Status + Migrations -->
+                    <div class="col-lg-7">
+                        <!-- Current Status -->
+                        <div class="content-card">
+                            <div class="section-title">
+                                <i class="fas fa-heartbeat text-primary"></i>
+                                Database Status
                             </div>
-                            <div class="col-md-6">
-                                <button class="btn btn-primary" type="submit">
-                                    <i class="fa-solid fa-play"></i> Run
+
+                            <div class="status-item">
+                                <span class="table-name">ai_question_drafts</span>
+                                <?php if ($checks['ai_question_drafts']): ?>
+                                    <span class="status-badge ok"><i class="fas fa-check me-1"></i>Ready</span>
+                                <?php else: ?>
+                                    <span class="status-badge missing"><i class="fas fa-times me-1"></i>Missing</span>
+                                <?php endif; ?>
+                            </div>
+
+                            <div class="status-item">
+                                <span class="table-name">reference_questions</span>
+                                <?php if ($checks['reference_questions']): ?>
+                                    <span class="status-badge ok"><i class="fas fa-check me-1"></i>Ready</span>
+                                <?php else: ?>
+                                    <span class="status-badge missing"><i class="fas fa-times me-1"></i>Missing</span>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+
+                        <!-- Run Migrations -->
+                        <div class="content-card">
+                            <div class="section-title">
+                                <i class="fas fa-database text-warning"></i>
+                                Run Migrations
+                            </div>
+
+                            <form method="post">
+                                <input type="hidden" name="action" value="run_migration" />
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold text-muted">Select Migration</label>
+                                    <select class="form-select" name="file" required>
+                                        <?php foreach ($migrations as $file => $label): ?>
+                                            <option value="<?php echo htmlspecialchars($file); ?>"><?php echo htmlspecialchars($label); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+
+                                <div class="d-flex gap-2 align-items-center">
+                                    <button class="btn-run" type="submit">
+                                        <i class="fas fa-play me-2"></i>Run Migration
+                                    </button>
+                                    <a class="btn btn-outline-secondary btn-sm rounded-pill px-3" href="run_migration.php?file=create_ai_question_drafts.sql">
+                                        <i class="fas fa-external-link-alt me-1"></i>Run via runner
+                                    </a>
+                                </div>
+                            </form>
+
+                            <div class="tip-text">
+                                <i class="fas fa-lightbulb me-1" style="color: #facc15;"></i>
+                                Run <code>create_ai_question_drafts.sql</code> first, then <code>create_reference_questions.sql</code>.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Seed + Available Migrations -->
+                    <div class="col-lg-5">
+                        <!-- Seed Section -->
+                        <div class="content-card">
+                            <div class="section-title">
+                                <i class="fas fa-seedling text-success"></i>
+                                Seed Reference Data
+                            </div>
+                            <p class="text-muted small mb-3">Seed original example questions (safe). This does not import PDF-imported content.</p>
+
+                            <form method="post" target="_blank" class="d-flex flex-column gap-2">
+                                <input type="hidden" name="action" value="seed_reference_examples" />
+                                <button class="btn-seed w-100" type="submit">
+                                    <i class="fas fa-seedling me-2"></i>Seed Examples
                                 </button>
-                                <a class="btn btn-outline-secondary" href="run_migration.php?file=create_ai_question_drafts.sql">Run via runner</a>
+                                <a class="btn btn-outline-secondary btn-sm rounded-pill text-center" href="../migrations/seed_reference_questions.php" target="_blank" rel="noopener noreferrer">
+                                    <i class="fas fa-external-link-alt me-1"></i>Open Seeder Page
+                                </a>
+                            </form>
+                        </div>
+
+                        <!-- Available Migrations List -->
+                        <div class="content-card">
+                            <div class="section-title">
+                                <i class="fas fa-list-check text-info"></i>
+                                Available Migrations
                             </div>
-                        </form>
-                        <div class="text-muted small mt-2">Tip: run <code>create_ai_question_drafts.sql</code> then <code>create_reference_questions.sql</code>.</div>
+
+                            <?php foreach ($migrations as $file => $label): ?>
+                                <div class="migration-item">
+                                    <div>
+                                        <div class="migration-name"><?php echo htmlspecialchars($file); ?></div>
+                                        <div class="migration-desc"><?php echo htmlspecialchars($label); ?></div>
+                                    </div>
+                                    <?php
+                                        $filePath = __DIR__ . '/../migrations/' . basename($file);
+                                        $exists = file_exists($filePath);
+                                    ?>
+                                    <span class="status-badge <?php echo $exists ? 'ok' : 'missing'; ?>" style="white-space: nowrap;">
+                                        <i class="fas fa-<?php echo $exists ? 'file-code' : 'exclamation-triangle'; ?> me-1"></i>
+                                        <?php echo $exists ? 'Found' : 'Missing'; ?>
+                                    </span>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
                     </div>
                 </div>
 
-                <div class="card">
-                    <div class="card-header">Seed minimal reference questions</div>
-                    <div class="card-body">
-                        <form method="post" target="_blank" class="d-flex gap-2 flex-wrap">
-                            <input type="hidden" name="action" value="seed_reference_examples" />
-                            <button class="btn btn-outline-success" type="submit">
-                                <i class="fa-solid fa-seedling"></i> Seed examples
-                            </button>
-                            <a class="btn btn-outline-secondary" href="../migrations/seed_reference_questions.php" target="_blank" rel="noopener noreferrer">
-                                Open seeder page
-                            </a>
-                        </form>
-                        <div class="text-muted small mt-2">This seeds original example questions (safe), not PDF-imported content.</div>
-                    </div>
-                </div>
             </div>
         </div>
     </div>

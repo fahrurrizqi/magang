@@ -1,4 +1,6 @@
 <?php
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
 session_start();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
@@ -99,8 +101,19 @@ if ($part_filter && in_array($part_filter, ['A', 'B'])) {
     $where_clause = " WHERE part = '" . $conn->real_escape_string($part_filter) . "'";
 }
 
-// Get questions
-$questions = $conn->query("SELECT * FROM soal_structure" . $where_clause . " ORDER BY id_soal DESC");
+// Pagination
+$per_page = 10;
+$page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
+$offset = ($page - 1) * $per_page;
+
+// Count filtered questions
+$count_query = $conn->query("SELECT COUNT(*) as total FROM soal_structure" . $where_clause);
+$filtered_total = $count_query->fetch_assoc()['total'];
+$total_pages = ceil($filtered_total / $per_page);
+if ($page > $total_pages && $total_pages > 0) $page = $total_pages;
+
+// Get questions with pagination
+$questions = $conn->query("SELECT * FROM soal_structure" . $where_clause . " ORDER BY id_soal DESC LIMIT $per_page OFFSET $offset");
 $total_questions_query = $conn->query("SELECT COUNT(*) as total FROM soal_structure");
 $total_questions = $total_questions_query->fetch_assoc()['total'];
 
@@ -110,588 +123,524 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo htmlspecialchars($website_title); ?> - Manage Structure</title>
+    <title>Manage Structure - <?php echo htmlspecialchars($website_title); ?></title>
     <?php echo getFaviconHTML(); ?>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="../includes/modern-theme.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="../includes/tg-theme.css" rel="stylesheet">
     <style>
         body {
-            background: linear-gradient(135deg, var(--background) 0%, var(--surface) 100%);
-            font-family: 'Inter', 'Poppins', sans-serif;
+            background-color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
         }
-        
-        .admin-content {
-            background: var(--surface);
+
+        .main-content {
+            margin-left: 16.66667%; /* 2/12 columns */
+            padding: 2rem;
             min-height: 100vh;
-            padding: 2rem;
         }
-        
-        .admin-header {
-            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-            color: white;
-            padding: 1.5rem 2rem;
-            margin: -2rem -2rem 2rem -2rem;
-            border-radius: 13px 13px 0 0;
-            border-bottom: 3px solid var(--primary-dark);
+
+        @media (max-width: 768px) {
+            .main-content {
+                margin-left: 0;
+                padding: 1rem;
+                padding-top: 5rem;
+            }
         }
-        
-        .admin-header h1 {
-            margin: 0;
-            font-weight: bold;
-            font-size: 2rem;
+
+        /* Stats Badge */
+        .stats-badge {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 9999px;
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #64748b;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
         }
-        
+
+        /* Content Card */
         .content-card {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 15px;
+            background: white;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
             padding: 2rem;
             margin-bottom: 2rem;
-            box-shadow: var(--shadow-md);
-            transition: all 0.3s ease;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
         }
-        
-        .content-card:hover {
-            box-shadow: var(--shadow-lg);
-        }
-        
-        .content-card h4 {
-            color: var(--primary);
-            font-weight: bold;
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #1e293b;
             margin-bottom: 1.5rem;
-            padding-bottom: 0.75rem;
-            border-bottom: 2px solid var(--border);
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #e2e8f0;
         }
-        
-        .edit-form {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 15px;
-            padding: 2rem;
-            margin-bottom: 2rem;
-            box-shadow: var(--shadow-md);
-            border-left: 6px solid var(--primary);
+
+        /* Table */
+        .table-custom {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
         }
-        
-        .table-container {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 15px;
-            overflow: hidden;
-            box-shadow: var(--shadow-sm);
+        .table-custom th {
+            background: #f8fafc;
+            color: #64748b;
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 1rem;
+            border-bottom: 1px solid #e2e8f0;
         }
-        
-        .table thead th {
-            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-            color: white;
-            border: none;
-            padding: 1.25rem;
+        .table-custom td {
+            padding: 1rem;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+            color: #334155;
+            font-size: 0.9rem;
+        }
+        .table-custom tr:last-child td {
+            border-bottom: none;
+        }
+        .table-custom tr:hover td {
+            background-color: #f8fafc;
+        }
+
+        .badge-part {
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .badge-part-a { background: #eff6ff; color: #2563eb; } /* Blue for Structure */
+        .badge-part-b { background: #fff7ed; color: #d97706; } /* Orange for Written Exp */
+
+        .badge-difficulty {
+            padding: 0.25rem 0.6rem;
+            border-radius: 9999px;
+            font-size: 0.7rem;
             font-weight: 600;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
         }
-        
-        .table tbody td {
-            padding: 1.25rem;
-            border-bottom: 1px solid var(--border);
-            vertical-align: middle;
+        .badge-easy { background: #ecfdf5; color: #059669; }
+        .badge-medium { background: #fefce8; color: #ca8a04; }
+        .badge-hard { background: #fef2f2; color: #dc2626; }
+
+        .btn-icon {
+            width: 32px;
+            height: 32px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            transition: all 0.2s;
+            color: #64748b;
+            background: #f1f5f9;
+            border: none;
         }
-        
-        .table tbody tr:hover {
-            background: #eff6ff;
-        }
-        
-        .badge-maroon {
-            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        .btn-icon:hover {
             color: white;
-            padding: 0.5rem 1rem;
-            border-radius: 20px;
-            font-weight: 600;
+            background: #2563eb;
+        }
+        .btn-icon.delete:hover {
+            background: #ef4444;
         }
         
-        .stats-badge {
-            background: var(--surface);
-            border: 2px solid var(--white/20);
-            border-radius: 20px;
-            padding: 0.5rem 1rem;
-            color: var(--primary);
-            font-weight: 600;
-            margin-left: 0.5rem;
-            background: rgba(255,255,255,0.9);
+        /* Form Specifics */
+        .option-group {
+            background: #f8fafc;
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        /* Pagination */
+        .pagination .page-link {
+            border: 1px solid #e2e8f0;
+            color: #475569;
+            font-size: 0.82rem;
+            font-weight: 500;
+            padding: 0.35rem 0.7rem;
+            border-radius: 8px !important;
+            margin: 0 2px;
+        }
+        .pagination .page-item.active .page-link {
+            background: #0f172a;
+            border-color: #0f172a;
+            color: white;
+        }
+        .pagination .page-link:hover {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+        .pagination .page-item.disabled .page-link {
+            color: #cbd5e1;
         }
     </style>
 </head>
 <body>
     <div class="container-fluid p-0">
         <div class="row g-0">
+            <!-- Sidebar -->
             <?php include 'sidebar.php'; ?>
-            
+
             <!-- Main Content -->
-            <div class="col-md-9 col-lg-10 admin-content">
-                <div class="admin-header">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <h1><i class="fas fa-spell-check me-3"></i>Manage Structure Questions</h1>
-                        <div class="text-end">
-                            <a href="ai_generator_structure.php" class="btn btn-light me-2">
-                                <i class="fas fa-magic me-2"></i>AI Generator
-                            </a>
-                            <span class="stats-badge">Total Questions: <?php echo $total_questions; ?></span>
+            <div class="col-md-10 offset-md-2 main-content">
+                
+                <!-- Header -->
+                <div class="d-flex justify-content-between align-items-center mb-5">
+                    <div>
+                        <h1 class="fw-bold mb-1" style="color: #0f172a;">Structure Management</h1>
+                        <p class="text-muted mb-0">Manage Structure & Written Expression questions</p>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="ai_generator_structure.php" class="btn btn-primary rounded-pill px-4 shadow-sm">
+                            <i class="fas fa-magic me-2"></i>AI Generator
+                        </a>
+                        <div class="stats-badge">
+                            <i class="fas fa-layer-group text-primary"></i>
+                            <span><?php echo $total_questions; ?> Questions</span>
                         </div>
                     </div>
                 </div>
-                
-                                
+
                 <?php if (!empty($error)): ?>
-                    <div class="alert alert-danger alert-dismissible fade show">
-                        <i class="fas fa-exclamation-triangle me-2"></i><?php echo $error; ?>
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                <?php endif; ?>
-                
-                <?php if (!empty($success)): ?>
-                    <div class="alert alert-success alert-dismissible fade show">
-                        <i class="fas fa-check-circle me-2"></i><?php echo $success; ?>
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                <?php endif; ?>
-                
-                                
-                                
-                                
-                <!-- Add New Question Form -->
-                <?php if (!$edit_question): ?>
-                    <div class="content-card">
-                        <h4><i class="fas fa-plus me-2"></i>Add New Structure Question</h4>
-                        <p class="text-muted">Create a new structure question manually. Question number will be automatically assigned.</p>
-                        
-                        <form method="POST">
-                            <input type="hidden" name="action" value="add_question">
-                            
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    <label class="form-label">Part Type</label>
-                                    <select name="part" class="form-select" required>
-                                        <option value="A">Part A - Structure (Grammar)</option>
-                                        <option value="B">Part B - Written Expression (Error Identification)</option>
-                                    </select>
-                                    <small class="text-muted">Part A tests grammar completion, Part B tests error identification</small>
-                                </div>
-                                <div class="col-md-3">
-                                    <label class="form-label">Difficulty Level</label>
-                                    <select name="difficulty" class="form-select" required>
-                                        <option value="easy">Easy</option>
-                                        <option value="medium" selected>Medium</option>
-                                        <option value="hard">Hard</option>
-                                    </select>
-                                </div>
-                            </div>
-                            
-                            <div class="mb-3">
-                                <label class="form-label">Question</label>
-                                <textarea name="pertanyaan" class="form-control" rows="3" required placeholder="Enter the structure question. Use underlines (_____) for blanks that need to be filled."></textarea>
-                                <small class="text-muted">Tip: Use underlines (_____) to indicate where students should choose the correct answer.</small>
-                            </div>
-                            
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    <label class="form-label">Option A</label>
-                                    <input type="text" name="opsi_a" class="form-control" required placeholder="Enter option A">
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Option B</label>
-                                    <input type="text" name="opsi_b" class="form-control" required placeholder="Enter option B">
-                                </div>
-                            </div>
-                            
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    <label class="form-label">Option C</label>
-                                    <input type="text" name="opsi_c" class="form-control" required placeholder="Enter option C">
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Option D</label>
-                                    <input type="text" name="opsi_d" class="form-control" required placeholder="Enter option D">
-                                </div>
-                            </div>
-                            
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    <label class="form-label">Correct Answer</label>
-                                    <select name="jawaban_benar" class="form-select" required>
-                                        <option value="">Select correct answer</option>
-                                        <option value="A">A</option>
-                                        <option value="B">B</option>
-                                        <option value="C">C</option>
-                                        <option value="D">D</option>
-                                    </select>
-                                </div>
-                            </div>
-                            
-                            <div class="mb-3">
-                                <label class="form-label">Explanation (Optional)</label>
-                                <textarea name="penjelasan" class="form-control" rows="2" placeholder="Explain why this is the correct answer (optional)"></textarea>
-                            </div>
-                            
-                            <button type="submit" class="btn btn-success btn-lg">
-                                <i class="fas fa-plus me-2"></i>Add Question
-                            </button>
-                        </form>
+                    <div class="alert alert-danger py-3 rounded-3 border-0 shadow-sm d-flex align-items-center mb-4" role="alert">
+                        <i class="fas fa-exclamation-circle fs-4 me-3"></i>
+                        <div><?php echo $error; ?></div>
+                        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
                     </div>
                 <?php endif; ?>
 
-                <!-- Edit Question Form -->
+                <?php if (!empty($success)): ?>
+                    <div class="alert alert-success py-3 rounded-3 border-0 shadow-sm d-flex align-items-center mb-4" role="alert">
+                        <i class="fas fa-check-circle fs-4 me-3"></i>
+                        <div><?php echo $success; ?></div>
+                        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+                    </div>
+                <?php endif; ?>
+
+                <!-- Edit Form -->
                 <?php if ($edit_question): ?>
-                    <div class="edit-form">
-                        <h4><i class="fas fa-edit me-2"></i>Edit Structure Question</h4>
+                    <div class="content-card">
+                        <div class="section-title text-primary"><i class="fas fa-edit me-2"></i>Edit Question</div>
                         <form method="POST">
                             <input type="hidden" name="action" value="edit_question">
                             <input type="hidden" name="id_soal" value="<?php echo $edit_question['id_soal']; ?>">
                             
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    <label class="form-label">Part Type</label>
-                                    <select name="part" class="form-select" required>
-                                        <option value="A" <?php echo ($edit_question['part'] ?? 'A') == 'A' ? 'selected' : ''; ?>>Part A - Structure (Grammar)</option>
-                                        <option value="B" <?php echo ($edit_question['part'] ?? 'A') == 'B' ? 'selected' : ''; ?>>Part B - Written Expression (Error Identification)</option>
-                                    </select>
+                            <div class="row g-4">
+                                <div class="col-md-8">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-medium text-secondary">Question Text</label>
+                                        <textarea name="pertanyaan" class="form-control" rows="3" required><?php echo htmlspecialchars($edit_question['pertanyaan']); ?></textarea>
+                                        <div class="form-text">For Part A, use underscores (_____) for blanks.</div>
+                                    </div>
+                                    
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <div class="option-group">
+                                                <label class="form-label small fw-bold text-muted mb-1">Option A</label>
+                                                <input type="text" name="opsi_a" class="form-control" value="<?php echo htmlspecialchars($edit_question['opsi_a']); ?>" required>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="option-group">
+                                                <label class="form-label small fw-bold text-muted mb-1">Option B</label>
+                                                <input type="text" name="opsi_b" class="form-control" value="<?php echo htmlspecialchars($edit_question['opsi_b']); ?>" required>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="option-group">
+                                                <label class="form-label small fw-bold text-muted mb-1">Option C</label>
+                                                <input type="text" name="opsi_c" class="form-control" value="<?php echo htmlspecialchars($edit_question['opsi_c']); ?>" required>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="option-group">
+                                                <label class="form-label small fw-bold text-muted mb-1">Option D</label>
+                                                <input type="text" name="opsi_d" class="form-control" value="<?php echo htmlspecialchars($edit_question['opsi_d']); ?>" required>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="col-md-3">
-                                    <label class="form-label">Difficulty Level</label>
-                                    <select name="difficulty" class="form-select" required>
-                                        <option value="easy" <?php echo ($edit_question['difficulty'] ?? 'medium') == 'easy' ? 'selected' : ''; ?>>Easy</option>
-                                        <option value="medium" <?php echo ($edit_question['difficulty'] ?? 'medium') == 'medium' ? 'selected' : ''; ?>>Medium</option>
-                                        <option value="hard" <?php echo ($edit_question['difficulty'] ?? 'medium') == 'hard' ? 'selected' : ''; ?>>Hard</option>
-                                    </select>
+                                
+                                <div class="col-md-4">
+                                    <div class="bg-light p-4 rounded-3 h-100 border">
+                                        <div class="mb-3">
+                                            <label class="form-label fw-medium text-secondary">Correct Answer</label>
+                                            <select name="jawaban_benar" class="form-select border-success" required>
+                                                <option value="A" <?php echo $edit_question['jawaban_benar'] == 'A' ? 'selected' : ''; ?>>A</option>
+                                                <option value="B" <?php echo $edit_question['jawaban_benar'] == 'B' ? 'selected' : ''; ?>>B</option>
+                                                <option value="C" <?php echo $edit_question['jawaban_benar'] == 'C' ? 'selected' : ''; ?>>C</option>
+                                                <option value="D" <?php echo $edit_question['jawaban_benar'] == 'D' ? 'selected' : ''; ?>>D</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label fw-medium text-secondary">Part</label>
+                                            <select name="part" class="form-select" required>
+                                                <option value="A" <?php echo ($edit_question['part'] ?? 'A') == 'A' ? 'selected' : ''; ?>>Part A - Structure</option>
+                                                <option value="B" <?php echo ($edit_question['part'] ?? 'A') == 'B' ? 'selected' : ''; ?>>Part B - Written Exp</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label fw-medium text-secondary">Difficulty</label>
+                                            <select name="difficulty" class="form-select" required>
+                                                <option value="easy" <?php echo ($edit_question['difficulty'] ?? 'medium') == 'easy' ? 'selected' : ''; ?>>Easy</option>
+                                                <option value="medium" <?php echo ($edit_question['difficulty'] ?? 'medium') == 'medium' ? 'selected' : ''; ?>>Medium</option>
+                                                <option value="hard" <?php echo ($edit_question['difficulty'] ?? 'medium') == 'hard' ? 'selected' : ''; ?>>Hard</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-4">
+                                            <label class="form-label fw-medium text-secondary">Explanation (Optional)</label>
+                                            <textarea name="penjelasan" class="form-control" rows="3"><?php echo htmlspecialchars($edit_question['penjelasan'] ?? ''); ?></textarea>
+                                        </div>
+                                        <div class="d-grid gap-2">
+                                            <button type="submit" class="btn btn-primary rounded-pill"><i class="fas fa-save me-2"></i>Update</button>
+                                            <a href="manage_structure.php" class="btn btn-light rounded-pill border">Cancel</a>
+                                        </div>
+                                    </div>
                                 </div>
-                            </div>
-                            
-                            <div class="mb-3">
-                                <label class="form-label">Question</label>
-                                <textarea name="pertanyaan" class="form-control" rows="3" required><?php echo htmlspecialchars($edit_question['pertanyaan']); ?></textarea>
-                            </div>
-                            
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    <label class="form-label">Option A</label>
-                                    <input type="text" name="opsi_a" class="form-control" value="<?php echo htmlspecialchars($edit_question['opsi_a']); ?>" required>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Option B</label>
-                                    <input type="text" name="opsi_b" class="form-control" value="<?php echo htmlspecialchars($edit_question['opsi_b']); ?>" required>
-                                </div>
-                            </div>
-                            
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    <label class="form-label">Option C</label>
-                                    <input type="text" name="opsi_c" class="form-control" value="<?php echo htmlspecialchars($edit_question['opsi_c']); ?>" required>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Option D</label>
-                                    <input type="text" name="opsi_d" class="form-control" value="<?php echo htmlspecialchars($edit_question['opsi_d']); ?>" required>
-                                </div>
-                            </div>
-                            
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    <label class="form-label">Correct Answer</label>
-                                    <select name="jawaban_benar" class="form-select" required>
-                                        <option value="A" <?php echo $edit_question['jawaban_benar'] == 'A' ? 'selected' : ''; ?>>A</option>
-                                        <option value="B" <?php echo $edit_question['jawaban_benar'] == 'B' ? 'selected' : ''; ?>>B</option>
-                                        <option value="C" <?php echo $edit_question['jawaban_benar'] == 'C' ? 'selected' : ''; ?>>C</option>
-                                        <option value="D" <?php echo $edit_question['jawaban_benar'] == 'D' ? 'selected' : ''; ?>>D</option>
-                                    </select>
-                                </div>
-                            </div>
-                            
-                            <div class="mb-3">
-                                <label class="form-label">Explanation (Optional)</label>
-                                <textarea name="penjelasan" class="form-control" rows="2" placeholder="Explain why this is the correct answer (optional)"><?php echo htmlspecialchars($edit_question['penjelasan'] ?? ''); ?></textarea>
-                            </div>
-                            
-                            <div class="mt-3">
-                                <button type="submit" class="btn btn-primary">
-                                    <i class="fas fa-save me-2"></i>Update Question
-                                </button>
-                                <a href="manage_structure.php" class="btn btn-secondary ms-2">
-                                    <i class="fas fa-times me-2"></i>Cancel
-                                </a>
                             </div>
                         </form>
                     </div>
                 <?php endif; ?>
 
-                <!-- Questions List -->
-                <div class="content-card">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h4><i class="fas fa-list me-2"></i>Structure Questions</h4>
-                        <div>
-                            <form method="GET" class="d-inline-flex align-items-center">
-                                <label class="me-2">Filter by Part:</label>
-                                <select name="part" class="form-select form-select-sm me-2" style="width: auto;" onchange="this.form.submit()">
-                                    <option value="">All Parts</option>
-                                    <option value="A" <?php echo $part_filter === 'A' ? 'selected' : ''; ?>>Part A - Structure</option>
-                                    <option value="B" <?php echo $part_filter === 'B' ? 'selected' : ''; ?>>Part B - Written Expression</option>
-                                </select>
-                                <?php if ($part_filter): ?>
-                                    <a href="manage_structure.php" class="btn btn-sm btn-secondary"><i class="fas fa-times"></i></a>
-                                <?php endif; ?>
-                            </form>
-                            <span class="text-muted ms-3">Showing <?php echo $questions->num_rows; ?> of <?php echo $total_questions; ?> questions</span>
-                        </div>
+                <!-- Add New Question Form -->
+                <?php if (!$edit_question): ?>
+                    <div class="content-card">
+                        <div class="section-title"><i class="fas fa-plus-circle me-2 text-success"></i>Add New Question</div>
+                        <form method="POST" id="addQuestionForm">
+                            <input type="hidden" name="action" value="add_question">
+                            
+                            <div class="row g-4">
+                                <div class="col-lg-8">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-medium text-secondary">Question Text</label>
+                                        <textarea name="pertanyaan" class="form-control" rows="3" placeholder="Enter the question here..." required></textarea>
+                                        <div class="form-text text-muted">Use 5 underscores (_____) for blanks in Part A.</div>
+                                    </div>
+                                    
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-bold text-muted">Option A</label>
+                                            <input type="text" name="opsi_a" class="form-control" placeholder="Answer A" required>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-bold text-muted">Option B</label>
+                                            <input type="text" name="opsi_b" class="form-control" placeholder="Answer B" required>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-bold text-muted">Option C</label>
+                                            <input type="text" name="opsi_c" class="form-control" placeholder="Answer C" required>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label small fw-bold text-muted">Option D</label>
+                                            <input type="text" name="opsi_d" class="form-control" placeholder="Answer D" required>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-lg-4">
+                                    <div class="bg-light p-4 rounded-3 h-100 border">
+                                        <h6 class="mb-3 fw-bold text-dark">Settings</h6>
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-bold text-secondary">Part Type</label>
+                                            <select name="part" class="form-select form-select-sm" required>
+                                                <option value="A">Part A - Structure</option>
+                                                <option value="B">Part B - Written Expression</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-bold text-secondary">Difficulty</label>
+                                            <select name="difficulty" class="form-select form-select-sm" required>
+                                                <option value="easy">Easy</option>
+                                                <option value="medium" selected>Medium</option>
+                                                <option value="hard">Hard</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-bold text-secondary">Correct Answer</label>
+                                            <select name="jawaban_benar" class="form-select form-select-sm border-success" required>
+                                                <option value="">Select Correct Answer...</option>
+                                                <option value="A">A</option>
+                                                <option value="B">B</option>
+                                                <option value="C">C</option>
+                                                <option value="D">D</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-4">
+                                            <label class="form-label small fw-bold text-secondary">Explanation</label>
+                                            <textarea name="penjelasan" class="form-control form-control-sm" rows="2" placeholder="Optional explanation..."></textarea>
+                                        </div>
+                                        <div class="d-grid">
+                                            <button type="submit" class="btn btn-success rounded-pill shadow-sm">
+                                                <i class="fas fa-plus me-2"></i>Add Question
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
                     </div>
-                    
-                    <div class="table-container">
+
+                    <div class="content-card p-0 overflow-hidden">
+                        <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
+                            <div>
+                                <h5 class="mb-0 fw-bold">Structure Questions</h5>
+                                <small class="text-muted">Showing <?php echo min($offset + 1, $filtered_total); ?>–<?php echo min($offset + $per_page, $filtered_total); ?> of <?php echo $filtered_total; ?> questions</small>
+                            </div>
+                            <div class="btn-group">
+                                <a href="manage_structure.php" class="btn btn-outline-secondary btn-sm <?php echo $part_filter == '' ? 'active' : ''; ?>">All</a>
+                                <a href="?part=A" class="btn btn-outline-secondary btn-sm <?php echo $part_filter == 'A' ? 'active' : ''; ?>">Part A</a>
+                                <a href="?part=B" class="btn btn-outline-secondary btn-sm <?php echo $part_filter == 'B' ? 'active' : ''; ?>">Part B</a>
+                            </div>
+                        </div>
                         <div class="table-responsive">
-                            <table class="table table-hover mb-0">
-                            <thead>
-                                <tr>
-                                    <th>ID</th>
-                                    <th>Part</th>
-                                    <th>Question</th>
-                                    <th>Options</th>
-                                    <th>Correct</th>
-                                    <th>Difficulty</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php if ($questions->num_rows > 0): ?>
-                                    <?php while($question = $questions->fetch_assoc()): ?>
-                                        <tr>
-                                            <td>
-                                                <span class="badge-maroon"><?php echo $question['id_soal']; ?></span>
-                                            </td>
-                                            <td>
-                                                <?php 
-                                                $part = $question['part'] ?? 'A';
-                                                $part_label = $part == 'A' ? 'Structure' : 'Written Exp';
-                                                $part_class = $part == 'A' ? 'bg-primary' : 'bg-info';
-                                                ?>
-                                                <span class="badge <?php echo $part_class; ?>"><?php echo $part_label; ?></span>
-                                            </td>
-                                            <td>
-                                                <div style="max-width: 300px;">
-                                                    <?php 
-                                                    $question_text = $question['pertanyaan'];
-                                                    echo substr($question_text, 0, 100) . (strlen($question_text) > 100 ? '...' : '');
-                                                    ?>
-                                                </div>
-                                                <?php if (!empty($question['penjelasan'])): ?>
-                                                    <small class="text-muted">
-                                                        <i class="fas fa-info-circle me-1"></i>Has explanation
-                                                    </small>
-                                                <?php endif; ?>
-                                            </td>
-                                            <td>
-                                                <small>
-                                                    <strong>A:</strong> <?php echo substr(htmlspecialchars($question['opsi_a']), 0, 20); ?>...<br>
-                                                    <strong>B:</strong> <?php echo substr(htmlspecialchars($question['opsi_b']), 0, 20); ?>...<br>
-                                                    <strong>C:</strong> <?php echo substr(htmlspecialchars($question['opsi_c']), 0, 20); ?>...<br>
-                                                    <strong>D:</strong> <?php echo substr(htmlspecialchars($question['opsi_d']), 0, 20); ?>...
-                                                </small>
-                                            </td>
-                                            <td><span class="badge-maroon"><?php echo $question['jawaban_benar']; ?></span></td>
-                                            <td>
-                                                <?php 
-                                                $difficulty = $question['difficulty'] ?? 'medium';
-                                                $difficulty_class = '';
-                                                switch($difficulty) {
-                                                    case 'easy': $difficulty_class = 'bg-success'; break;
-                                                    case 'hard': $difficulty_class = 'bg-danger'; break;
-                                                    default: $difficulty_class = 'bg-warning'; break;
-                                                }
-                                                ?>
-                                                <span class="badge <?php echo $difficulty_class; ?>"><?php echo ucfirst($difficulty); ?></span>
-                                            </td>
-                                            <td>
-                                                <a href="?edit=<?php echo $question['id_soal']; ?>" 
-                                                   class="btn btn-sm btn-warning me-1" title="Edit">
-                                                    <i class="fas fa-edit"></i>
-                                                </a>
-                                                <a href="?delete=<?php echo $question['id_soal']; ?>" 
-                                                   class="btn btn-sm btn-danger"
-                                                   onclick="return confirm('Delete this question?')" title="Delete">
-                                                    <i class="fas fa-trash"></i>
-                                                </a>
-                                            </td>
-                                        </tr>
-                                    <?php endwhile; ?>
-                                <?php else: ?>
+                            <table class="table-custom">
+                                <thead>
                                     <tr>
-                                        <td colspan="6" class="text-center py-5">
-                                            <i class="fas fa-question-circle fa-3x mb-3 text-muted"></i>
-                                            <h5 class="text-muted">No Structure Questions Found</h5>
-                                            <p class="text-muted">Start by adding your first structure question manually or use the AI Generator.</p>
-                                            <a href="ai_generator_structure.php" class="btn btn-primary me-2">
-                                                <i class="fas fa-magic me-2"></i>Use AI Generator
-                                            </a>
-                                        </td>
+                                        <th style="width: 50px;">ID</th>
+                                        <th style="width: 100px;">Part</th>
+                                        <th>Question</th>
+                                        <th>Correct</th>
+                                        <th>Difficulty</th>
+                                        <th class="text-end">Actions</th>
                                     </tr>
-                                <?php endif; ?>
-                            </tbody>
+                                </thead>
+                                <tbody>
+                                    <?php if ($questions->num_rows > 0): ?>
+                                        <?php while($question = $questions->fetch_assoc()): ?>
+                                            <tr>
+                                                <td><span class="text-muted small">#<?php echo $question['id_soal']; ?></span></td>
+                                                <td>
+                                                    <?php 
+                                                    $p = $question['part'] ?? 'A';
+                                                    $pClass = $p == 'A' ? 'badge-part-a' : 'badge-part-b';
+                                                    $pLabel = $p == 'A' ? 'Struct' : 'Written';
+                                                    ?>
+                                                    <span class="badge-part <?php echo $pClass; ?>"><?php echo $pLabel; ?></span>
+                                                </td>
+                                                <td>
+                                                    <div class="text-dark mb-1 text-truncate" style="max-width: 400px;"><?php echo htmlspecialchars($question['pertanyaan']); ?></div>
+                                                    <div class="small text-muted">
+                                                        <span class="me-2">A: <?php echo htmlspecialchars($question['opsi_a']); ?></span>
+                                                        <span class="me-2">B: <?php echo htmlspecialchars($question['opsi_b']); ?></span>
+                                                        <span class="me-2">C: <?php echo htmlspecialchars($question['opsi_c']); ?></span>
+                                                        <span>D: <?php echo htmlspecialchars($question['opsi_d']); ?></span>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <span class="fw-bold text-success"><?php echo $question['jawaban_benar']; ?></span>
+                                                </td>
+                                                <td>
+                                                    <?php 
+                                                    $diff = $question['difficulty'] ?? 'medium';
+                                                    ?>
+                                                    <span class="badge-difficulty badge-<?php echo strtolower($diff); ?>"><?php echo ucfirst($diff); ?></span>
+                                                </td>
+                                                <td class="text-end">
+                                                    <a href="?edit=<?php echo $question['id_soal']; ?>" class="btn-icon" title="Edit">
+                                                        <i class="fas fa-pencil-alt"></i>
+                                                    </a>
+                                                    <a href="?delete=<?php echo $question['id_soal']; ?>" class="btn-icon delete" onclick="return confirm('Delete this question?')" title="Delete">
+                                                        <i class="fas fa-trash"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        <?php endwhile; ?>
+                                    <?php else: ?>
+                                        <tr><td colspan="6" class="text-center py-5 text-muted">No questions found.</td></tr>
+                                    <?php endif; ?>
+                                </tbody>
                             </table>
                         </div>
+                        <?php if ($total_pages > 1): ?>
+                            <div class="p-3 border-top d-flex justify-content-between align-items-center">
+                                <div class="small text-muted">
+                                    Page <?php echo $page; ?> of <?php echo $total_pages; ?>
+                                </div>
+                                <nav>
+                                    <ul class="pagination pagination-sm mb-0">
+                                        <?php
+                                        $query_base = $part_filter ? "part=$part_filter&" : '';
+                                        ?>
+                                        <li class="page-item <?php echo $page <= 1 ? 'disabled' : ''; ?>">
+                                            <a class="page-link" href="?<?php echo $query_base; ?>page=<?php echo $page - 1; ?>">
+                                                <i class="fas fa-chevron-left"></i>
+                                            </a>
+                                        </li>
+                                        <?php
+                                        $start_page = max(1, $page - 2);
+                                        $end_page = min($total_pages, $page + 2);
+                                        if ($start_page > 1) {
+                                            echo '<li class="page-item"><a class="page-link" href="?' . $query_base . 'page=1">1</a></li>';
+                                            if ($start_page > 2) echo '<li class="page-item disabled"><span class="page-link">…</span></li>';
+                                        }
+                                        for ($i = $start_page; $i <= $end_page; $i++) {
+                                            $active = $i == $page ? 'active' : '';
+                                            echo '<li class="page-item ' . $active . '"><a class="page-link" href="?' . $query_base . 'page=' . $i . '">' . $i . '</a></li>';
+                                        }
+                                        if ($end_page < $total_pages) {
+                                            if ($end_page < $total_pages - 1) echo '<li class="page-item disabled"><span class="page-link">…</span></li>';
+                                            echo '<li class="page-item"><a class="page-link" href="?' . $query_base . 'page=' . $total_pages . '">' . $total_pages . '</a></li>';
+                                        }
+                                        ?>
+                                        <li class="page-item <?php echo $page >= $total_pages ? 'disabled' : ''; ?>">
+                                            <a class="page-link" href="?<?php echo $query_base; ?>page=<?php echo $page + 1; ?>">
+                                                <i class="fas fa-chevron-right"></i>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </nav>
+                            </div>
+                        <?php endif; ?>
                     </div>
-                    
-                </div>
+                <?php endif; ?>
+
             </div>
         </div>
     </div>
     
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        // Auto-dismiss alerts after 5 seconds
-        setTimeout(() => {
-            const alerts = document.querySelectorAll('.alert-dismissible');
-            alerts.forEach(alert => {
-                if (alert.querySelector('.btn-close')) {
-                    alert.querySelector('.btn-close').click();
-                }
-            });
-        }, 5000);
-        
-        // Form validation
-        document.addEventListener('DOMContentLoaded', function() {
-            const forms = document.querySelectorAll('form');
-            forms.forEach(form => {
-                form.addEventListener('submit', function(e) {
-                    const requiredFields = form.querySelectorAll('[required]');
-                    let isValid = true;
-                    
-                    requiredFields.forEach(field => {
-                        if (!field.value.trim()) {
-                            field.classList.add('is-invalid');
-                            isValid = false;
-                        } else {
-                            field.classList.remove('is-invalid');
-                        }
-                    });
-                    
-                    if (!isValid) {
-                        e.preventDefault();
-                        alert('Please fill in all required fields.');
-                    }
-                });
-            });
-            
-            // Real-time validation
-            const inputs = document.querySelectorAll('input[required], textarea[required], select[required]');
-            inputs.forEach(input => {
-                input.addEventListener('blur', function() {
-                    if (!this.value.trim()) {
-                        this.classList.add('is-invalid');
-                    } else {
-                        this.classList.remove('is-invalid');
-                    }
-                });
-                
-                input.addEventListener('input', function() {
-                    if (this.value.trim()) {
-                        this.classList.remove('is-invalid');
-                    }
-                });
-            });
-        });
-        
-        // Character counter for textareas
-        document.querySelectorAll('textarea').forEach(textarea => {
-            const maxLength = textarea.getAttribute('maxlength');
-            if (maxLength) {
-                const counter = document.createElement('small');
-                counter.className = 'text-muted';
-                counter.style.float = 'right';
-                textarea.parentNode.appendChild(counter);
-                
-                function updateCounter() {
-                    const remaining = maxLength - textarea.value.length;
-                    counter.textContent = `${remaining} characters remaining`;
-                    counter.style.color = remaining < 50 ? '#dc3545' : '#6c757d';
-                }
-                
-                textarea.addEventListener('input', updateCounter);
-                updateCounter();
-            }
-        });
-        
-        // Confirm delete with more details
-        function confirmDelete(questionId, questionText) {
-            const truncatedText = questionText.length > 50 ? 
-                questionText.substring(0, 50) + '...' : questionText;
-            
-            return confirm(`Are you sure you want to delete this question?\n\n"${truncatedText}"\n\nThis action cannot be undone.`);
-        }
-        
-        // Add enhanced delete confirmation to existing delete links
-        document.querySelectorAll('a[href*="delete="]').forEach(link => {
-            link.addEventListener('click', function(e) {
-                e.preventDefault();
-                const row = this.closest('tr');
-                const questionText = row.querySelector('td:nth-child(2)').textContent.trim();
-                
-                if (confirmDelete(null, questionText)) {
-                    window.location.href = this.href;
-                }
-            });
-        });
-        
-        // Auto-save draft functionality (optional)
-        let draftTimer;
+        // Auto-save draft functionality
         const draftKey = 'structure_question_draft';
+        const addForm = document.getElementById('addQuestionForm');
         
-        function saveDraft() {
-            const form = document.querySelector('form[method="POST"]');
-            if (form && form.querySelector('input[name="action"][value="add_question"]')) {
-                const formData = new FormData(form);
-                const draft = {};
-                for (let [key, value] of formData.entries()) {
-                    if (key !== 'action') {
-                        draft[key] = value;
-                    }
-                }
-                localStorage.setItem(draftKey, JSON.stringify(draft));
-            }
-        }
-        
-        function loadDraft() {
+        if (addForm) {
+            // Load draft
             const draft = localStorage.getItem(draftKey);
             if (draft) {
-                const data = JSON.parse(draft);
-                const form = document.querySelector('form[method="POST"]');
-                if (form && form.querySelector('input[name="action"][value="add_question"]')) {
+                try {
+                    const data = JSON.parse(draft);
                     Object.keys(data).forEach(key => {
-                        const field = form.querySelector(`[name="${key}"]`);
-                        if (field && data[key]) {
-                            field.value = data[key];
-                        }
+                        const field = addForm.querySelector(`[name="${key}"]`);
+                        if (field) field.value = data[key];
                     });
-                }
+                } catch(e) {}
             }
+            
+            // Save draft on input
+            addForm.addEventListener('input', () => {
+                const formData = new FormData(addForm);
+                const data = {};
+                formData.forEach((value, key) => {
+                    if (key !== 'action') data[key] = value;
+                });
+                localStorage.setItem(draftKey, JSON.stringify(data));
+            });
+            
+            // Clear draft on submit
+            addForm.addEventListener('submit', () => {
+                localStorage.removeItem(draftKey);
+            });
         }
-        
-        function clearDraft() {
-            localStorage.removeItem(draftKey);
-        }
-        
-        // Load draft on page load
-        document.addEventListener('DOMContentLoaded', loadDraft);
-        
-        // Save draft on form input
-        document.addEventListener('input', function(e) {
-            if (e.target.form && e.target.form.querySelector('input[name="action"][value="add_question"]')) {
-                clearTimeout(draftTimer);
-                draftTimer = setTimeout(saveDraft, 1000);
-            }
-        });
-        
-        // Clear draft on successful form submission
-        document.addEventListener('DOMContentLoaded', function() {
-            const successAlert = document.querySelector('.alert-success');
-            if (successAlert && successAlert.textContent.includes('added successfully')) {
-                clearDraft();
-            }
-        });
     </script>
 </body>
 </html>

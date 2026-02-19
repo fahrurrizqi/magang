@@ -5,299 +5,348 @@ require_once '../includes/settings.php';
 
 // Check if user is logged in and is admin
 if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
-    header("Location: ../login.php");
+    header("Location: login.php");
     exit();
 }
 
 $website_title = getWebsiteTitle();
-$website_logo = getWebsiteLogo();
 ?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo htmlspecialchars($website_title); ?> - Bulk Question Import</title>
+    <title>Bulk Import - <?php echo htmlspecialchars($website_title); ?></title>
     <?php echo getFaviconHTML(); ?>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="../includes/modern-theme.css" rel="stylesheet">
-
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="../includes/tg-theme.css" rel="stylesheet">
     <style>
         body {
-            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
-            padding-top: 76px;
+            background-color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
         }
 
-        .import-container {
-            background: #ffffff;
-            border: 2px solid #2859bd;
-            border-radius: 20px;
+        .main-content {
+            margin-left: 16.66667%; /* 2/12 columns */
             padding: 2rem;
-            box-shadow: 0 10px 30px rgba(40, 89, 189, 0.1);
-            margin: 2rem 0;
+            min-height: 100vh;
         }
 
+        @media (max-width: 768px) {
+            .main-content {
+                margin-left: 0;
+                padding: 1rem;
+                padding-top: 5rem;
+            }
+        }
+
+        /* Content Card */
+        .content-card {
+            background: white;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        /* Section Selectors */
         .section-selector {
-            display: flex;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
             gap: 1rem;
             margin-bottom: 2rem;
         }
 
         .section-btn {
-            flex: 1;
-            padding: 1rem;
-            border: 2px solid #2859bd;
             background: white;
+            border: 2px solid #e2e8f0;
             border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
             cursor: pointer;
-            transition: all 0.3s;
+            transition: all 0.2s;
         }
 
         .section-btn:hover {
-            background: #f8f9fa;
+            border-color: #cbd5e1;
             transform: translateY(-2px);
         }
 
         .section-btn.active {
-            background: linear-gradient(135deg, #2859bd, #4a7be0);
-            color: white;
+            border-color: #2563eb;
+            background: #eff6ff;
+            color: #1e40af;
         }
 
+        .section-btn i {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: #64748b;
+        }
+
+        .section-btn.active i {
+            color: #2563eb;
+        }
+
+        /* Paste Area */
         .paste-area {
-            min-height: 400px;
-            font-family: 'Courier New', monospace;
+            min-height: 300px;
+            font-family: 'Monaco', 'Consolas', monospace;
             font-size: 0.9rem;
+            border-radius: 12px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+        .paste-area:focus {
+            background: white;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
         }
 
+        /* Preview Cards */
         .preview-container {
-            background: #f8f9fa;
-            border: 2px solid #2859bd;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
             border-radius: 12px;
             padding: 1.5rem;
-            max-height: 500px;
+            max-height: 600px;
             overflow-y: auto;
         }
 
         .question-card {
             background: white;
-            border: 1px solid #dee2e6;
+            border: 1px solid #e2e8f0;
             border-radius: 8px;
-            padding: 1rem;
+            padding: 1.25rem;
             margin-bottom: 1rem;
+            transition: all 0.2s;
+        }
+        .question-card:hover {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
         }
 
         .question-card.error {
-            border-color: #dc3545;
-            background: #fff5f5;
+            border-color: #fca5a5;
+            background: #fef2f2;
         }
 
-        .progress-section {
-            display: none;
-            margin-top: 2rem;
+        .format-guide {
+            background: #e0f2fe;
+            border: 1px solid #bae6fd;
+            color: #0369a1;
+            border-radius: 12px;
+            padding: 1.5rem;
+            font-size: 0.9rem;
         }
-
-        h1,
-        h2,
-        h3,
-        h4,
-        h5,
-        h6 {
-            color: #2859bd;
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, #2859bd, #4a7be0);
-            border: 2px solid #2859bd;
-        }
-
-        .btn-primary:hover {
-            background: linear-gradient(135deg, #4a7be0, #7aa3f0);
-            transform: translateY(-2px);
-        }
-
-        .alert-info {
-            background: linear-gradient(135deg, rgba(40, 89, 189, 0.05), rgba(255, 255, 255, 0.9));
-            border: 2px solid #2859bd;
-            color: #2859bd;
-        }
+        
     </style>
 </head>
-
 <body>
-    <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-dark fixed-top"
-        style="background: linear-gradient(135deg, #2859bd 0%, #4a7be0 100%);">
-        <div class="container">
-            <a class="navbar-brand" href="index.php">
-                <?php if (!empty($website_logo) && file_exists('../' . $website_logo)): ?>
-                    <img src="../<?php echo htmlspecialchars($website_logo); ?>" alt="Logo"
-                        style="height: 40px; margin-right: 10px;">
-                <?php else: ?>
-                    <i class="fas fa-graduation-cap me-2"></i>
-                <?php endif; ?>
-                <?php echo htmlspecialchars($website_title); ?> - Admin
-            </a>
-            <div class="ms-auto">
-                <a href="index.php" class="btn btn-light btn-sm">
-                    <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
-                </a>
-            </div>
-        </div>
-    </nav>
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+            <!-- Sidebar -->
+            <?php include 'sidebar.php'; ?>
 
-    <div class="container">
-        <div class="import-container">
-            <h2><i class="fas fa-upload me-2"></i>Bulk Question Import</h2>
-            <p class="text-muted">Upload and import TOEFL questions in bulk with optional AI paraphrasing</p>
-
-            <div class="alert alert-info">
-                <strong><i class="fas fa-info-circle me-2"></i>Supported Format:</strong><br>
-                <code>
-                Question text?<br>
-                A) Option A<br>
-                B) Option B<br>
-                C) Option C<br>
-                D) Option D<br>
-                Correct: B<br>
-                <br>
-                (Separate questions with blank line)
-                </code>
-            </div>
-
-            <!-- Section Selector -->
-            <div class="section-selector">
-                <div class="section-btn active" data-section="structure">
-                    <i class="fas fa-spell-check fs-3 d-block mb-2"></i>
-                    <strong>Structure</strong>
-                    <small class="d-block text-muted">Grammar & Written Expression</small>
-                </div>
-                <div class="section-btn" data-section="reading">
-                    <i class="fas fa-book-open fs-3 d-block mb-2"></i>
-                    <strong>Reading</strong>
-                    <small class="d-block text-muted">Comprehension Questions</small>
-                </div>
-                <div class="section-btn" data-section="listening">
-                    <i class="fas fa-headphones fs-3 d-block mb-2"></i>
-                    <strong>Listening</strong>
-                    <small class="d-block text-muted">Audio-based Questions</small>
-                </div>
-            </div>
-
-            <!-- Part Selector for Structure -->
-            <div id="partContainer" class="mb-4" style="display: block;">
-                <label for="partSelect" class="form-label fw-bold">Structure Part:</label>
-                <select class="form-select" id="partSelect">
-                    <option value="A">Part A - Structure (Grammar)</option>
-                    <option value="B">Part B - Written Expression (Error Identification)</option>
-                </select>
-                <div class="form-text">Select which part these Structure questions belong to.</div>
-            </div>
-
-            <!-- Context Selector (Dynamic) -->
-            <div id="contextContainer" class="mb-4" style="display: none;">
-                <label for="contextSelect" class="form-label fw-bold" id="contextLabel">Select Context:</label>
-                <select class="form-select" id="contextSelect">
-                    <option value="">-- Select --</option>
-                </select>
-                <div class="form-text" id="contextHelp">Select the passage or audio file these questions belong to.
-                </div>
-            </div>
-
-            <div class="mb-3">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <label for="questionsText" class="form-label mb-0"><strong>Paste Questions Here:</strong></label>
+            <!-- Main Content -->
+            <div class="col-md-10 offset-md-2 main-content">
+                
+                <!-- Header -->
+                <div class="d-flex justify-content-between align-items-center mb-5">
+                    <div>
+                        <h1 class="fw-bold mb-1" style="color: #0f172a;">Bulk Question Import</h1>
+                        <p class="text-muted mb-0">Upload and import multiple questions efficiently</p>
+                    </div>
                     <div class="d-flex gap-2">
-                        <div class="form-check form-switch pt-1 me-2">
-                            <input class="form-check-input" type="checkbox" id="smartParse">
-                            <label class="form-check-label text-primary fw-bold" for="smartParse">
-                                <i class="fas fa-brain me-1"></i>Smart AI Parse
-                            </label>
-                        </div>
-                        <button class="btn btn-outline-primary btn-sm" id="btnDownloadTemplate">
-                            <i class="fas fa-download me-1"></i>Download Template
-                        </button>
-                        <input type="file" id="fileInput" accept=".txt,.doc,.docx,.pdf" style="display: none;">
-                        <button class="btn btn-outline-success btn-sm" id="btnUploadFile">
-                            <i class="fas fa-file-upload me-1"></i>Upload Text File
+                         <button class="btn btn-outline-primary btn-sm rounded-pill px-3" id="btnDownloadTemplate">
+                            <i class="fas fa-download me-2"></i>Download Template
                         </button>
                     </div>
                 </div>
-                <textarea class="form-control paste-area" id="questionsText"
-                    placeholder="Paste your questions here or upload a file. With Smart AI Parse, you can paste any format!"></textarea>
-            </div>
 
-            <!-- Paraphrase Options -->
-            <div class="card mb-3">
-                <div class="card-body">
-                    <h5 class="card-title"><i class="fas fa-magic me-2"></i>AI Paraphrase Options</h5>
-                    <div class="row">
-                        <div class="col-md-4">
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" id="enableParaphrase">
-                                <label class="form-check-label" for="enableParaphrase">
-                                    Enable AI Paraphrasing
-                                </label>
+                <!-- Format Guide -->
+                <div class="format-guide mb-4">
+                    <div class="d-flex align-items-start">
+                        <i class="fas fa-info-circle fs-5 me-3 mt-1"></i>
+                        <div>
+                            <h6 class="fw-bold mb-2">Supported Format</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <code class="text-dark bg-white p-2 rounded d-block border">
+                                        Question text goes here?<br>
+                                        A) First Option<br>
+                                        B) Second Option<br>
+                                        C) Third Option<br>
+                                        D) Fourth Option<br>
+                                        Correct: A
+                                    </code>
+                                </div>
+                                <div class="col-md-6">
+                                    <p class="mb-0 mt-2 mt-md-0">
+                                        Separate multiple questions with a blank line.
+                                        You can also use number prefixes (1., 2.) which will be automatically removed.
+                                        For Structure questions, use underscores (____) for blanks.
+                                    </p>
+                                </div>
                             </div>
                         </div>
-                        <div class="col-md-4">
-                            <label for="variationsCount" class="form-label">Variations per question:</label>
-                            <select class="form-select" id="variationsCount" disabled>
-                                <option value="1">1 variation</option>
-                                <option value="2" selected>2 variations</option>
-                                <option value="3">3 variations</option>
-                                <option value="4">4 variations</option>
-                                <option value="5">5 variations</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label for="difficultyAdjust" class="form-label">Difficulty:</label>
-                            <select class="form-select" id="difficultyAdjust" disabled>
-                                <option value="same" selected>Keep Same</option>
-                                <option value="easier">Make Easier</option>
-                                <option value="harder">Make Harder</option>
-                            </select>
-                        </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Action Buttons -->
-            <div class="d-flex gap-2 mb-3">
-                <button class="btn btn-primary" id="btnParse">
-                    <i class="fas fa-search me-2"></i>Parse & Preview
-                </button>
-                <button class="btn btn-success" id="btnImport" disabled>
-                    <i class="fas fa-download me-2"></i>Import to Database
-                </button>
-            </div>
+                <div class="row">
+                    <!-- Left Column: Settings -->
+                    <div class="col-lg-4 order-lg-2">
+                        <div class="content-card">
+                            <div class="section-title"><i class="fas fa-sliders-h me-2"></i>Import Settings</div>
+                            
+                            <!-- Section Selection -->
+                            <div class="mb-4">
+                                <label class="form-label fw-bold small text-muted text-uppercase ls-1">Target Section</label>
+                                <div class="d-grid gap-2">
+                                    <div class="section-btn active p-3 d-flex align-items-center text-start gap-3" data-section="structure">
+                                        <i class="fas fa-spell-check fs-4 mb-0"></i>
+                                        <div>
+                                            <div class="fw-bold">Structure</div>
+                                            <div class="small opacity-75">Grammar Part A/B</div>
+                                        </div>
+                                    </div>
+                                    <div class="section-btn p-3 d-flex align-items-center text-start gap-3" data-section="reading">
+                                        <i class="fas fa-book-open fs-4 mb-0"></i>
+                                        <div>
+                                            <div class="fw-bold">Reading</div>
+                                            <div class="small opacity-75">Comprehension</div>
+                                        </div>
+                                    </div>
+                                    <div class="section-btn p-3 d-flex align-items-center text-start gap-3" data-section="listening">
+                                        <i class="fas fa-headphones fs-4 mb-0"></i>
+                                        <div>
+                                            <div class="fw-bold">Listening</div>
+                                            <div class="small opacity-75">Audio Comprehension</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
 
-            <!-- Preview Section -->
-            <div id="previewSection" style="display: none;">
-                <h4 class="mt-4">Preview Parsed Questions</h4>
-                <div class="preview-container" id="previewContainer">
-                    <!-- Questions will be displayed here -->
+                            <!-- Context Selector -->
+                            <div id="partContainer" class="mb-4">
+                                <label for="partSelect" class="form-label fw-bold small text-muted text-uppercase ls-1">Structure Part</label>
+                                <select class="form-select tg-select" id="partSelect">
+                                    <option value="A">Part A - Structure (Grammar)</option>
+                                    <option value="B">Part B - Written Expression</option>
+                                </select>
+                            </div>
+
+                            <div id="contextContainer" class="mb-4" style="display: none;">
+                                <label for="contextSelect" class="form-label fw-bold small text-muted text-uppercase ls-1" id="contextLabel">Select Context</label>
+                                <select class="form-select tg-select" id="contextSelect">
+                                    <option value="">-- Select --</option>
+                                </select>
+                                <div class="form-text small" id="contextHelp">Select the parent passage or audio.</div>
+                            </div>
+
+                            <!-- AI Options -->
+                            <div class="bg-light p-3 rounded-3 border">
+                                <div class="form-check form-switch mb-3">
+                                    <input class="form-check-input" type="checkbox" id="enableParaphrase">
+                                    <label class="form-check-label fw-bold text-primary" for="enableParaphrase">
+                                        <i class="fas fa-magic me-1"></i>AI Paraphrasing
+                                    </label>
+                                </div>
+                                <div id="paraphraseOptions">
+                                    <div class="mb-2">
+                                        <label class="form-label small text-muted">Variations</label>
+                                        <select class="form-select form-select-sm" id="variationsCount" disabled>
+                                            <option value="1">1 variation</option>
+                                            <option value="2" selected>2 variations</option>
+                                            <option value="3">3 variations</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="form-label small text-muted">Difficulty</label>
+                                        <select class="form-select form-select-sm" id="difficultyAdjust" disabled>
+                                            <option value="same" selected>Keep Same</option>
+                                            <option value="easier">Make Easier</option>
+                                            <option value="harder">Make Harder</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Input -->
+                    <div class="col-lg-8 order-lg-1">
+                        <div class="content-card">
+                            <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
+                                <h5 class="fw-bold mb-0 text-dark">Question Content</h5>
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="form-check form-switch m-0">
+                                        <input class="form-check-input" type="checkbox" id="smartParse">
+                                        <label class="form-check-label text-success fw-bold small" for="smartParse">
+                                            <i class="fas fa-brain me-1"></i>Smart AI Parse
+                                        </label>
+                                    </div>
+                                    <div class="vr"></div>
+                                    <input type="file" id="fileInput" accept=".txt,.doc,.docx,.pdf" style="display: none;">
+                                    <button class="btn btn-light btn-sm border text-secondary" id="btnUploadFile">
+                                        <i class="fas fa-upload me-2"></i>Upload File
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <textarea class="form-control paste-area mb-3" id="questionsText" 
+                                placeholder="Paste your questions here..."></textarea>
+                            
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-primary rounded-pill px-4" id="btnParse">
+                                    <i class="fas fa-search me-2"></i>Parse Questions
+                                </button>
+                                <button class="btn btn-success rounded-pill px-4" id="btnImport" disabled>
+                                    <i class="fas fa-file-import me-2"></i>Import to Database
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Results & Preview -->
+                        <div id="progressSection" class="content-card bg-light border-0" style="display: none;">
+                            <h6 class="fw-bold mb-2">Processing...</h6>
+                            <div class="progress" style="height: 10px;">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated" id="progressBar" role="progressbar" style="width: 0%"></div>
+                            </div>
+                            <p class="small text-muted mt-2 mb-0" id="progressText">Initializing...</p>
+                        </div>
+
+                        <div id="resultsSection" style="display: none;" class="mb-4"></div>
+
+                        <div id="previewSection" style="display: none;">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="fw-bold mb-0">Preview</h5>
+                                <span class="badge bg-secondary" id="previewCount">0 questions found</span>
+                            </div>
+                            <div class="preview-container" id="previewContainer">
+                                <!-- Cards injected here -->
+                            </div>
+                        </div>
+
+                    </div>
                 </div>
-            </div>
 
-            <!-- Progress Section -->
-            <div class="progress-section" id="progressSection">
-                <h4>Import Progress</h4>
-                <div class="progress" style="height: 30px;">
-                    <div class="progress-bar progress-bar-striped progress-bar-animated" id="progressBar"
-                        role="progressbar" style="width: 0%">0%</div>
-                </div>
-                <p class="mt-2 text-center" id="progressText">Preparing import...</p>
-            </div>
-
-            <!-- Results Section -->
-            <div id="resultsSection" style="display: none;" class="mt-4">
-                <!-- Results will be shown here -->
             </div>
         </div>
     </div>
-
+    
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         let selectedSection = 'structure';
@@ -322,7 +371,6 @@ $website_logo = getWebsiteLogo();
             const select = document.getElementById('contextSelect');
             const label = document.getElementById('contextLabel');
 
-            // Handle part selector visibility
             if (selectedSection === 'structure') {
                 partContainer.style.display = 'block';
                 contextContainer.style.display = 'none';
@@ -336,9 +384,9 @@ $website_logo = getWebsiteLogo();
             select.disabled = true;
 
             if (selectedSection === 'reading') {
-                label.textContent = 'Select Reading Passage:';
+                label.textContent = 'Select Reading Passage';
             } else if (selectedSection === 'listening') {
-                label.textContent = 'Select Audio File:';
+                label.textContent = 'Select Audio File';
             }
 
             try {
@@ -349,7 +397,7 @@ $website_logo = getWebsiteLogo();
                     select.innerHTML = '<option value="">-- Select --</option>';
                     if (result.data.length === 0) {
                         const emptyOption = document.createElement('option');
-                        emptyOption.text = `No ${selectedSection === 'reading' ? 'passages' : 'audio files'} found. Please create one first.`;
+                        emptyOption.text = `No ${selectedSection === 'reading' ? 'passages' : 'audio files'} found.`;
                         emptyOption.disabled = true;
                         select.appendChild(emptyOption);
                     } else {
@@ -392,7 +440,6 @@ $website_logo = getWebsiteLogo();
                 document.getElementById('questionsText').value = e.target.result;
             };
             reader.readAsText(file);
-            // Reset input so same file can be selected again
             this.value = '';
         });
 
@@ -449,6 +496,7 @@ Correct: B
                     parsedQuestions = data.questions;
                     displayPreview(data.questions);
                     document.getElementById('btnImport').disabled = false;
+                    document.getElementById('previewCount').textContent = `${data.questions.length} questions found`;
                 } else {
                     alert('Error parsing questions: ' + data.error);
                 }
@@ -457,7 +505,7 @@ Correct: B
                 alert('Failed to parse questions. Check console for details.');
             } finally {
                 this.disabled = false;
-                this.innerHTML = '<i class="fas fa-search me-2"></i>Parse & Preview';
+                this.innerHTML = '<i class="fas fa-search me-2"></i>Parse Questions';
             }
         });
 
@@ -471,17 +519,17 @@ Correct: B
                 card.className = 'question-card' + (q.error ? ' error' : '');
                 card.innerHTML = `
                     <div class="d-flex justify-content-between align-items-start mb-2">
-                        <strong>Question ${index + 1}</strong>
+                        <strong class="text-secondary small text-uppercase">Question ${index + 1}</strong>
                         ${q.error ? '<span class="badge bg-danger">Error</span>' : '<span class="badge bg-success">Valid</span>'}
                     </div>
-                    <p class="mb-2">${escapeHtml(q.question || q.error || 'Invalid format')}</p>
+                    <p class="mb-2 fw-medium text-dark">${escapeHtml(q.question || q.error || 'Invalid format')}</p>
                     ${!q.error ? `
-                        <div class="small">
-                            <div>A) ${escapeHtml(q.option_a)}</div>
-                            <div>B) ${escapeHtml(q.option_b)}</div>
-                            <div>C) ${escapeHtml(q.option_c)}</div>
-                            <div>D) ${escapeHtml(q.option_d)}</div>
-                            <div class="mt-2"><strong>Correct: ${q.correct_answer}</strong></div>
+                        <div class="small text-muted ps-3 border-start border-3">
+                            <div class="mb-1"><strong class="me-2 text-dark">A)</strong> ${escapeHtml(q.option_a)}</div>
+                            <div class="mb-1"><strong class="me-2 text-dark">B)</strong> ${escapeHtml(q.option_b)}</div>
+                            <div class="mb-1"><strong class="me-2 text-dark">C)</strong> ${escapeHtml(q.option_c)}</div>
+                            <div class="mb-1"><strong class="me-2 text-dark">D)</strong> ${escapeHtml(q.option_d)}</div>
+                            <div class="mt-2 text-success"><i class="fas fa-check-circle me-1"></i> Correct: <strong>${q.correct_answer}</strong></div>
                         </div>
                     ` : ''}
                 `;
@@ -489,11 +537,13 @@ Correct: B
             });
 
             document.getElementById('previewSection').style.display = 'block';
+            // Scroll to preview
+            document.getElementById('previewSection').scrollIntoView({ behavior: 'smooth' });
         }
 
         // Import questions
         document.getElementById('btnImport').addEventListener('click', async function () {
-            if (!confirm(`Import ${parsedQuestions.length} questions to ${selectedSection} section?`)) {
+            if (!confirm(`Import ${parsedQuestions.length} questions to ${selectedSection.toUpperCase()} section?`)) {
                 return;
             }
 
@@ -509,7 +559,7 @@ Correct: B
 
                 // Paraphrase if enabled
                 if (enableParaphrase) {
-                    document.getElementById('progressText').textContent = 'Generating paraphrased variations...';
+                    updateProgress(30, 'Generating paraphrased variations...');
                     questionsToImport = await paraphraseQuestions(parsedQuestions, variations, difficulty);
                 }
 
@@ -525,7 +575,7 @@ Correct: B
                     return;
                 }
 
-                document.getElementById('progressText').textContent = 'Importing to database...';
+                updateProgress(70, 'Importing to database...');
                 const response = await fetch('ajax_import_questions.php', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -533,13 +583,14 @@ Correct: B
                         section: selectedSection,
                         questions: questionsToImport,
                         context_id: contextId,
-                        part: part  // Add part for structure questions
+                        part: part
                     })
                 });
 
                 const data = await response.json();
 
                 if (data.success) {
+                    updateProgress(100, 'Done!');
                     showResults(data);
                 } else {
                     alert('Import failed: ' + data.error);
@@ -552,13 +603,15 @@ Correct: B
                 document.getElementById('progressSection').style.display = 'none';
             }
         });
+        
+        function updateProgress(percent, text) {
+            const bar = document.getElementById('progressBar');
+            bar.style.width = percent + '%';
+            document.getElementById('progressText').textContent = text;
+        }
 
         async function paraphraseQuestions(questions, variations, difficulty) {
             try {
-                document.getElementById('progressBar').style.width = '30%';
-                document.getElementById('progressBar').textContent = '30%';
-                document.getElementById('progressText').textContent = 'Calling AI to generate variations...';
-
                 const response = await fetch('ajax_paraphrase_questions.php', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -572,11 +625,6 @@ Correct: B
                 const data = await response.json();
 
                 if (data.success) {
-                    document.getElementById('progressBar').style.width = '60%';
-                    document.getElementById('progressBar').textContent = '60%';
-                    document.getElementById('progressText').textContent =
-                        `Generated ${data.total_count} questions (${data.original_count} original + ${data.total_count - data.original_count} variations)`;
-
                     return data.questions;
                 } else {
                     throw new Exception(data.error || 'Paraphrase failed');
@@ -584,23 +632,23 @@ Correct: B
             } catch (error) {
                 console.error('Paraphrase error:', error);
                 alert('AI Paraphrase failed: ' + (error.message || 'Unknown error') + '\n\nProceeding with original questions only.');
-                return questions; // Fallback to original
+                return questions;
             }
         }
 
         function showResults(data) {
             const resultsSection = document.getElementById('resultsSection');
             resultsSection.innerHTML = `
-                <div class="alert alert-success">
-                    <h4><i class="fas fa-check-circle me-2"></i>Import Successful!</h4>
+                <div class="alert alert-success border-0 shadow-sm rounded-3">
+                    <h5 class="alert-heading"><i class="fas fa-check-circle me-2"></i>Import Successful!</h5>
                     <p class="mb-0">
                         Successfully imported <strong>${data.imported_count}</strong> question(s).
-                        ${data.failed_count > 0 ? `<br><span class="text-danger">Failed: ${data.failed_count} question(s).</span>` : ''}
+                        ${data.failed_count > 0 ? `<br><span class="text-danger fw-bold">Failed: ${data.failed_count} question(s).</span>` : ''}
                     </p>
                     ${data.errors && data.errors.length > 0 ? `
-                        <div class="mt-3">
-                            <h6 class="text-danger">Error Details:</h6>
-                            <ul class="text-danger small mb-0" style="max-height: 200px; overflow-y: auto;">
+                        <div class="mt-3 bg-white p-3 rounded border">
+                            <h6 class="text-danger fw-bold small text-uppercase">Error Details</h6>
+                            <ul class="text-danger small mb-0 ps-3" style="max-height: 150px; overflow-y: auto;">
                                 ${data.errors.map(err => `<li>${escapeHtml(err)}</li>`).join('')}
                             </ul>
                         </div>
@@ -614,6 +662,7 @@ Correct: B
             document.getElementById('previewSection').style.display = 'none';
             parsedQuestions = [];
             document.getElementById('btnImport').disabled = true;
+            window.scrollTo(0, 0);
         }
 
         function escapeHtml(text) {
@@ -623,5 +672,4 @@ Correct: B
         }
     </script>
 </body>
-
 </html>
