@@ -4,6 +4,7 @@ require_once '../includes/config.php';
 require_once '../includes/settings.php';
 require_once '../includes/demo_data.php';
 require_once '../includes/PackageHelper.php';
+require_once '../includes/test_helper.php';
 
 // Check if user is logged in and is student
 if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'student') {
@@ -21,43 +22,30 @@ $stmt->bind_param("i", $_SESSION['user_id']);
 $stmt->execute();
 $test_history = $stmt->get_result();
 
-// If no test history, create demo data for display
-$demo_tests = [];
-if ($test_history->num_rows == 0) {
-    // Create 3 demo test results
-    $demo_data = getDemoTestData($_SESSION['user_id'], 'DEMO_SESSION_1');
-    $demo_tests[] = [
-        'total_score' => $demo_data['total_score'],
-        'listening_score' => $demo_data['listening_score'],
-        'structure_score' => $demo_data['structure_score'],
-        'reading_score' => $demo_data['reading_score'],
-        'test_session' => 'DEMO_001',
-        'completed_at' => date('Y-m-d H:i:s', strtotime('-2 days')),
-        'test_type' => 'exam'
-    ];
- 
 $recommended = getRecommendedPackageForUser($_SESSION['user_id']);
 
-    // Slightly different scores for variety
-    $demo_tests[] = [
-        'total_score' => 545,
-        'listening_score' => 55,
-        'structure_score' => 54,
-        'reading_score' => 59,
-        'test_session' => 'DEMO_002',
-        'completed_at' => date('Y-m-d H:i:s', strtotime('-1 week')),
-        'test_type' => 'exam'
-    ];
+$active_session = getLatestActiveTestSessionRow($_SESSION['user_id']);
+$resume_url = '#';
+$active_package_name = 'Simulation Test';
 
-    $demo_tests[] = [
-        'total_score' => 512,
-        'listening_score' => 52,
-        'structure_score' => 50,
-        'reading_score' => 55,
-        'test_session' => 'DEMO_003',
-        'completed_at' => date('Y-m-d H:i:s', strtotime('-2 weeks')),
-        'test_type' => 'exam'
-    ];
+if ($active_session) {
+    if (!empty($active_session['package_id'])) {
+        $pkg_stmt = $conn->prepare("SELECT name FROM test_packages WHERE id = ?");
+        $pkg_stmt->bind_param("s", $active_session['package_id']);
+        $pkg_stmt->execute();
+        $pkg_res = $pkg_stmt->get_result()->fetch_assoc();
+        if ($pkg_res) {
+            $active_package_name = $pkg_res['name'];
+        }
+    } elseif ($active_session['test_type'] == 'trial') {
+        $active_package_name = 'Practice Mode (Trial)';
+    }
+    
+    $resume_section = $active_session['current_section'] ?? 'listening';
+    $resume_q = max(1, (int)($active_session['current_question'] ?? 1));
+    $resume_type = $active_session['test_type'] ?? 'exam';
+    $resume_pkg_param = !empty($active_session['package_id']) ? "&package=" . urlencode($active_session['package_id']) : "";
+    $resume_url = "test.php?section=$resume_section&q=$resume_q&type=$resume_type$resume_pkg_param";
 }
 ?>
 <!DOCTYPE html>
@@ -138,6 +126,26 @@ $recommended = getRecommendedPackageForUser($_SESSION['user_id']);
             <!-- Main Content Area -->
             <div class="col-lg-8">
 
+                <?php if ($active_session): ?>
+                <!-- Resume Banner -->
+                <div class="card border-0 mb-4" style="background: linear-gradient(135deg, #fffbeb, #fef3c7); border-radius: 16px; box-shadow: 0 10px 15px -3px rgba(245, 158, 11, 0.1), 0 4px 6px -4px rgba(245, 158, 11, 0.1); border: 1px solid #fde68a !important;">
+                    <div class="card-body p-4 d-flex align-items-center justify-content-between flex-wrap gap-3">
+                        <div class="d-flex align-items-center">
+                            <div class="stat-icon bg-warning text-white me-3 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px; border-radius: 12px; font-size: 1.5rem;">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div>
+                                <h5 class="fw-bold mb-1 text-dark">Sesi Tertunda</h5>
+                                <p class="mb-0 text-muted" style="font-size: 0.95rem;">Anda memiliki tes <strong><?php echo htmlspecialchars($active_package_name); ?></strong> yang sedang berjalan.</p>
+                            </div>
+                        </div>
+                        <a href="<?php echo htmlspecialchars($resume_url); ?>" class="btn btn-warning text-dark fw-bold px-4 py-2" style="border-radius: 8px;">
+                            <i class="fas fa-play me-2"></i> Lanjutkan Tes
+                        </a>
+                    </div>
+                </div>
+                <?php endif; ?>
+
                 <!-- Action Cards -->
                 <h4 class="mb-4 text-primary fw-bold"><i class="fas fa-play-circle me-2"></i>Start Practicing</h4>
                 <div class="row g-4 mb-5">
@@ -160,8 +168,8 @@ $recommended = getRecommendedPackageForUser($_SESSION['user_id']);
                                         sections</li>
                                     <li><i class="fas fa-check text-success me-2"></i>Download Completion Certificate</li>
                                 </ul>
-                                <a href="test.php?section=listening&start=1&type=exam" class="btn btn-primary w-100">
-                                    Start Exam
+                                <a href="packages.php" class="btn btn-primary w-100">
+                                    Pilih Paket
                                 </a>
                             </div>
                         </div>
@@ -177,13 +185,11 @@ $recommended = getRecommendedPackageForUser($_SESSION['user_id']);
                                     </div>
                                     <h5 class="fw-bold mb-0">Practice Mode</h5>
                                 </div>
-                                <p class="text-muted mb-4">Interactive training with instant feedback and strength
-                                    analysis.</p>
+                                <p class="text-muted mb-4">Shortened simulation to familiarize yourself with the test interface.</p>
                                 <ul class="list-unstyled mb-4 text-muted small">
-                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>No time limit</li>
-                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Strength & Weakness
-                                        Analysis</li>
-                                    <li><i class="fas fa-check text-success me-2"></i>Immediate corrections</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Shortened Simulation</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>15 Random Questions per Section</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Familiarize with Test Interface</li>
                                 </ul>
                                 <div class="dropdown">
                                     <button class="btn btn-outline-primary w-100 dropdown-toggle" type="button"

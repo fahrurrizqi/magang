@@ -41,6 +41,26 @@ if (!in_array($test_type, ['trial', 'exam'])) {
     $test_type = 'exam';
 }
 
+if (!$start_new && !isset($_SESSION['test_session'])) {
+    $active_session = getActiveTestSessionRow($_SESSION['user_id'], $package_id);
+    if ($active_session) {
+        $_SESSION['test_session'] = $active_session['test_session'];
+        $_SESSION['test_type'] = $active_session['test_type'];
+        $_SESSION['current_section'] = $active_session['current_section'] ?? $section;
+        if (!empty($active_session['test_started_at'])) {
+            $_SESSION['test_start_time'] = strtotime($active_session['test_started_at']);
+        }
+        if (!empty($active_session['section_started_at'])) {
+            $_SESSION['section_start_time'] = strtotime($active_session['section_started_at']);
+        }
+        $section = $active_session['current_section'] ?? $section;
+        $question_num = max(1, (int)($active_session['current_question'] ?? $question_num));
+        $test_type = $active_session['test_type'] ?? $test_type;
+        $resume_package_param = $active_session['package_id'] ? "&package=" . urlencode($active_session['package_id']) : "";
+        header("Location: test.php?section=$section&q=$question_num&type=$test_type$resume_package_param");
+        exit();
+    }
+}
 
 // Initialize Test Session
 if ($start_new) {
@@ -52,6 +72,8 @@ if ($start_new) {
             exit();
         }
     }
+
+    markActiveSessionsAbandoned($_SESSION['user_id'], $package_id);
 
     // Clear any existing test session to allow fresh start
     if (isset($_SESSION['test_session'])) {
@@ -83,15 +105,73 @@ if ($start_new) {
     // Set section start for timer
     $_SESSION['section_start_time'] = time();
 
-    // Redirect to clean URL
-    header("Location: test.php?section=$section&q=1&type=$test_type");
+    upsertTestSession(
+        $_SESSION['test_session'],
+        $_SESSION['user_id'],
+        $test_type,
+        $section,
+        1,
+        $_SESSION['test_start_time'],
+        $_SESSION['section_start_time'],
+        $package_id
+    );
+
+    $start_package_param = $package_id ? "&package=" . urlencode($package_id) : "";
+    header("Location: test.php?section=$section&q=1&type=$test_type$start_package_param");
     exit();
 }
 
 if (!isset($_SESSION['test_session'])) {
+    $active_session = getActiveTestSessionRow($_SESSION['user_id'], $package_id);
+    if ($active_session) {
+        $_SESSION['test_session'] = $active_session['test_session'];
+        $_SESSION['test_type'] = $active_session['test_type'];
+        $_SESSION['current_section'] = $active_session['current_section'] ?? $section;
+        if (!empty($active_session['test_started_at'])) {
+            $_SESSION['test_start_time'] = strtotime($active_session['test_started_at']);
+        }
+        if (!empty($active_session['section_started_at'])) {
+            $_SESSION['section_start_time'] = strtotime($active_session['section_started_at']);
+        }
+        $section = $active_session['current_section'] ?? $section;
+        $question_num = max(1, (int)($active_session['current_question'] ?? $question_num));
+        $test_type = $active_session['test_type'] ?? $test_type;
+        $resume_package_param = $active_session['package_id'] ? "&package=" . urlencode($active_session['package_id']) : "";
+        header("Location: test.php?section=$section&q=$question_num&type=$test_type$resume_package_param");
+        exit();
+    }
     header("Location: index.php");
     exit();
 }
+
+$session_row = getTestSessionRow($_SESSION['test_session'], $_SESSION['user_id']);
+if (!$session_row) {
+    $fallback_test_started = $_SESSION['test_start_time'] ?? time();
+    $fallback_section_started = $_SESSION['section_start_time'] ?? time();
+    upsertTestSession(
+        $_SESSION['test_session'],
+        $_SESSION['user_id'],
+        $test_type,
+        $section,
+        $question_num,
+        $fallback_test_started,
+        $fallback_section_started,
+        $package_id
+    );
+    $session_row = getTestSessionRow($_SESSION['test_session'], $_SESSION['user_id']);
+}
+
+if ($session_row && (int)$session_row['violation_count'] >= 3) {
+    markTestSessionCompleted($_SESSION['test_session'], $_SESSION['user_id']);
+    if ($test_type == 'trial') {
+        header("Location: result.php?type=trial&section=$section");
+    } else {
+        header("Location: result.php?type=exam");
+    }
+    exit();
+}
+
+$remaining_time = getRemainingTimeForSection($_SESSION['test_session'], $_SESSION['user_id'], $section);
 
 // Sequence Validation for Exam
 if ($_SESSION['test_type'] == 'exam') {
@@ -109,8 +189,26 @@ if ($_SESSION['test_type'] == 'exam') {
 
 // Handle Answer Submission
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    // Check for Skip Section - REMOVED for production
-    // if (isset($_POST['skip_section']) ... ) block deleted
+    if ($remaining_time <= 0) {
+        if ($test_type == 'trial') {
+            markTestSessionCompleted($_SESSION['test_session'], $_SESSION['user_id']);
+            header("Location: result.php?type=trial&section=$section");
+        } else {
+            if ($section == 'listening') {
+                $_SESSION['section_start_time'] = time();
+                updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'structure');
+                header("Location: test.php?section=structure&q=1&type=exam");
+            } elseif ($section == 'structure') {
+                $_SESSION['section_start_time'] = time();
+                updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'reading');
+                header("Location: test.php?section=reading&q=1&type=exam");
+            } else {
+                markTestSessionCompleted($_SESSION['test_session'], $_SESSION['user_id']);
+                header("Location: result.php?type=exam");
+            }
+        }
+        exit();
+    }
 
     $answer = $_POST['answer'];
     $question_id = $_POST['question_id'];
@@ -125,6 +223,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         if ($next_q <= $total_qs) {
             header("Location: test.php?section=$section&q=$next_q&type=trial");
         } else {
+            markTestSessionCompleted($_SESSION['test_session'], $_SESSION['user_id']);
             header("Location: result.php?type=trial&section=$section");
         }
     } else {
@@ -133,6 +232,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 header("Location: test.php?section=listening&q=$next_q&type=exam");
             } else {
                 $_SESSION['section_start_time'] = time(); // Reset for next section
+                updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'structure');
                 header("Location: test.php?section=structure&q=1&type=exam");
             }
         } elseif ($section == 'structure') {
@@ -140,12 +240,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 header("Location: test.php?section=structure&q=$next_q&type=exam");
             } else {
                 $_SESSION['section_start_time'] = time();
+                updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'reading');
                 header("Location: test.php?section=reading&q=1&type=exam");
             }
         } else { // reading
             if ($next_q <= $total_qs) {
                 header("Location: test.php?section=reading&q=$next_q&type=exam");
             } else {
+                markTestSessionCompleted($_SESSION['test_session'], $_SESSION['user_id']);
                 header("Location: result.php?type=exam");
             }
         }
@@ -191,6 +293,8 @@ if ($question_num > $max_accessible) {
     exit();
 }
 
+updateTestSessionProgress($_SESSION['test_session'], $_SESSION['user_id'], $section, $question_num);
+
 // Fetch Audio/Passage Info
 $audio = null;
 $passage = null;
@@ -225,20 +329,35 @@ if ($section == 'listening') {
 }
 
 // Timer Logic
-$timer_settings = [
-    'listening' => 35 * 60,
-    'structure' => 25 * 60,
-    'reading' => 55 * 60
-];
+$timer_settings = getTimerSettings();
 $section_titles = [
     'listening' => 'Listening Comprehension',
     'structure' => 'Structure & Written Expression',
     'reading' => 'Reading Comprehension'
 ];
 
-$section_start_time = $_SESSION['section_start_time'] ?? time();
-$elapsed_time = time() - $section_start_time;
-$remaining_time = max(0, $timer_settings[$section] - $elapsed_time);
+$remaining_time = getRemainingTimeForSection($_SESSION['test_session'], $_SESSION['user_id'], $section);
+
+if ($remaining_time <= 0) {
+    if ($test_type == 'trial') {
+        markTestSessionCompleted($_SESSION['test_session'], $_SESSION['user_id']);
+        header("Location: result.php?type=trial&section=$section");
+    } else {
+        if ($section == 'listening') {
+            $_SESSION['section_start_time'] = time();
+            updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'structure');
+            header("Location: test.php?section=structure&q=1&type=exam");
+        } elseif ($section == 'structure') {
+            $_SESSION['section_start_time'] = time();
+            updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'reading');
+            header("Location: test.php?section=reading&q=1&type=exam");
+        } else {
+            markTestSessionCompleted($_SESSION['test_session'], $_SESSION['user_id']);
+            header("Location: result.php?type=exam");
+        }
+    }
+    exit();
+}
 
 // Total questions for map
 $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
@@ -748,6 +867,65 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
 
         const timerInterval = setInterval(updateTimer, 1000);
         updateTimer(); // Init
+
+        let violationCount = 0;
+        let lastViolationAt = 0;
+
+        function reportViolation(type) {
+            const now = Date.now();
+            if (now - lastViolationAt < 3000) {
+                return;
+            }
+            lastViolationAt = now;
+            const section = document.querySelector('input[name="section"]').value;
+            fetch('save_answer.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `action=log_violation&type=${encodeURIComponent(type)}&section=${encodeURIComponent(section)}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && typeof data.violation_count !== 'undefined') {
+                    violationCount = data.violation_count;
+                    if (violationCount >= 3) {
+                        document.getElementById('questionForm').submit();
+                    }
+                }
+            })
+            .catch(() => {});
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') {
+                reportViolation('tab_hidden');
+            }
+        });
+
+        window.addEventListener('blur', () => {
+            reportViolation('window_blur');
+        });
+
+        document.addEventListener('copy', (e) => {
+            e.preventDefault();
+            reportViolation('copy');
+        });
+
+        document.addEventListener('cut', (e) => {
+            e.preventDefault();
+            reportViolation('cut');
+        });
+
+        document.addEventListener('paste', (e) => {
+            e.preventDefault();
+            reportViolation('paste');
+        });
+
+        document.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            reportViolation('contextmenu');
+        });
 
         // Option Selection with Auto-Save
         function selectOption(val) {

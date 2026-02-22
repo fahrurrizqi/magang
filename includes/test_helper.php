@@ -65,6 +65,189 @@ if (!function_exists('getSectionProgress')) {
     }
 }
 
+if (!function_exists('getTimerSettings')) {
+    function getTimerSettings()
+    {
+        return [
+            'listening' => 35 * 60,
+            'structure' => 25 * 60,
+            'reading' => 55 * 60
+        ];
+    }
+}
+
+if (!function_exists('getActiveTestSessionRow')) {
+    function getActiveTestSessionRow($user_id, $package_id = null)
+    {
+        global $conn;
+        if ($package_id === null || $package_id === '') {
+            $stmt = $conn->prepare("SELECT * FROM test_sessions WHERE user_id = ? AND status = 'active' AND package_id IS NULL ORDER BY updated_at DESC LIMIT 1");
+            if (!$stmt) {
+                return null;
+            }
+            $stmt->bind_param("i", $user_id);
+        } else {
+            $stmt = $conn->prepare("SELECT * FROM test_sessions WHERE user_id = ? AND status = 'active' AND package_id = ? ORDER BY updated_at DESC LIMIT 1");
+            if (!$stmt) {
+                return null;
+            }
+            $stmt->bind_param("is", $user_id, $package_id);
+        }
+        $stmt->execute();
+        return $stmt->get_result()->fetch_assoc();
+    }
+}
+
+if (!function_exists('getLatestActiveTestSessionRow')) {
+    function getLatestActiveTestSessionRow($user_id)
+    {
+        global $conn;
+        $stmt = $conn->prepare("SELECT * FROM test_sessions WHERE user_id = ? AND status = 'active' ORDER BY updated_at DESC LIMIT 1");
+        if (!$stmt) {
+            return null;
+        }
+        $stmt->bind_param("i", $user_id);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_assoc();
+    }
+}
+
+if (!function_exists('getTestSessionRow')) {
+    function getTestSessionRow($test_session, $user_id)
+    {
+        global $conn;
+        $stmt = $conn->prepare("SELECT * FROM test_sessions WHERE test_session = ? AND user_id = ? LIMIT 1");
+        if (!$stmt) {
+            return null;
+        }
+        $stmt->bind_param("si", $test_session, $user_id);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_assoc();
+    }
+}
+
+if (!function_exists('upsertTestSession')) {
+    function upsertTestSession($test_session, $user_id, $test_type, $section, $question_num, $test_started_at, $section_started_at, $package_id = null)
+    {
+        global $conn;
+        $stmt = $conn->prepare("
+            INSERT INTO test_sessions 
+            (test_session, user_id, package_id, test_type, status, current_section, current_question, test_started_at, section_started_at, last_activity_at) 
+            VALUES (?, ?, ?, ?, 'active', ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?), NOW())
+            ON DUPLICATE KEY UPDATE 
+                package_id = VALUES(package_id),
+                test_type = VALUES(test_type),
+                status = 'active',
+                current_section = VALUES(current_section),
+                current_question = VALUES(current_question),
+                test_started_at = COALESCE(test_started_at, VALUES(test_started_at)),
+                section_started_at = VALUES(section_started_at),
+                last_activity_at = NOW()
+        ");
+        if (!$stmt) {
+            return false;
+        }
+        $stmt->bind_param("sisssiii", $test_session, $user_id, $package_id, $test_type, $section, $question_num, $test_started_at, $section_started_at);
+        return $stmt->execute();
+    }
+}
+
+if (!function_exists('updateTestSessionProgress')) {
+    function updateTestSessionProgress($test_session, $user_id, $section, $question_num)
+    {
+        global $conn;
+        $stmt = $conn->prepare("UPDATE test_sessions SET current_section = ?, current_question = ?, last_activity_at = NOW() WHERE test_session = ? AND user_id = ? AND status = 'active'");
+        if (!$stmt) {
+            return false;
+        }
+        $stmt->bind_param("sisi", $section, $question_num, $test_session, $user_id);
+        return $stmt->execute();
+    }
+}
+
+if (!function_exists('updateSectionStart')) {
+    function updateSectionStart($test_session, $user_id, $section)
+    {
+        global $conn;
+        $stmt = $conn->prepare("UPDATE test_sessions SET current_section = ?, current_question = 1, section_started_at = NOW(), last_activity_at = NOW() WHERE test_session = ? AND user_id = ? AND status = 'active'");
+        if (!$stmt) {
+            return false;
+        }
+        $stmt->bind_param("ssi", $section, $test_session, $user_id);
+        return $stmt->execute();
+    }
+}
+
+if (!function_exists('markTestSessionCompleted')) {
+    function markTestSessionCompleted($test_session, $user_id)
+    {
+        global $conn;
+        $stmt = $conn->prepare("UPDATE test_sessions SET status = 'completed', last_activity_at = NOW() WHERE test_session = ? AND user_id = ?");
+        if (!$stmt) {
+            return false;
+        }
+        $stmt->bind_param("si", $test_session, $user_id);
+        return $stmt->execute();
+    }
+}
+
+if (!function_exists('markActiveSessionsAbandoned')) {
+    function markActiveSessionsAbandoned($user_id, $package_id = null)
+    {
+        global $conn;
+        if ($package_id === null || $package_id === '') {
+            $stmt = $conn->prepare("UPDATE test_sessions SET status = 'abandoned', last_activity_at = NOW() WHERE user_id = ? AND status = 'active' AND package_id IS NULL");
+            if (!$stmt) {
+                return false;
+            }
+            $stmt->bind_param("i", $user_id);
+        } else {
+            $stmt = $conn->prepare("UPDATE test_sessions SET status = 'abandoned', last_activity_at = NOW() WHERE user_id = ? AND status = 'active' AND package_id = ?");
+            if (!$stmt) {
+                return false;
+            }
+            $stmt->bind_param("is", $user_id, $package_id);
+        }
+        return $stmt->execute();
+    }
+}
+
+if (!function_exists('logTestViolation')) {
+    function logTestViolation($test_session, $user_id, $type)
+    {
+        global $conn;
+        $stmt = $conn->prepare("UPDATE test_sessions SET violation_count = violation_count + 1, last_violation_type = ?, last_violation_at = NOW(), last_activity_at = NOW() WHERE test_session = ? AND user_id = ? AND status = 'active'");
+        if (!$stmt) {
+            return 0;
+        }
+        $stmt->bind_param("ssi", $type, $test_session, $user_id);
+        $stmt->execute();
+        $stmt = $conn->prepare("SELECT violation_count FROM test_sessions WHERE test_session = ? AND user_id = ? LIMIT 1");
+        if (!$stmt) {
+            return 0;
+        }
+        $stmt->bind_param("si", $test_session, $user_id);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        return (int)($row['violation_count'] ?? 0);
+    }
+}
+
+if (!function_exists('getRemainingTimeForSection')) {
+    function getRemainingTimeForSection($test_session, $user_id, $section)
+    {
+        $timer_settings = getTimerSettings();
+        $row = getTestSessionRow($test_session, $user_id);
+        if (!$row || empty($row['section_started_at'])) {
+            $section_start_time = $_SESSION['section_start_time'] ?? time();
+        } else {
+            $section_start_time = strtotime($row['section_started_at']);
+        }
+        $elapsed_time = time() - $section_start_time;
+        return max(0, ($timer_settings[$section] ?? 0) - $elapsed_time);
+    }
+}
+
 // --- Missing Functions Restored ---
 
 if (!function_exists('generateRandomizedQuestions')) {

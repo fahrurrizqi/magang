@@ -4,6 +4,7 @@ require_once '../includes/config.php';
 require_once '../includes/settings.php';
 require_once '../includes/TripayHelper.php';
 require_once '../includes/PackageHelper.php';
+require_once '../includes/test_helper.php';
 
 // Check if user is logged in and is student
 if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'student') {
@@ -142,10 +143,26 @@ foreach ($all_packages as $p) {
             <?php else: ?>
                 <div class="tg-grid-3">
                     <?php foreach ($my_packages as $p): ?>
+                        <?php
+                        $activeSession = getActiveTestSessionRow($_SESSION['user_id'], $p['id']);
+                        $resumeSection = $activeSession['current_section'] ?? 'listening';
+                        $resumeQuestion = max(1, (int)($activeSession['current_question'] ?? 1));
+                        $resumeType = $activeSession['test_type'] ?? 'exam';
+                        $resumeUrl = "test.php?section=$resumeSection&q=$resumeQuestion&type=$resumeType&package=" . urlencode($p['id']);
+                        ?>
                         <div class="my-pkg-card">
-                            <div class="my-pkg-header d-flex justify-content-between align-items-center">
-                                <h5 class="m-0 fw-bold text-dark"><?php echo htmlspecialchars($p['name']); ?></h5>
-                                <span class="difficulty-badge"><?php echo htmlspecialchars($p['difficulty'] ?? 'Standard'); ?></span>
+                            <div class="my-pkg-header">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h5 class="m-0 fw-bold text-dark"><?php echo htmlspecialchars($p['name']); ?></h5>
+                                    <span class="difficulty-badge"><?php echo htmlspecialchars($p['difficulty'] ?? 'Standard'); ?></span>
+                                </div>
+                                <?php if ($activeSession): ?>
+                                    <div class="mt-4"style="margin-top: 0.5rem;">
+                                        <div class="d-inline-flex align-items-center" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.2); color: #d97706; padding: 0.35rem 0.75rem; border-radius: 6px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.5px;">
+                                            <i class="fas fa-clock fs-6 me-1"></i> SESI BERJALAN
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
                             </div>
                             <div class="my-pkg-body">
                                 <p class="text-muted mb-4" style="line-height: 1.6; font-size: 0.9rem;">
@@ -153,10 +170,17 @@ foreach ($all_packages as $p) {
                                 </p>
                                 
                                 <div class="mt-auto pt-3 border-top d-flex gap-2">
-                                    <a href="test.php?section=listening&start=1&type=exam&package=<?php echo urlencode($p['id']); ?>" 
-                                       class="btn-tg-primary w-100 text-center" style="padding: 0.6rem 1rem;">
-                                        <i class="fas fa-play-circle me-1"></i> Start Simulation
-                                    </a>
+                                    <?php if ($activeSession): ?>
+                                        <a href="<?php echo htmlspecialchars($resumeUrl); ?>" 
+                                           class="btn-tg-primary w-100 text-center" style="padding: 0.6rem 1rem;">
+                                            <i class="fas fa-play me-1"></i> Lanjutkan Ujian
+                                        </a>
+                                    <?php else: ?>
+                                        <a href="test.php?section=listening&start=1&type=exam&package=<?php echo urlencode($p['id']); ?>" 
+                                           class="btn-tg-primary w-100 text-center" style="padding: 0.6rem 1rem;">
+                                            <i class="fas fa-play-circle me-1"></i> Start Simulation
+                                        </a>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         </div>

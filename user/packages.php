@@ -4,6 +4,7 @@ require_once '../includes/config.php';
 require_once '../includes/settings.php';
 require_once '../includes/PackageHelper.php';
 require_once '../includes/TripayHelper.php';
+require_once '../includes/test_helper.php';
 
 if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'student') {
     header("Location: ../login.php");
@@ -93,6 +94,11 @@ foreach ($packages as $p) {
                 $isFree = $price <= 0;
                 $hasPaid = isset($paidPackages[$p['id']]);
                 $canAccess = $isFree || $hasPaid;
+                $activeSession = $canAccess ? getActiveTestSessionRow($_SESSION['user_id'], $p['id']) : null;
+                $resumeSection = $activeSession['current_section'] ?? 'listening';
+                $resumeQuestion = max(1, (int)($activeSession['current_question'] ?? 1));
+                $resumeType = $activeSession['test_type'] ?? 'exam';
+                $resumeUrl = "test.php?section=$resumeSection&q=$resumeQuestion&type=$resumeType&package=" . urlencode($p['id']);
                 ?>
                 <div class="col-md-6 col-lg-4">
                     <div class="package-card h-100 d-flex flex-column">
@@ -121,14 +127,27 @@ foreach ($packages as $p) {
                                     <div class="price-tag">Rp <?php echo number_format($price, 0, ',', '.'); ?></div>
                                 <?php endif; ?>
                             </div>
+                            <?php if ($activeSession): ?>
+                                <div class="mt-3">
+                                    <div class="d-inline-flex align-items-center" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.2); color: #d97706; padding: 0.35rem 0.75rem; border-radius: 6px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.5px;">
+                                        <i class="fas fa-clock fs-6 me-1"></i> SESI BERJALAN
+                                    </div>
+                                </div>
+                            <?php endif; ?>
                         </div>
 
                         <!-- Actions -->
                         <div class="p-4 pt-0 d-grid gap-2">
                             <?php if ($canAccess): ?>
-                                <a class="btn btn-primary" href="test.php?section=listening&start=1&type=exam&package=<?php echo urlencode($p['id']); ?>">
-                                    <i class="fas fa-play me-2"></i>Mulai Full Simulation
-                                </a>
+                                <?php if ($activeSession): ?>
+                                    <a class="btn btn-primary" href="<?php echo $resumeUrl; ?>">
+                                        <i class="fas fa-play me-2"></i>Lanjutkan Ujian
+                                    </a>
+                                <?php else: ?>
+                                    <a class="btn btn-primary" href="test.php?section=listening&start=1&type=exam&package=<?php echo urlencode($p['id']); ?>">
+                                        <i class="fas fa-play me-2"></i>Mulai Full Simulation
+                                    </a>
+                                <?php endif; ?>
                                 <a class="btn btn-outline-primary" href="test.php?section=listening&start=1&type=trial">
                                     <i class="fas fa-flask me-2"></i>Coba Trial Listening
                                 </a>
@@ -184,4 +203,3 @@ foreach ($packages as $p) {
     </script>
 </body>
 </html>
-

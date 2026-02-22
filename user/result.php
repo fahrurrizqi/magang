@@ -99,7 +99,12 @@ if ($test_session) {
 
             if (($test_type == 'exam' || $test_type == 'trial') && $test_session) {
                 // Calculate duration
-                $start_time = $_SESSION['test_start_time'] ?? time();
+                $session_row = getTestSessionRow($test_session, $_SESSION['user_id']);
+                if ($session_row && !empty($session_row['test_started_at'])) {
+                    $start_time = strtotime($session_row['test_started_at']);
+                } else {
+                    $start_time = $_SESSION['test_start_time'] ?? time();
+                }
                 $duration_seconds = time() - $start_time;
 
                 // Ensure no null values for DB
@@ -143,6 +148,18 @@ if ($test_session) {
     }
 }
 
+if ($test_session) {
+    markTestSessionCompleted($test_session, $_SESSION['user_id']);
+    // Hapus session aktif di browser agar test.php tidak nyangkut
+    if (isset($_SESSION['test_session']) && $_SESSION['test_session'] === $test_session) {
+        unset($_SESSION['test_session']);
+        unset($_SESSION['test_start_time']);
+        unset($_SESSION['test_type']);
+        unset($_SESSION['current_section']);
+        unset($_SESSION['section_start_time']);
+    }
+}
+
 // Helper functions (Keeping essential ones inline or reference existing)
 function calculateSectionScore($user_id, $test_session, $section)
 {
@@ -180,6 +197,28 @@ try {
 } catch (Exception $e) {
     // Silently fail analysis if schema is missing or other errors
     error_log("Analysis failed: " . $e->getMessage());
+}
+
+$retake_url = '#';
+if ($test_type == 'trial') {
+    $sec = $trial_section ?? 'listening';
+    $retake_url = "test.php?section=$sec&start=1&type=trial";
+} else {
+    // Fetch package_id if exists for retake
+    $pkg_id = null;
+    if ($test_session) {
+        $pkg_stmt = $conn->prepare("SELECT package_id FROM test_sessions WHERE test_session = ? LIMIT 1");
+        if ($pkg_stmt) {
+            $pkg_stmt->bind_param("s", $test_session);
+            $pkg_stmt->execute();
+            $pkg_res = $pkg_stmt->get_result()->fetch_assoc();
+            if ($pkg_res) {
+                $pkg_id = $pkg_res['package_id'];
+            }
+        }
+    }
+    $pkg_param = $pkg_id ? "&package=".urlencode($pkg_id) : "";
+    $retake_url = "test.php?section=listening&start=1&type=exam$pkg_param";
 }
 
 ?>
@@ -390,7 +429,7 @@ try {
 
     <div class="container">
 
-        <div class="header">
+        <div class="header" style="margin-top: 40px;">
             <h1 class="h2 mb-2">
                 <?php echo $test_type == 'trial' ? 'Practice Test Results' : 'Simulation Results'; ?>
             </h1>
@@ -524,20 +563,20 @@ try {
                         </ul>
                     <?php endif; ?>
 
-                    <a href="index.php" class="btn-action">
-                        <i class="fas fa-arrow-left me-2"></i> Back to Dashboard
-                    </a>
+                    <div class="d-flex gap-3 mt-4">
+                        <a href="index.php" class="btn-action flex-grow-1 text-center font-weight-bold" style="background: #f1f5f9; color: #475569; padding: 1rem; border-radius: 12px; text-decoration: none;">
+                            <i class="fas fa-arrow-left me-2"></i> Dashboard
+                        </a>
+                        <a href="<?php echo htmlspecialchars($retake_url); ?>" class="btn-action flex-grow-1 text-center font-weight-bold" style="padding: 1rem; border-radius: 12px; text-decoration: none; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);">
+                            <i class="fas fa-redo-alt me-2"></i> Retake Test
+                        </a>
+                    </div>
                 </div>
             </div>
         <?php endif; ?>
 
     </div>
 
-    <div class="container">
-        <div class="mt-4 mb-5">
-            <?php echo getComplianceDisclaimerHTML(); ?>
-        </div>
-    </div>
 
     <!-- ===== FOOTER ===== -->
     <footer class="tg-footer">

@@ -188,8 +188,8 @@ $transactions = $stmt->get_result();
                                     <i class="fas fa-credit-card me-1"></i> Pay Now
                                 </a>
                             <?php elseif ($tx['status'] == 'PAID'): ?>
-                                <a href="packages.php" class="btn-tg-outline btn-sm w-100">
-                                    <i class="fas fa-play me-1"></i> Start Test
+                                <a href="test.php?section=listening&start=1&type=exam&package=<?php echo urlencode($tx['package_id']); ?>" class="btn-tg-primary btn-sm w-100">
+                                    <i class="fas fa-play-circle me-1"></i> Start Test
                                 </a>
                             <?php endif; ?>
                         </div>
