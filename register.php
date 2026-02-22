@@ -85,591 +85,194 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 ?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo htmlspecialchars($website_title); ?> - Register</title>
+    <title>Register - <?php echo htmlspecialchars($website_title); ?></title>
     <?php echo getFaviconHTML(); ?>
     <?php echo getHreflangTags(); ?>
-    <meta name="description"
-        content="Join our TOEFL ITP-style practice platform. Create your free account to access practice tests, detailed score reports, and practice certificates.">
-    <meta name="keywords" content="TOEFL register, create account, English test registration, TOEFL practice">
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" <link
-        href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
-        rel="stylesheet">
-    <link href="includes/maroon-theme.css" rel="stylesheet">
-
+    <meta name="description" content="Join our TOEFL ITP-style practice platform. Create your free account to access practice tests, detailed score reports, and practice certificates.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="includes/tg-theme.css" rel="stylesheet">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
         body {
-            font-family: 'Poppins', sans-serif;
-            line-height: 1.6;
-            color: #333;
-            background-color: #ffffff;
-        }
-
-        /* Header Styles - Same as index.php */
-        .navbar {
-            background: #2859bd !important;
-            backdrop-filter: blur(10px);
-            box-shadow: 0 2px 20px rgba(40, 89, 189, 0.3);
-            transition: all 0.3s ease;
-        }
-
-        .navbar.scrolled {
-            background: #2859bd !important;
-            box-shadow: 0 2px 30px rgba(40, 89, 189, 0.4);
-        }
-
-        .navbar-brand {
-            font-weight: 700;
-            font-size: 1.5rem;
-            color: #ffffff !important;
-        }
-
-        .nav-link {
-            font-weight: 500;
-            color: #ffffff !important;
-            transition: color 0.3s ease;
-        }
-
-        .nav-link:hover {
-            color: #ffcccc !important;
-        }
-
-        /* Register Section */
-        .register-section {
-            background: linear-gradient(135deg, #2859bd 0%, #4a7be0 100%);
-            color: #ffffff;
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #1e40af 100%);
             min-height: 100vh;
             display: flex;
             align-items: center;
-            position: relative;
-            overflow: hidden;
-            padding-top: 80px;
+            justify-content: center;
+            padding: 1.5rem;
         }
-
-        .register-section::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><polygon fill="rgba(255,255,255,0.1)" points="0,1000 1000,0 1000,1000"/></svg>');
-            background-size: cover;
-        }
-
-        .register-content {
-            position: relative;
-            z-index: 2;
-        }
-
-        .register-wrapper {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(20px);
+        .register-card {
+            background: white;
             border-radius: 20px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-            overflow: hidden;
-            max-width: 1000px;
+            padding: 2.5rem;
             width: 100%;
-            margin: 0 auto;
+            max-width: 420px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            animation: slideUp 0.5s ease-out;
         }
-
-        /* Info Section */
-        .info-section {
-            background: linear-gradient(135deg, #2859bd 0%, #4a7be0 100%);
-            color: white;
-            padding: 3rem;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            min-height: 600px;
-            position: relative;
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
         }
-
-        .info-section::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><polygon fill="rgba(255,255,255,0.05)" points="0,1000 1000,0 1000,1000"/></svg>');
-            background-size: cover;
-        }
-
-        .info-content {
-            position: relative;
-            z-index: 2;
-        }
-
-        .info-icon {
-            font-size: 4rem;
-            margin-bottom: 2rem;
-            opacity: 0.9;
-        }
-
-        .info-title {
-            font-size: 2.5rem;
-            font-weight: 800;
-            margin-bottom: 1rem;
-            line-height: 1.2;
-        }
-
-        .info-subtitle {
-            font-size: 1.2rem;
-            font-weight: 300;
-            margin-bottom: 2rem;
-            opacity: 0.9;
-        }
-
-        .feature-list {
-            list-style: none;
-            padding: 0;
-        }
-
-        .feature-list li {
-            padding: 0.75rem 0;
-            display: flex;
-            align-items: center;
-            font-weight: 400;
-            font-size: 1rem;
-        }
-
-        .feature-list li i {
-            margin-right: 1rem;
-            width: 20px;
-            color: #ffac00;
-            font-size: 1.1rem;
-        }
-
-        .stats-section {
-            margin-top: 2rem;
-            padding-top: 2rem;
-            border-top: 1px solid rgba(255, 255, 255, 0.2);
-        }
-
-        .stat-item {
-            display: flex;
-            align-items: center;
-            margin-bottom: 1rem;
-        }
-
-        .stat-item i {
-            margin-right: 1rem;
-            color: #ffac00;
-        }
-
-        /* Register Form Section */
-        .register-form-section {
-            padding: 3rem;
-            background: white;
-            color: #333;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-        }
-
-        .register-title {
-            font-size: 2.2rem;
-            font-weight: 700;
-            color: #2859bd;
-            margin-bottom: 0.5rem;
-        }
-
-        .register-subtitle {
-            color: #666;
-            margin-bottom: 2rem;
-            font-weight: 400;
-            font-size: 1.1rem;
-        }
-
-        .form-floating {
-            margin-bottom: 1.5rem;
-        }
-
-        .form-floating .form-control {
-            border: 2px solid #e9ecef;
-            border-radius: 12px;
-            padding: 1rem 0.75rem;
-            font-size: 1rem;
-            transition: all 0.3s ease;
-            background: #f8f9fa;
-        }
-
-        .form-floating .form-control:focus {
-            border-color: #2859bd;
-            box-shadow: 0 0 0 0.2rem rgba(40, 89, 189, 0.25);
-            background: white;
-        }
-
-        .form-floating label {
-            color: #666;
-            font-weight: 500;
-        }
-
-        .btn-register {
-            background: linear-gradient(135deg, #2859bd 0%, #4a7be0 100%);
-            border: none;
-            border-radius: 12px;
-            padding: 1rem 2rem;
-            font-weight: 600;
-            font-size: 1.1rem;
-            color: white;
-            transition: all 0.3s ease;
-            width: 100%;
-            margin-bottom: 1.5rem;
-        }
-
-        .btn-register:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 25px rgba(40, 89, 189, 0.4);
-            color: white;
-        }
-
-        .login-link {
+        .register-header {
             text-align: center;
-            padding-top: 1rem;
-            border-top: 1px solid #e9ecef;
+            margin-bottom: 2rem;
         }
-
-        .login-link a {
-            color: #2859bd;
+        .logo-box {
+            width: 64px;
+            height: 64px;
+            background: #eff6ff;
+            color: var(--tg-blue);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            font-size: 1.75rem;
+        }
+        .form-group {
+            margin-bottom: 1.25rem;
+            position: relative;
+        }
+        .form-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #9ca3af;
+            z-index: 10;
+            pointer-events: none;
+        }
+        .tg-form-control {
+            padding-left: 2.75rem;
+        }
+        .form-hint {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            margin-top: 0.25rem;
+            padding-left: 0.25rem;
+        }
+        .password-strength {
+            margin-top: 0.35rem;
+            font-size: 0.75rem;
+        }
+        .strength-weak { color: #dc2626; }
+        .strength-medium { color: #d97706; }
+        .strength-strong { color: #16a34a; }
+        .register-footer {
+            margin-top: 1.5rem;
+            text-align: center;
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+        .register-footer a {
+            color: var(--tg-blue);
             text-decoration: none;
             font-weight: 500;
-            transition: all 0.3s ease;
         }
-
-        .login-link a:hover {
-            color: #4a7be0;
+        .register-footer a:hover {
             text-decoration: underline;
         }
-
-        /* Footer - Same as index.php */
-        .footer {
-            background: #2859bd;
-            color: white;
-            padding: 1rem 0;
+        .terms-check {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+            margin-bottom: 1.25rem;
+            font-size: 0.85rem;
+            color: #64748b;
         }
-
-        .footer-bottom {
-            text-align: center;
-            color: #ffcccc;
+        .terms-check input[type="checkbox"] {
+            margin-top: 3px;
+            accent-color: var(--tg-blue);
         }
-
-        /* Responsive Design */
-        @media (max-width: 768px) {
-            .register-wrapper {
-                margin: 1rem;
-            }
-
-            .info-section,
-            .register-form-section {
-                padding: 2rem;
-            }
-
-            .info-title {
-                font-size: 2rem;
-            }
-
-            .register-title {
-                font-size: 1.8rem;
-            }
-
-            .register-section {
-                padding-top: 60px;
-            }
+        .terms-check a {
+            color: var(--tg-blue);
+            text-decoration: none;
         }
-
-        /* Animations */
-        @keyframes fadeInUp {
-            from {
-                opacity: 0;
-                transform: translateY(30px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .animate-fade-in-up {
-            animation: fadeInUp 0.8s ease-out;
-        }
-
-        .animate-delay-1 {
-            animation-delay: 0.2s;
-        }
-
-        .animate-delay-2 {
-            animation-delay: 0.4s;
-        }
-
-        .animate-delay-3 {
-            animation-delay: 0.6s;
-        }
-
-        .register-wrapper {
-            animation: fadeInUp 0.8s ease-out;
-        }
-
-        .password-strength {
-            font-size: 0.8rem;
-            margin-top: 0.5rem;
-        }
-
-        .strength-weak {
-            color: #dc3545;
-        }
-
-        .strength-medium {
-            color: #ffc107;
-        }
-
-        .strength-strong {
-            color: #28a745;
-        }
-
-        .form-check-input:checked {
-            background-color: #2859bd;
-            border-color: #2859bd;
-        }
-
-        .form-check-input:focus {
-            border-color: #2859bd;
-            box-shadow: 0 0 0 0.2rem rgba(40, 89, 189, 0.25);
+        .terms-check a:hover {
+            text-decoration: underline;
         }
     </style>
 </head>
+<body class="tg-body">
 
-<body>
-    <!-- Navigation - Same as index.php -->
-    <nav class="navbar navbar-expand-lg navbar-light fixed-top">
-        <div class="container">
-            <a class="navbar-brand" href="index.php">
+    <div class="register-card">
+        <div class="register-header">
+            <div class="logo-box">
                 <?php if (!empty($website_logo) && file_exists($website_logo)): ?>
-                    <img src="<?php echo htmlspecialchars($website_logo); ?>" alt="Logo"
-                        style="height: 40px; margin-right: 10px;">
+                    <img src="<?php echo htmlspecialchars($website_logo); ?>" alt="Logo" style="width:40px;height:40px;object-fit:contain;">
                 <?php else: ?>
-                    <i class="fas fa-graduation-cap me-2"></i>
+                    <i class="fas fa-graduation-cap"></i>
                 <?php endif; ?>
-                <?php echo htmlspecialchars($website_title); ?>
-            </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
+            </div>
+            <h2 style="font-size:1.5rem; font-weight:700; color:#1e293b; margin-bottom:0.5rem;">Create Account</h2>
+            <p style="color:#64748b; margin:0;">Join us and start your TOEFL preparation</p>
+        </div>
+
+        <?php if (!empty($error)): ?>
+            <div class="tg-alert error" style="margin-bottom:1.5rem;">
+                <i class="fas fa-exclamation-circle"></i> <?php echo $error; ?>
+            </div>
+        <?php endif; ?>
+
+        <?php if (!empty($success)): ?>
+            <div class="tg-alert success" style="margin-bottom:1.5rem;">
+                <i class="fas fa-check-circle"></i> <?php echo $success; ?>
+                <p style="font-size:0.8rem; margin:0.5rem 0 0; opacity:0.8;">Redirecting to login...</p>
+            </div>
+        <?php endif; ?>
+
+        <form action="register.php" method="POST" id="registerForm">
+            <div class="form-group">
+                <i class="fas fa-user form-icon"></i>
+                <input type="text" class="tg-form-control" name="full_name" id="full_name" placeholder="Full Name" required
+                    value="<?php echo htmlspecialchars($_POST['full_name'] ?? ''); ?>">
+            </div>
+
+            <div class="form-group">
+                <i class="fas fa-at form-icon"></i>
+                <input type="text" class="tg-form-control" name="username" id="username" placeholder="Username" required
+                    minlength="3" pattern="[a-zA-Z0-9_]+"
+                    value="<?php echo htmlspecialchars($_POST['username'] ?? ''); ?>">
+            </div>
+            <div class="form-group">
+                <i class="fas fa-lock form-icon"></i>
+                <input type="password" class="tg-form-control" name="password" id="password" placeholder="Password" required minlength="6">
+                <div id="passwordStrength" class="password-strength"></div>
+            </div>
+
+            <div class="form-group">
+                <i class="fas fa-check form-icon"></i>
+                <input type="password" class="tg-form-control" name="confirm_password" id="confirm_password" placeholder="Confirm Password" required minlength="6">
+            </div>
+
+            <div class="terms-check">
+                <input type="checkbox" id="terms" required>
+                <label for="terms">
+                    I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>
+                </label>
+            </div>
+
+            <button type="submit" class="btn-tg-primary tg-w-full" style="padding:0.75rem;">
+                <i class="fas fa-user-plus" style="margin-right:0.5rem;"></i> Create Account
             </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
-                    <li class="nav-item">
-                        <a class="nav-link" href="index.php">
-                            <i class="fas fa-home me-1"></i>Home
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="trial.php">
-                            <i class="fas fa-flask me-1"></i>Free Trial
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="login.php">
-                            <i class="fas fa-sign-in-alt me-1"></i>Login
-                        </a>
-                    </li>
-                </ul>
-            </div>
+        </form>
+
+        <div class="register-footer">
+            <p style="margin-bottom:0.5rem;">Already have an account? <a href="login.php">Login</a></p>
+            <a href="index.php" style="color:#94a3b8; font-size:0.85rem;"><i class="fas fa-arrow-left" style="margin-right:0.25rem;"></i> Back to Home</a>
         </div>
-    </nav>
+    </div>
 
-    <!-- Register Section -->
-    <section class="register-section">
-        <div class="container">
-            <div class="register-content">
-                <div class="register-wrapper animate-fade-in-up">
-                    <div class="row g-0">
-                        <!-- Info Section -->
-                        <div class="col-lg-6">
-                            <div class="info-section">
-                                <div class="info-content">
-                                    <div class="text-center">
-                                        <i class="fas fa-user-plus info-icon"></i>
-                                        <h1 class="info-title">Join TOEFL IBT</h1>
-                                        <p class="info-subtitle">Start your English proficiency journey today</p>
-                                    </div>
-
-                                    <div class="mt-4">
-                                        <h4 class="mb-3">
-                                            <i class="fas fa-star me-2"></i>
-                                            What You'll Get
-                                        </h4>
-                                        <ul class="feature-list">
-                                            <li>
-                                                <i class="fas fa-infinity"></i>
-                                                Unlimited practice tests
-                                            </li>
-                                            <li>
-                                                <i class="fas fa-chart-line"></i>
-                                                Detailed score analysis
-                                            </li>
-                                            <li>
-                                                <i class="fas fa-history"></i>
-                                                Complete test history
-                                            </li>
-                                            <li>
-                                                <i class="fas fa-certificate"></i>
-                                                Practice certificates (non-official)
-                                            </li>
-                                            <li>
-                                                <i class="fas fa-mobile-alt"></i>
-                                                Mobile-friendly platform
-                                            </li>
-                                            <li>
-                                                <i class="fas fa-headset"></i>
-                                                24/7 support access
-                                            </li>
-                                        </ul>
-                                    </div>
-
-                                    <div class="stats-section">
-                                        <div class="stat-item">
-                                            <i class="fas fa-users"></i>
-                                            <strong>Join thousands of successful students</strong>
-                                        </div>
-                                        <div class="stat-item">
-                                            <i class="fas fa-shield-alt"></i>
-                                            <strong>100% free registration - no hidden fees</strong>
-                                        </div>
-                                        <div class="stat-item">
-                                            <i class="fas fa-clock"></i>
-                                            <strong>Instant access after registration</strong>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Register Form Section -->
-                        <div class="col-lg-6">
-                            <div class="register-form-section">
-                                <h2 class="register-title">Create Your Account</h2>
-                                <p class="register-subtitle">Fill in your details to get started</p>
-
-                                <?php if (!empty($error)): ?>
-                                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                                        <i class="fas fa-exclamation-triangle me-2"></i><?php echo $error; ?>
-                                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                                    </div>
-                                <?php endif; ?>
-
-                                <?php if (!empty($success)): ?>
-                                    <div class="alert alert-success alert-dismissible fade show" role="alert">
-                                        <i class="fas fa-check-circle me-2"></i><?php echo $success; ?>
-                                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                                    </div>
-                                <?php endif; ?>
-
-                                <form action="register.php" method="POST" id="registerForm">
-                                    <div class="form-floating">
-                                        <input type="text" class="form-control" id="full_name" name="full_name"
-                                            placeholder="Full Name" required>
-                                        <label for="full_name">
-                                            <i class="fas fa-user me-2"></i>Full Name
-                                        </label>
-                                    </div>
-
-                                    <div class="form-floating">
-                                        <input type="text" class="form-control" id="username" name="username"
-                                            placeholder="Username" required minlength="3" pattern="[a-zA-Z0-9_]+">
-                                        <label for="username">
-                                            <i class="fas fa-at me-2"></i>Username
-                                        </label>
-                                        <small class="text-muted">Only letters, numbers, and underscores allowed</small>
-                                    </div>
-
-                                    <div class="form-floating">
-                                        <input type="password" class="form-control" id="password" name="password"
-                                            placeholder="Password" required minlength="6">
-                                        <label for="password">
-                                            <i class="fas fa-lock me-2"></i>Password
-                                        </label>
-                                        <div id="passwordStrength" class="password-strength"></div>
-                                    </div>
-
-                                    <div class="form-floating">
-                                        <input type="password" class="form-control" id="confirm_password"
-                                            name="confirm_password" placeholder="Confirm Password" required
-                                            minlength="6">
-                                        <label for="confirm_password">
-                                            <i class="fas fa-check me-2"></i>Confirm Password
-                                        </label>
-                                    </div>
-
-                                    <div class="form-check mb-3">
-                                        <input class="form-check-input" type="checkbox" id="terms" required>
-                                        <label class="form-check-label" for="terms">
-                                            I agree to the <a href="#" class="text-decoration-none">Terms of Service</a>
-                                            and <a href="#" class="text-decoration-none">Privacy Policy</a>
-                                        </label>
-                                    </div>
-
-                                    <button type="submit" class="btn btn-primary btn-register">
-                                        <i class="fas fa-user-plus me-2"></i>Create Account
-                                    </button>
-                                </form>
-
-                                <div class="login-link">
-                                    <p class="mb-0">Already have an account?
-                                        <a href="login.php">
-                                            <i class="fas fa-sign-in-alt me-1"></i>Login here
-                                        </a>
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Footer -->
-    <footer class="footer">
-        <div class="container">
-            <?php echo getComplianceDisclaimerHTML(); ?>
-            <div class="footer-bottom">
-                <p>&copy; 2025 TOEFL ITP System. All rights reserved. | Developed with <span
-                        style="color: white;">❤️</span> by <a href="https://frans.web.id" target="_blank"
-                        style="color: white; text-decoration: none;">Frans Creative Studio</a></p>
-            </div>
-        </div>
-    </footer>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        // Navbar scroll effect - Same as index.php
-        window.addEventListener('scroll', function () {
-            const navbar = document.querySelector('.navbar');
-            if (window.scrollY > 50) {
-                navbar.classList.add('scrolled');
-            } else {
-                navbar.classList.remove('scrolled');
-            }
-        });
-
         // Password strength checker
-        function checkPasswordStrength(password) {
+        document.getElementById('password').addEventListener('input', function() {
+            const password = this.value;
             const strengthDiv = document.getElementById('passwordStrength');
             let strength = 0;
-            let feedback = '';
 
             if (password.length >= 6) strength++;
             if (password.match(/[a-z]/)) strength++;
@@ -677,63 +280,36 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             if (password.match(/[0-9]/)) strength++;
             if (password.match(/[^a-zA-Z0-9]/)) strength++;
 
-            switch (strength) {
-                case 0:
-                case 1:
-                    feedback = '<span class="strength-weak">Weak password</span>';
-                    break;
-                case 2:
-                case 3:
-                    feedback = '<span class="strength-medium">Medium password</span>';
-                    break;
-                case 4:
-                case 5:
-                    feedback = '<span class="strength-strong">Strong password</span>';
-                    break;
+            if (password.length === 0) {
+                strengthDiv.innerHTML = '';
+            } else if (strength <= 1) {
+                strengthDiv.innerHTML = '<span class="strength-weak"><i class="fas fa-circle" style="font-size:0.5rem;margin-right:4px;"></i> Weak</span>';
+            } else if (strength <= 3) {
+                strengthDiv.innerHTML = '<span class="strength-medium"><i class="fas fa-circle" style="font-size:0.5rem;margin-right:4px;"></i> Medium</span>';
+            } else {
+                strengthDiv.innerHTML = '<span class="strength-strong"><i class="fas fa-circle" style="font-size:0.5rem;margin-right:4px;"></i> Strong</span>';
             }
 
-            strengthDiv.innerHTML = feedback;
-        }
+            validatePasswordMatch();
+        });
 
-        // Password confirmation validation
+        // Password match validation
         function validatePasswordMatch() {
             const password = document.getElementById('password').value;
             const confirmPassword = document.getElementById('confirm_password').value;
             const confirmField = document.getElementById('confirm_password');
 
             if (confirmPassword && password !== confirmPassword) {
-                confirmField.setCustomValidity('Passwords do not match');
-                confirmField.classList.add('is-invalid');
+                confirmField.style.borderColor = '#dc2626';
             } else {
-                confirmField.setCustomValidity('');
-                confirmField.classList.remove('is-invalid');
+                confirmField.style.borderColor = '';
             }
         }
 
-        // Event listeners
-        document.getElementById('password').addEventListener('input', function () {
-            checkPasswordStrength(this.value);
-            validatePasswordMatch();
-        });
-
         document.getElementById('confirm_password').addEventListener('input', validatePasswordMatch);
 
-        // Username validation
-        document.getElementById('username').addEventListener('input', function () {
-            const username = this.value;
-            const pattern = /^[a-zA-Z0-9_]+$/;
-
-            if (username && !pattern.test(username)) {
-                this.setCustomValidity('Username can only contain letters, numbers, and underscores');
-                this.classList.add('is-invalid');
-            } else {
-                this.setCustomValidity('');
-                this.classList.remove('is-invalid');
-            }
-        });
-
-        // Form submission validation
-        document.getElementById('registerForm').addEventListener('submit', function (e) {
+        // Form submit validation
+        document.getElementById('registerForm').addEventListener('submit', function(e) {
             const password = document.getElementById('password').value;
             const confirmPassword = document.getElementById('confirm_password').value;
 
@@ -744,59 +320,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             }
         });
 
-        // Add floating animation to form elements
-        const formInputs = document.querySelectorAll('.form-floating input');
-        formInputs.forEach(input => {
-            input.addEventListener('focus', function () {
-                this.parentElement.style.transform = 'translateY(-2px)';
-                this.parentElement.style.transition = 'transform 0.3s ease';
-            });
-
-            input.addEventListener('blur', function () {
-                this.parentElement.style.transform = 'translateY(0)';
-            });
-        });
-
-        // Auto-dismiss alerts after 5 seconds
-        setTimeout(() => {
-            const alerts = document.querySelectorAll('.alert');
-            alerts.forEach(alert => {
-                if (alert.querySelector('.btn-close')) {
-                    alert.querySelector('.btn-close').click();
-                }
-            });
-        }, 5000);
-
-        // Redirect to login after successful registration
+        // Redirect after successful registration
         <?php if (!empty($success)): ?>
-            setTimeout(() => {
-                window.location.href = 'login.php';
-            }, 3000);
+            setTimeout(() => { window.location.href = 'login.php'; }, 3000);
         <?php endif; ?>
-
-        // Intersection Observer for animations - Same as index.php
-        const observerOptions = {
-            threshold: 0.1,
-            rootMargin: '0px 0px -50px 0px'
-        };
-
-        const observer = new IntersectionObserver(function (entries) {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.style.opacity = '1';
-                    entry.target.style.transform = 'translateY(0)';
-                }
-            });
-        }, observerOptions);
-
-        // Observe all animated elements
-        document.querySelectorAll('.animate-fade-in-up').forEach(el => {
-            el.style.opacity = '0';
-            el.style.transform = 'translateY(30px)';
-            el.style.transition = 'opacity 0.8s ease, transform 0.8s ease';
-            observer.observe(el);
-        });
     </script>
 </body>
-
 </html>

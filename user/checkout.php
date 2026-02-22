@@ -76,13 +76,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($error)) {
         $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
         $basePath = dirname($_SERVER['SCRIPT_NAME']);
 
+        // Fetch user email and phone from database
+        $userEmail = 'student@example.com'; // fallback
+        $userPhone = '08123456789'; // fallback
+        try {
+            $uStmt = $conn->prepare("SELECT email, phone FROM users WHERE id = ?");
+            if ($uStmt) {
+                $uStmt->bind_param("i", $_SESSION['user_id']);
+                $uStmt->execute();
+                $uRes = $uStmt->get_result()->fetch_assoc();
+                if ($uRes) {
+                    $userEmail = !empty($uRes['email']) ? $uRes['email'] : $userEmail;
+                    $userPhone = !empty($uRes['phone']) ? $uRes['phone'] : $userPhone;
+                }
+            }
+        } catch (Exception $e) {}
+
         $result = $tripay->createTransaction([
             'method' => $method,
             'merchant_ref' => $merchantRef,
             'amount' => $amount,
             'customer_name' => $_SESSION['full_name'] ?? 'Student',
-            'customer_email' => '',
-            'customer_phone' => '',
+            'customer_email' => $userEmail,
+            'customer_phone' => $userPhone,
             'item_name' => $package['name'] . ' - TOEFL ITP',
             'return_url' => $scheme . '://' . $host . $basePath . '/payment_status.php?ref=' . urlencode($merchantRef),
         ]);
@@ -144,7 +160,7 @@ foreach ($channels as $ch) {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="../includes/modern-theme.css" rel="stylesheet">
+    <link href="../includes/tg-theme.css" rel="stylesheet">
     <style>
         body { background: #f1f5f9; font-family: 'Inter', sans-serif; }
         .checkout-wrapper { max-width: 900px; margin: 0 auto; padding: 2rem 1rem; }
@@ -160,18 +176,38 @@ foreach ($channels as $ch) {
         .summary-row.total { border-top: 2px solid #e2e8f0; padding-top: 0.75rem; margin-top: 0.5rem; font-weight: 700; font-size: 1.1rem; color: #1e293b; }
     </style>
 </head>
-<body>
-    <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg navbar-light" style="background: #2563eb; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+<body class="tg-body">
+    <!-- ===== NAVBAR ===== -->
+    <nav class="tg-navbar" id="tgNavbar">
         <div class="container">
-            <a class="navbar-brand text-white fw-bold" href="../index.php">
-                <i class="fas fa-graduation-cap me-2"></i><?php echo htmlspecialchars($website_title); ?>
+            <a class="tg-brand" href="../index.php">
+                <?php if (!empty($website_logo) && file_exists('../' . $website_logo)): ?>
+                    <img src="../<?php echo htmlspecialchars($website_logo); ?>" alt="Logo">
+                <?php else: ?>
+                    <i class="fas fa-graduation-cap"></i>
+                <?php endif; ?>
+                <?php echo htmlspecialchars($website_title); ?>
             </a>
-            <a href="packages.php" class="btn btn-outline-light btn-sm"><i class="fas fa-arrow-left me-1"></i>Kembali</a>
+            <button class="tg-menu-toggle" onclick="document.getElementById('tgNavLinks').classList.toggle('mobile-open')">
+                <i class="fas fa-bars"></i>
+            </button>
+            <ul class="tg-nav-links" id="tgNavLinks">
+                <li><a href="index.php"><i class="fas fa-tachometer-alt" style="margin-right:4px"></i> Dashboard</a></li>
+                <li class="divider"></li>
+                <li><a href="my_packages.php"><i class="fas fa-layer-group" style="margin-right:4px"></i> My Packages</a></li>
+                <li class="divider"></li>
+                <li><a href="packages.php"><i class="fas fa-box-open" style="margin-right:4px"></i> Buy Packages</a></li>
+                <li class="divider"></li>
+                <li><a href="transactions.php"><i class="fas fa-receipt" style="margin-right:4px"></i> Transactions</a></li>
+                <li class="divider"></li>
+                <li><a href="profile.php"><i class="fas fa-user-circle" style="margin-right:4px"></i> Profile</a></li>
+                <li class="divider"></li>
+                <li><a href="../logout.php"><i class="fas fa-sign-out-alt" style="margin-right:4px"></i> Logout</a></li>
+            </ul>
         </div>
     </nav>
 
-    <div class="checkout-wrapper">
+    <div class="checkout-wrapper" style="margin-top: 3rem;">
         <h4 class="fw-bold mb-4"><i class="fas fa-shopping-cart me-2 text-primary"></i>Checkout</h4>
 
         <?php if (!empty($error)): ?>
@@ -249,8 +285,35 @@ foreach ($channels as $ch) {
         </form>
     </div>
 
+    <!-- ===== FOOTER ===== -->
+    <footer class="tg-footer" style="margin-top: 3rem;">
+        <div class="container">
+            <div class="tg-footer-grid">
+                <div class="tg-footer-col">
+                    <h6>Quick Links</h6>
+                    <a href="../index.php">Home</a>
+                    <a href="index.php">Dashboard</a>
+                    <a href="packages.php">Packages</a>
+                </div>
+                <div class="tg-footer-col">
+                    <h6>My Account</h6>
+                    <a href="my_packages.php">My Packages</a>
+                    <a href="transactions.php">My Transactions</a>
+                    <a href="profile.php">Profile Settings</a>
+                </div>
+            </div>
+            <div class="tg-footer-copyright">
+                <span>&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved.</span>
+            </div>
+        </div>
+    </footer>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        window.addEventListener('scroll', function() {
+            document.getElementById('tgNavbar').classList.toggle('scrolled', window.scrollY > 30);
+        });
+
         function selectChannel(el, code) {
             document.querySelectorAll('.channel-option').forEach(o => o.classList.remove('selected'));
             el.classList.add('selected');

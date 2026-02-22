@@ -69,74 +69,69 @@ $recommended = getRecommendedPackageForUser($_SESSION['user_id']);
     <title><?php echo htmlspecialchars($website_title); ?> - Student Dashboard</title>
     <?php echo getFaviconHTML(); ?>
     <?php echo getHreflangTags(); ?>
-
     <!-- Modern Fonts & Icons -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <!-- Bootstrap 5 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Custom Theme -->
-    <link href="../includes/modern-theme.css" rel="stylesheet">
+    <link href="../includes/tg-theme.css" rel="stylesheet">
 
     <style>
-        body {
-            padding-top: 80px;
+        .welcome-section {
+            background: white;
+            padding: 3rem 2rem;
+            border-radius: 16px;
+            margin-bottom: 2rem;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
         }
     </style>
 </head>
 
-<body>
+<body class="tg-body bg-light">
 
-    <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-light fixed-top">
+    <!-- ===== NAVBAR ===== -->
+    <nav class="tg-navbar" id="tgNavbar">
         <div class="container">
-            <a class="navbar-brand d-flex align-items-center" href="../index.php">
+            <a class="tg-brand" href="../index.php">
                 <?php if (!empty($website_logo) && file_exists('../' . $website_logo)): ?>
-                    <img src="../<?php echo htmlspecialchars($website_logo); ?>" alt="Logo"
-                        style="height: 40px; margin-right: 10px;">
+                    <img src="../<?php echo htmlspecialchars($website_logo); ?>" alt="Logo">
                 <?php else: ?>
-                    <i class="fas fa-graduation-cap me-2"></i>
+                    <i class="fas fa-graduation-cap"></i>
                 <?php endif; ?>
                 <?php echo htmlspecialchars($website_title); ?>
             </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
+
+            <button class="tg-menu-toggle" onclick="document.getElementById('tgNavLinks').classList.toggle('mobile-open')">
+                <i class="fas fa-bars fs-4"></i>
             </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
-                    <li class="nav-item">
-                        <a class="nav-link active" href="index.php">
-                            <i class="fas fa-tachometer-alt me-1"></i> Dashboard
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="packages.php">
-                            <i class="fas fa-box-open me-1"></i> Packages
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="profile.php">
-                            <i class="fas fa-user-circle me-1"></i> Profile
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="../logout.php">
-                            <i class="fas fa-sign-out-alt me-1"></i> Logout
-                        </a>
-                    </li>
-                </ul>
-            </div>
+
+            <ul class="tg-nav-links" id="tgNavLinks">
+                <li><a href="index.php" class="active text-decoration-none"><i class="fas fa-tachometer-alt me-1"></i> Dashboard</a></li>
+                <li class="divider d-none d-md-block"></li>
+                <li><a href="my_packages.php" class="text-decoration-none"><i class="fas fa-layer-group me-1"></i> My Packages</a></li>
+                <li class="divider d-none d-md-block"></li>
+                <li><a href="packages.php" class="text-decoration-none"><i class="fas fa-box-open me-1"></i> Buy Packages</a></li>
+                <li class="divider d-none d-md-block"></li>
+                <li><a href="transactions.php" class="text-decoration-none"><i class="fas fa-receipt me-1"></i> Transactions</a></li>
+                <li class="divider d-none d-md-block"></li>
+                <li><a href="profile.php" class="text-decoration-none"><i class="fas fa-user-circle me-1"></i> Profile</a></li>
+                <li class="divider d-none d-md-block"></li>
+                <li><a href="../logout.php" class="text-decoration-none"><i class="fas fa-sign-out-alt me-1"></i> Logout</a></li>
+            </ul>
         </div>
     </nav>
 
-    <div class="container">
-
-        <!-- Welcome Section -->
-        <div class="welcome-section animate-fade-in-up">
-            <h1 class="fw-bold mb-3">Welcome to TOEFL ITP</h1>
-            <p class="lead mb-0" style="opacity: 0.9;">Track your progress, identify weaknesses, and practice
-                effectively to achieve your target score.</p>
+    <!-- ===== HERO ===== -->
+    <div class="tg-hero mb-4" style="padding-top: 8rem; padding-bottom: 4rem;">
+        <div style="max-width:var(--tg-max-w); margin:0 auto; padding:0 1.5rem;">
+            <h1>Welcome to TOEFL ITP</h1>
+            <p style="opacity: 0.9; margin-top: 0.5rem; font-size: 1.1rem;">Track your progress, identify weaknesses, and practice effectively to achieve your target score.</p>
         </div>
+    </div>
+
+    <div class="container pb-5">
 
         <div class="row g-4">
 
@@ -339,13 +334,44 @@ $recommended = getRecommendedPackageForUser($_SESSION['user_id']);
                 ?>
             </div>
         </div>
-        <div class="mt-5 mb-4">
-            <?php echo getComplianceDisclaimerHTML(); ?>
-        </div>
     </div>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="tg-footer mt-5">
+        <div class="container">
+            <div class="tg-footer-grid">
+                <div class="tg-footer-col">
+                    <h6>Quick Links</h6>
+                    <a href="../index.php">Home</a>
+                    <a href="index.php">Dashboard</a>
+                    <a href="packages.php">Packages</a>
+                </div>
+                <div class="tg-footer-col">
+                    <h6>Practice</h6>
+                    <a href="test.php?section=listening&start=1&type=trial">Listening</a>
+                    <a href="test.php?section=structure&start=1&type=trial">Structure</a>
+                    <a href="test.php?section=reading&start=1&type=trial">Reading</a>
+                </div>
+                <div class="tg-footer-col">
+                    <h6>Account</h6>
+                    <a href="profile.php">Profile Settings</a>
+                    <a href="../logout.php">Logout</a>
+                </div>
+            </div>
+            <div class="tg-footer-copyright">
+                <span>&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved.</span>
+                <span>Developed with <span style="color:#ef4444">❤️</span> by <a href="https://google.com" target="_blank">Jogja dev</a></span>
+            </div>
+        </div>
+    </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        // Navbar scroll
+        window.addEventListener('scroll', function() {
+            document.getElementById('tgNavbar').classList.toggle('scrolled', window.scrollY > 30);
+        });
+
         // Intersection Observer for animations
         const observerOptions = {
             threshold: 0.1,
@@ -370,5 +396,4 @@ $recommended = getRecommendedPackageForUser($_SESSION['user_id']);
         });
     </script>
 </body>
-
 </html>

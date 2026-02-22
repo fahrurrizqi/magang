@@ -193,7 +193,7 @@ try {
     <?php echo getHreflangTags(); ?>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="../includes/modern-theme.css" rel="stylesheet">
+    <link href="../includes/tg-theme.css" rel="stylesheet">
     <style>
         /* Specific Result Page Overrides */
         body {
@@ -356,19 +356,35 @@ try {
     </style>
 </head>
 
-<body>
+<body class="tg-body">
 
-    <!-- Navbar (Simplified) -->
-    <nav class="navbar navbar-dark bg-primary mb-4"
-        style="background: linear-gradient(135deg, #1e40af, #2563eb) !important; padding: 1rem 0;">
-        <div class="container d-flex justify-content-between" style="max-width: 1000px; padding: 0 2rem;">
-            <a href="index.php" class="text-white text-decoration-none font-weight-bold" style="font-size: 1.25rem;">
+    <!-- ===== NAVBAR ===== -->
+    <nav class="tg-navbar" id="tgNavbar">
+        <div class="container">
+            <a class="tg-brand" href="../index.php">
+                <?php if (!empty($website_logo) && file_exists('../' . $website_logo)): ?>
+                    <img src="../<?php echo htmlspecialchars($website_logo); ?>" alt="Logo">
+                <?php else: ?>
+                    <i class="fas fa-graduation-cap"></i>
+                <?php endif; ?>
                 <?php echo htmlspecialchars($website_title); ?>
             </a>
-            <div>
-                <a href="index.php" class="text-white text-decoration-none me-4">Dashboard</a>
-                <a href="../logout.php" class="text-white-50 text-decoration-none">Logout</a>
-            </div>
+            <button class="tg-menu-toggle" onclick="document.getElementById('tgNavLinks').classList.toggle('mobile-open')">
+                <i class="fas fa-bars"></i>
+            </button>
+            <ul class="tg-nav-links" id="tgNavLinks">
+                <li><a href="index.php"><i class="fas fa-tachometer-alt" style="margin-right:4px"></i> Dashboard</a></li>
+                <li class="divider"></li>
+                <li><a href="my_packages.php"><i class="fas fa-layer-group" style="margin-right:4px"></i> My Packages</a></li>
+                <li class="divider"></li>
+                <li><a href="packages.php"><i class="fas fa-box-open" style="margin-right:4px"></i> Buy Packages</a></li>
+                <li class="divider"></li>
+                <li><a href="transactions.php"><i class="fas fa-receipt" style="margin-right:4px"></i> Transactions</a></li>
+                <li class="divider"></li>
+                <li><a href="profile.php"><i class="fas fa-user-circle" style="margin-right:4px"></i> Profile</a></li>
+                <li class="divider"></li>
+                <li><a href="../logout.php"><i class="fas fa-sign-out-alt" style="margin-right:4px"></i> Logout</a></li>
+            </ul>
         </div>
     </nav>
 
@@ -523,6 +539,34 @@ try {
         </div>
     </div>
 
+    <!-- ===== FOOTER ===== -->
+    <footer class="tg-footer">
+        <div class="container">
+            <div class="tg-footer-grid">
+                <div class="tg-footer-col">
+                    <h6>Quick Links</h6>
+                    <a href="../index.php">Home</a>
+                    <a href="index.php">Dashboard</a>
+                    <a href="packages.php">Packages</a>
+                </div>
+                <div class="tg-footer-col">
+                    <h6>My Account</h6>
+                    <a href="my_packages.php">My Packages</a>
+                    <a href="transactions.php">My Transactions</a>
+                    <a href="profile.php">Profile Settings</a>
+                </div>
+            </div>
+            <div class="tg-footer-copyright">
+                <span>&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved.</span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        window.addEventListener('scroll', function() {
+            document.getElementById('tgNavbar').classList.toggle('scrolled', window.scrollY > 30);
+        });
+    </script>
 </body>
 
 </html>
