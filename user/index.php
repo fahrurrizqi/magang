@@ -70,216 +70,259 @@ $recommended = getRecommendedPackageForUser($_SESSION['user_id']);
     <?php echo getFaviconHTML(); ?>
     <?php echo getHreflangTags(); ?>
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Modern Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="../includes/tg-theme.css" rel="stylesheet">
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Custom Theme -->
+    <link href="../includes/modern-theme.css" rel="stylesheet">
+
+    <style>
+        body {
+            padding-top: 80px;
+        }
+    </style>
 </head>
 
-<body class="tg-body">
+<body>
 
-    <!-- ===== NAVBAR ===== -->
-    <nav class="tg-navbar" id="tgNavbar">
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-light fixed-top">
         <div class="container">
-            <a class="tg-brand" href="../index.php">
+            <a class="navbar-brand d-flex align-items-center" href="../index.php">
                 <?php if (!empty($website_logo) && file_exists('../' . $website_logo)): ?>
-                    <img src="../<?php echo htmlspecialchars($website_logo); ?>" alt="Logo">
+                    <img src="../<?php echo htmlspecialchars($website_logo); ?>" alt="Logo"
+                        style="height: 40px; margin-right: 10px;">
                 <?php else: ?>
-                    <i class="fas fa-graduation-cap"></i>
+                    <i class="fas fa-graduation-cap me-2"></i>
                 <?php endif; ?>
                 <?php echo htmlspecialchars($website_title); ?>
             </a>
-
-            <button class="tg-menu-toggle" onclick="document.getElementById('tgNavLinks').classList.toggle('mobile-open')">
-                <i class="fas fa-bars"></i>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
             </button>
-
-            <ul class="tg-nav-links" id="tgNavLinks">
-                <li><a href="index.php" class="active"><i class="fas fa-tachometer-alt" style="margin-right:4px"></i> Dashboard</a></li>
-                <li class="divider"></li>
-                <li><a href="packages.php"><i class="fas fa-box-open" style="margin-right:4px"></i> Packages</a></li>
-                <li class="divider"></li>
-                <li><a href="profile.php"><i class="fas fa-user-circle" style="margin-right:4px"></i> Profile</a></li>
-                <li class="divider"></li>
-                <li><a href="../logout.php"><i class="fas fa-sign-out-alt" style="margin-right:4px"></i> Logout</a></li>
-            </ul>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="index.php">
+                            <i class="fas fa-tachometer-alt me-1"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="packages.php">
+                            <i class="fas fa-box-open me-1"></i> Packages
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="profile.php">
+                            <i class="fas fa-user-circle me-1"></i> Profile
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="../logout.php">
+                            <i class="fas fa-sign-out-alt me-1"></i> Logout
+                        </a>
+                    </li>
+                </ul>
+            </div>
         </div>
     </nav>
 
-    <!-- ===== HERO ===== -->
-    <div class="tg-hero">
-        <div style="max-width:var(--tg-max-w); margin:0 auto; padding:0 1.5rem;">
-            <div class="tg-avatar">
-                <?php echo strtoupper(substr($_SESSION['full_name'] ?? 'S', 0, 2)); ?>
-            </div>
-            <h1>Welcome, <?php echo htmlspecialchars($_SESSION['full_name'] ?? 'Student'); ?></h1>
-            <p>Track your progress, identify weaknesses, and practice effectively to achieve your target score.</p>
+    <div class="container">
+
+        <!-- Welcome Section -->
+        <div class="welcome-section animate-fade-in-up">
+            <h1 class="fw-bold mb-3">Welcome to TOEFL ITP</h1>
+            <p class="lead mb-0" style="opacity: 0.9;">Track your progress, identify weaknesses, and practice
+                effectively to achieve your target score.</p>
         </div>
-    </div>
 
-    <!-- ===== MAIN CONTENT ===== -->
-    <div class="tg-main with-hero">
-        <div class="tg-row">
+        <div class="row g-4">
 
-            <!-- ===== LEFT COLUMN (8) ===== -->
-            <div class="tg-col-8">
+            <!-- Main Content Area -->
+            <div class="col-lg-8">
 
-                <!-- Start Practicing -->
-                <div class="tg-section-title tg-mb-md">
-                    <span class="icon"><i class="fas fa-play"></i></span>
-                    Start Practicing
-                </div>
+                <!-- Action Cards -->
+                <h4 class="mb-4 text-primary fw-bold"><i class="fas fa-play-circle me-2"></i>Start Practicing</h4>
+                <div class="row g-4 mb-5">
 
-                <div class="tg-grid-2 tg-mb-xl">
-                    <!-- Exam Mode Card -->
-                    <div class="tg-card tg-d-flex tg-flex-col tg-h-full">
-                        <div class="tg-d-flex tg-align-center tg-mb-md" style="gap:0.75rem">
-                            <div class="tg-icon-circle solid-blue">
-                                <i class="fas fa-certificate"></i>
-                            </div>
-                            <div style="font-size:1.05rem; font-weight:700;">Full Simulation</div>
-                        </div>
-                        <p class="tg-text-muted tg-text-sm tg-mb-md">Full 2-hour simulation with predictive scoring and session logging.</p>
-                        <ul style="list-style:none; padding:0; margin:0 0 1.25rem; font-size:0.85rem; color:var(--tg-text-muted);">
-                            <li style="margin-bottom:0.4rem"><i class="fas fa-check" style="color:#16a34a; margin-right:0.5rem"></i>Real-time 115 min timer</li>
-                            <li style="margin-bottom:0.4rem"><i class="fas fa-check" style="color:#16a34a; margin-right:0.5rem"></i>Complete all 3 sections</li>
-                            <li><i class="fas fa-check" style="color:#16a34a; margin-right:0.5rem"></i>Download Completion Certificate</li>
-                        </ul>
-                        <div class="tg-mt-auto">
-                            <a href="test.php?section=listening&start=1&type=exam" class="btn-tg-primary tg-w-full" style="display:block; text-align:center">
-                                <i class="fas fa-play" style="margin-right:0.4rem"></i> Start Exam
-                            </a>
-                        </div>
-                    </div>
-
-                    <!-- Practice Mode Card -->
-                    <div class="tg-card tg-d-flex tg-flex-col tg-h-full">
-                        <div class="tg-d-flex tg-align-center tg-mb-md" style="gap:0.75rem">
-                            <div class="tg-icon-circle blue">
-                                <i class="fas fa-dumbbell"></i>
-                            </div>
-                            <div style="font-size:1.05rem; font-weight:700;">Practice Mode</div>
-                        </div>
-                        <p class="tg-text-muted tg-text-sm tg-mb-md">Interactive training with instant feedback and strength analysis.</p>
-                        <ul style="list-style:none; padding:0; margin:0 0 1.25rem; font-size:0.85rem; color:var(--tg-text-muted);">
-                            <li style="margin-bottom:0.4rem"><i class="fas fa-check" style="color:#16a34a; margin-right:0.5rem"></i>No time limit</li>
-                            <li style="margin-bottom:0.4rem"><i class="fas fa-check" style="color:#16a34a; margin-right:0.5rem"></i>Strength & Weakness Analysis</li>
-                            <li><i class="fas fa-check" style="color:#16a34a; margin-right:0.5rem"></i>Immediate corrections</li>
-                        </ul>
-                        <div class="tg-mt-auto tg-dropdown" style="width:100%">
-                            <button class="btn-tg-outline tg-w-full" onclick="this.nextElementSibling.classList.toggle('show')">
-                                <i class="fas fa-dumbbell" style="margin-right:0.4rem"></i> Start Practice <i class="fas fa-chevron-down" style="margin-left:0.4rem; font-size:0.7rem"></i>
-                            </button>
-                            <div class="tg-dropdown-menu">
-                                <a class="tg-dropdown-item" href="test.php?section=listening&start=1&type=trial">
-                                    <i class="fas fa-headphones" style="color:var(--tg-blue)"></i> Listening
-                                </a>
-                                <a class="tg-dropdown-item" href="test.php?section=structure&start=1&type=trial">
-                                    <i class="fas fa-pencil-alt" style="color:#d97706"></i> Structure
-                                </a>
-                                <a class="tg-dropdown-item" href="test.php?section=reading&start=1&type=trial">
-                                    <i class="fas fa-book-open" style="color:#16a34a"></i> Reading
+                    <!-- Exam Mode -->
+                    <div class="col-md-6">
+                        <div class="card h-100 border-0 shadow-sm">
+                            <div class="card-body p-4">
+                                <div class="d-flex align-items-center mb-3">
+                                    <div class="stat-icon bg-primary text-white me-3">
+                                        <i class="fas fa-certificate"></i>
+                                    </div>
+                                    <h5 class="fw-bold mb-0">Full Simulation</h5>
+                                </div>
+                                <p class="text-muted mb-4">Full 2-hour simulation with predictive scoring and session logging.</p>
+                                <ul class="list-unstyled mb-4 text-muted small">
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Real-time 115 min
+                                        timer</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Complete all 3
+                                        sections</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Download Completion Certificate</li>
+                                </ul>
+                                <a href="test.php?section=listening&start=1&type=exam" class="btn btn-primary w-100">
+                                    Start Exam
                                 </a>
                             </div>
                         </div>
                     </div>
+
+                    <!-- Practice Mode -->
+                    <div class="col-md-6">
+                        <div class="card h-100 border-0 shadow-sm">
+                            <div class="card-body p-4">
+                                <div class="d-flex align-items-center mb-3">
+                                    <div class="stat-icon bg-light text-primary me-3">
+                                        <i class="fas fa-dumbbell"></i>
+                                    </div>
+                                    <h5 class="fw-bold mb-0">Practice Mode</h5>
+                                </div>
+                                <p class="text-muted mb-4">Interactive training with instant feedback and strength
+                                    analysis.</p>
+                                <ul class="list-unstyled mb-4 text-muted small">
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>No time limit</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Strength & Weakness
+                                        Analysis</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Immediate corrections</li>
+                                </ul>
+                                <div class="dropdown">
+                                    <button class="btn btn-outline-primary w-100 dropdown-toggle" type="button"
+                                        data-bs-toggle="dropdown">
+                                        Start Practice
+                                    </button>
+                                    <ul class="dropdown-menu w-100 border-0 shadow">
+                                        <li><a class="dropdown-item py-2"
+                                                href="test.php?section=listening&start=1&type=trial"><i
+                                                    class="fas fa-headphones me-2 text-primary"></i> Listening</a></li>
+                                        <li><a class="dropdown-item py-2"
+                                                href="test.php?section=structure&start=1&type=trial"><i
+                                                    class="fas fa-pencil-alt me-2 text-warning"></i> Structure</a></li>
+                                        <li><a class="dropdown-item py-2"
+                                                href="test.php?section=reading&start=1&type=trial"><i
+                                                    class="fas fa-book-open me-2 text-success"></i> Reading</a></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Packages Banner -->
-                <div class="tg-list-item tg-mb-xl" style="cursor:pointer" onclick="location.href='packages.php'">
-                    <div class="tg-icon-circle blue">
-                        <i class="fas fa-box-open"></i>
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center">
+                            <div class="stat-icon bg-light text-primary me-3">
+                                <i class="fas fa-box-open"></i>
+                            </div>
+                            <div>
+                                <h5 class="fw-bold mb-1">Paket Simulasi</h5>
+                                <p class="text-muted small mb-0">Pilih paket siap pakai dengan fokus skill dan tingkat kesulitan.</p>
+                            </div>
+                        </div>
+                        <a href="packages.php" class="btn btn-outline-primary">Lihat Packages</a>
                     </div>
-                    <div class="tg-flex-1">
-                        <h6 style="font-weight:700; margin:0 0 0.15rem; font-size:0.95rem;">Paket Simulasi</h6>
-                        <p style="margin:0; font-size:0.82rem; color:var(--tg-text-muted);">Pilih paket siap pakai dengan fokus skill dan tingkat kesulitan.</p>
-                    </div>
-                    <a href="packages.php" class="btn-tg-outline btn-tg-sm">Lihat Packages</a>
                 </div>
 
-                <!-- Test Structure -->
-                <div class="tg-section-title tg-mb-md">
-                    <span class="icon"><i class="fas fa-layer-group"></i></span>
-                    Test Structure
-                </div>
-
-                <div class="tg-list-item">
-                    <div class="tg-icon-circle blue"><i class="fas fa-headphones"></i></div>
-                    <div>
-                        <h6 style="font-weight:700; margin:0 0 0.1rem; font-size:0.95rem;">Section 1: Listening</h6>
-                        <p style="margin:0; font-size:0.82rem; color:var(--tg-text-muted);">50 Questions • 35 Minutes</p>
+                <!-- Section Details -->
+                <h4 class="mb-4 text-primary fw-bold"><i class="fas fa-info-circle me-2"></i>Test Structure</h4>
+                <div class="card border-0 shadow-sm mb-3">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="me-3 p-3 rounded-circle bg-blue-50 text-primary">
+                            <i class="fas fa-headphones fa-lg"></i>
+                        </div>
+                        <div>
+                            <h6 class="fw-bold mb-1">Section 1: Listening</h6>
+                            <p class="text-muted small mb-0">50 Questions • 35 Minutes</p>
+                        </div>
                     </div>
                 </div>
-                <div class="tg-list-item">
-                    <div class="tg-icon-circle amber"><i class="fas fa-pencil-alt"></i></div>
-                    <div>
-                        <h6 style="font-weight:700; margin:0 0 0.1rem; font-size:0.95rem;">Section 2: Structure</h6>
-                        <p style="margin:0; font-size:0.82rem; color:var(--tg-text-muted);">40 Questions • 25 Minutes</p>
+                <div class="card border-0 shadow-sm mb-3">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="me-3 p-3 rounded-circle bg-yellow-50 text-warning">
+                            <i class="fas fa-pencil-alt fa-lg"></i>
+                        </div>
+                        <div>
+                            <h6 class="fw-bold mb-1">Section 2: Structure</h6>
+                            <p class="text-muted small mb-0">40 Questions • 25 Minutes</p>
+                        </div>
                     </div>
                 </div>
-                <div class="tg-list-item">
-                    <div class="tg-icon-circle green"><i class="fas fa-book-open"></i></div>
-                    <div>
-                        <h6 style="font-weight:700; margin:0 0 0.1rem; font-size:0.95rem;">Section 3: Reading</h6>
-                        <p style="margin:0; font-size:0.82rem; color:var(--tg-text-muted);">50 Questions • 55 Minutes</p>
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="me-3 p-3 rounded-circle bg-green-50 text-success">
+                            <i class="fas fa-book-open fa-lg"></i>
+                        </div>
+                        <div>
+                            <h6 class="fw-bold mb-1">Section 3: Reading</h6>
+                            <p class="text-muted small mb-0">50 Questions • 55 Minutes</p>
+                        </div>
                     </div>
                 </div>
 
             </div>
 
-            <!-- ===== RIGHT COLUMN (4) ===== -->
-            <div class="tg-col-4">
-                <div class="tg-section-title tg-mb-md">
-                    <span class="icon"><i class="fas fa-history"></i></span>
-                    Recent History
-                </div>
+            <!-- Sidebar / Stats -->
+            <div class="col-lg-4">
+                <h4 class="mb-4 text-primary fw-bold"><i class="fas fa-history me-2"></i>Recent History</h4>
 
                 <?php
                 if ($test_history->num_rows > 0) {
                     while ($test = $test_history->fetch_assoc()) {
                         $level = getScoreLevel($test['total_score']);
                         ?>
-                        <!-- Recommended Package -->
-                        <div class="tg-list-item tg-mb-md" style="cursor:pointer" onclick="location.href='packages.php'">
-                            <div class="tg-icon-circle purple"><i class="fas fa-magic"></i></div>
-                            <div class="tg-flex-1">
-                                <div class="tg-text-xs tg-text-muted">Recommended Package</div>
-                                <div style="font-weight:700; font-size:0.92rem;"><?php echo htmlspecialchars($recommended['name'] ?? 'Focus Structure'); ?></div>
+                        <div class="card border-0 shadow-sm mb-3">
+                            <div class="card-body d-flex align-items-center justify-content-between">
+                                <div class="d-flex align-items-center">
+                                    <div class="stat-icon bg-light text-primary me-3">
+                                        <i class="fas fa-magic"></i>
+                                    </div>
+                                    <div>
+                                        <div class="small text-muted">Recommended Package</div>
+                                        <div class="fw-bold"><?php echo htmlspecialchars($recommended['name'] ?? 'Focus Structure'); ?></div>
+                                    </div>
+                                </div>
+                                <a href="packages.php" class="btn btn-sm btn-outline-primary">View</a>
                             </div>
-                            <a href="packages.php" class="btn-tg-outline btn-tg-sm">View</a>
                         </div>
-
-                        <!-- Score Card -->
-                        <div class="tg-card tg-mb-md">
-                            <div class="tg-d-flex tg-justify-between tg-align-center tg-mb-sm">
-                                <span class="tg-badge gray"><?php echo date('M d, Y', strtotime($test['completed_at'])); ?></span>
-                                <?php
-                                $is_exam = $test['test_type'] == 'exam';
-                                $badge_class = $is_exam ? 'blue' : 'amber';
-                                $label = $is_exam ? 'Simulation Test' : 'Practice Test';
-                                ?>
-                                <span class="tg-badge <?php echo $badge_class; ?>"><?php echo $label; ?></span>
-                            </div>
-                            <div class="tg-d-flex tg-justify-between tg-align-center">
-                                <div>
-                                    <div style="font-size:1.75rem; font-weight:800; color:var(--tg-blue); line-height:1;"><?php echo $test['total_score']; ?></div>
-                                    <div class="tg-text-xs tg-text-muted"><?php echo $level[0]; ?></div>
+                        <div class="card border-0 shadow-sm mb-3">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span
+                                        class="badge bg-light text-muted border"><?php echo date('M d, Y', strtotime($test['completed_at'])); ?></span>
+                                    <?php
+                                    $is_exam = $test['test_type'] == 'exam';
+                                    $badge_class = $is_exam ? 'bg-primary' : 'bg-warning text-dark';
+                                    $label = $is_exam ? 'Simulation Test' : 'Practice Test';
+                                    ?>
+                                    <span class="badge <?php echo $badge_class; ?>"><?php echo $label; ?></span>
                                 </div>
-                                <a href="result.php?type=<?php echo $test['test_type']; ?>&session=<?php echo $test['test_session']; ?>"
-                                    class="btn-tg-outline btn-tg-sm">View Report</a>
-                            </div>
-                            <hr style="border:none; border-top:1px solid var(--tg-border); margin:0.75rem 0;">
-                            <div class="tg-d-flex tg-text-center" style="gap:0">
-                                <div style="flex:1; border-right:1px solid var(--tg-border);">
-                                    <div class="tg-text-xs tg-text-muted" style="text-transform:uppercase">List</div>
-                                    <div style="font-weight:700"><?php echo $test['listening_score']; ?></div>
+                                <div class="d-flex justify-content-between align-items-end">
+                                    <div>
+                                        <h3 class="fw-bold text-primary mb-0"><?php echo $test['total_score']; ?></h3>
+                                        <small class="text-muted"><?php echo $level[0]; ?></small>
+                                    </div>
+                                    <a href="result.php?type=<?php echo $test['test_type']; ?>&session=<?php echo $test['test_session']; ?>"
+                                        class="btn btn-sm btn-outline-primary">View Report</a>
                                 </div>
-                                <div style="flex:1; border-right:1px solid var(--tg-border);">
-                                    <div class="tg-text-xs tg-text-muted" style="text-transform:uppercase">Struc</div>
-                                    <div style="font-weight:700"><?php echo $test['structure_score']; ?></div>
-                                </div>
-                                <div style="flex:1;">
-                                    <div class="tg-text-xs tg-text-muted" style="text-transform:uppercase">Read</div>
-                                    <div style="font-weight:700"><?php echo $test['reading_score']; ?></div>
+                                <hr class="my-3 opacity-25">
+                                <div class="row text-center g-0">
+                                    <div class="col border-end">
+                                        <small class="d-block text-muted text-uppercase" style="font-size: 0.7rem;">List</small>
+                                        <strong><?php echo $test['listening_score']; ?></strong>
+                                    </div>
+                                    <div class="col border-end">
+                                        <small class="d-block text-muted text-uppercase"
+                                            style="font-size: 0.7rem;">Struc</small>
+                                        <strong><?php echo $test['structure_score']; ?></strong>
+                                    </div>
+                                    <div class="col">
+                                        <small class="d-block text-muted text-uppercase" style="font-size: 0.7rem;">Read</small>
+                                        <strong><?php echo $test['reading_score']; ?></strong>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -287,74 +330,44 @@ $recommended = getRecommendedPackageForUser($_SESSION['user_id']);
                     }
                 } else {
                     ?>
-                    <div class="tg-card tg-text-center" style="padding:3rem 1.5rem;">
-                        <i class="fas fa-clipboard-list" style="font-size:2.5rem; color:#d1d5db; margin-bottom:1rem; display:block;"></i>
-                        <p class="tg-text-muted">No test history yet.</p>
-                        <a href="test.php?section=listening&start=1&type=exam" class="btn-tg-primary btn-tg-sm" style="margin-top:0.5rem">Start First Test</a>
+                    <div class="text-center py-5 text-muted">
+                        <i class="fas fa-clipboard-list fa-3x mb-3 opacity-25"></i>
+                        <p>No test history yet.</p>
                     </div>
                     <?php
                 }
                 ?>
             </div>
         </div>
-
-        <!-- Compliance Disclaimer -->
-        <div class="tg-mb-lg" style="margin-top:2rem;">
+        <div class="mt-5 mb-4">
             <?php echo getComplianceDisclaimerHTML(); ?>
         </div>
     </div>
 
-    <!-- ===== FOOTER ===== -->
-    <footer class="tg-footer">
-        <div class="tg-footer-grid">
-            <div class="tg-footer-col">
-                <h6>Quick Links</h6>
-                <a href="../index.php">Home</a>
-                <a href="index.php">Dashboard</a>
-                <a href="packages.php">Packages</a>
-            </div>
-            <div class="tg-footer-col">
-                <h6>Practice</h6>
-                <a href="test.php?section=listening&start=1&type=trial">Listening</a>
-                <a href="test.php?section=structure&start=1&type=trial">Structure</a>
-                <a href="test.php?section=reading&start=1&type=trial">Reading</a>
-            </div>
-            <div class="tg-footer-col">
-                <h6>Account</h6>
-                <a href="profile.php">Profile Settings</a>
-                <a href="../logout.php">Logout</a>
-            </div>
-        </div>
-        <div class="tg-footer-copyright">
-            <span>&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved.</span>
-            <span>Developed with <span style="color:#ef4444">❤️</span> by <a href="https://google.com" target="_blank">Jogja dev</a></span>
-        </div>
-    </footer>
-
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        // Navbar scroll effect
-        window.addEventListener('scroll', function() {
-            const navbar = document.getElementById('tgNavbar');
-            navbar.classList.toggle('scrolled', window.scrollY > 30);
-        });
+        // Intersection Observer for animations
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
 
-        // Close dropdown when clicking outside
-        document.addEventListener('click', function(e) {
-            if (!e.target.closest('.tg-dropdown')) {
-                document.querySelectorAll('.tg-dropdown-menu').forEach(m => m.classList.remove('show'));
-            }
-        });
-
-        // Animate elements on scroll
-        const observer = new IntersectionObserver((entries) => {
+        const observer = new IntersectionObserver(function (entries) {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
-                    entry.target.classList.add('visible');
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
                 }
             });
-        }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+        }, observerOptions);
 
-        document.querySelectorAll('.tg-animate').forEach(el => observer.observe(el));
+        // Observe all animated elements
+        document.querySelectorAll('.animate-fade-in-up').forEach(el => {
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(30px)';
+            el.style.transition = 'opacity 0.8s ease, transform 0.8s ease';
+            observer.observe(el);
+        });
     </script>
 </body>
 

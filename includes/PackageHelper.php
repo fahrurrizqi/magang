@@ -25,7 +25,7 @@ function getAvailablePackages($limit = 12) {
     global $conn;
     if (packagesTableExists()) {
         try {
-            $stmt = $conn->prepare("SELECT id, name, description, difficulty, tags FROM test_packages WHERE status = 'active' ORDER BY priority DESC, id DESC LIMIT ?");
+            $stmt = $conn->prepare("SELECT id, name, description, difficulty, tags, COALESCE(price, 0) as price FROM test_packages WHERE status = 'active' ORDER BY priority DESC, id DESC LIMIT ?");
             $stmt->bind_param("i", $limit);
             $stmt->execute();
             $res = $stmt->get_result();
@@ -36,10 +36,10 @@ function getAvailablePackages($limit = 12) {
         }
     }
     return [
-        ['id' => 'sim-1', 'name' => 'Full Simulation A', 'description' => 'Paket lengkap 3 seksi berbasis bank soal acak', 'difficulty' => 'standard', 'tags' => 'full,length,simulation'],
-        ['id' => 'focus-listening', 'name' => 'Focus Listening', 'description' => 'Penekanan pada micro-skill Listening', 'difficulty' => 'standard', 'tags' => 'listening,practice'],
-        ['id' => 'focus-structure', 'name' => 'Focus Structure', 'description' => 'Penguatan grammar dan written expression', 'difficulty' => 'standard', 'tags' => 'structure,practice'],
-        ['id' => 'focus-reading', 'name' => 'Focus Reading', 'description' => 'Pemahaman bacaan akademik dan inference', 'difficulty' => 'standard', 'tags' => 'reading,practice']
+        ['id' => 'sim-1', 'name' => 'Full Simulation A', 'description' => 'Paket lengkap 3 seksi berbasis bank soal acak', 'difficulty' => 'standard', 'tags' => 'full,length,simulation', 'price' => 0],
+        ['id' => 'focus-listening', 'name' => 'Focus Listening', 'description' => 'Penekanan pada micro-skill Listening', 'difficulty' => 'standard', 'tags' => 'listening,practice', 'price' => 0],
+        ['id' => 'focus-structure', 'name' => 'Focus Structure', 'description' => 'Penguatan grammar dan written expression', 'difficulty' => 'standard', 'tags' => 'structure,practice', 'price' => 0],
+        ['id' => 'focus-reading', 'name' => 'Focus Reading', 'description' => 'Pemahaman bacaan akademik dan inference', 'difficulty' => 'standard', 'tags' => 'reading,practice', 'price' => 0]
     ];
 }
 

@@ -15,7 +15,7 @@ $_SESSION['LAST_ACTIVITY'] = time();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
 require_once '../includes/demo_data.php';
-require_once '../includes/AnalysisHelper.php';
+require_once '../includes/AnalysisHelper.php'; // New Analysis Helper
 require_once '../includes/test_helper.php';
 
 // Auth Check
@@ -33,6 +33,7 @@ $trial_section = $_GET['section'] ?? null;
 $test_session = $_GET['session'] ?? $_SESSION['test_session'] ?? null;
 
 // Initialize scores
+// Initialize scores
 $listening_correct = 0;
 $structure_correct = 0;
 $reading_correct = 0;
@@ -41,7 +42,7 @@ $structure_score = null;
 $reading_score = null;
 $total_score = null;
 
-// Logic to fetch/calculate scores
+// Logic to fetch/calculate scores (Keep existing logic)
 function getExistingTestResults($test_session)
 {
     global $conn;
@@ -59,7 +60,7 @@ if ($test_session) {
     $existing_results = getExistingTestResults($test_session);
 
     if ($existing_results) {
-        // Load from DB
+        // Load from DB for both Exam and Trial if available
         $listening_correct = $existing_results['listening_correct'];
         $structure_correct = $existing_results['structure_correct'];
         $reading_correct = $existing_results['reading_correct'];
@@ -70,10 +71,12 @@ if ($test_session) {
     } else {
         // Calculate on the fly for Trial or if data missing
         if ($test_type == 'trial' && $trial_section) {
+            // ... (rest of calculation logic is fine) ...
+            // Only calculate the specific section
             if ($trial_section == 'listening') {
                 $listening_correct = calculateSectionScore($_SESSION['user_id'], $test_session, 'listening');
                 $listening_score = calculateListeningScore($listening_correct);
-                $total_score = $listening_score * 10; // Approximate
+                $total_score = $listening_score * 10; // Approximate for display
             } elseif ($trial_section == 'structure') {
                 $structure_correct = calculateSectionScore($_SESSION['user_id'], $test_session, 'structure');
                 $structure_score = calculateStructureScore($structure_correct);
@@ -84,7 +87,7 @@ if ($test_session) {
                 $total_score = $reading_score * 10;
             }
         } else {
-            // Full exam
+            // Full exam or generic trial
             $listening_correct = calculateSectionScore($_SESSION['user_id'], $test_session, 'listening');
             $structure_correct = calculateSectionScore($_SESSION['user_id'], $test_session, 'structure');
             $reading_correct = calculateSectionScore($_SESSION['user_id'], $test_session, 'reading');
@@ -95,10 +98,11 @@ if ($test_session) {
             $total_score = calculateTotalScore($listening_score, $structure_score, $reading_score);
 
             if (($test_type == 'exam' || $test_type == 'trial') && $test_session) {
-                // Save to DB
+                // Calculate duration
                 $start_time = $_SESSION['test_start_time'] ?? time();
                 $duration_seconds = time() - $start_time;
 
+                // Ensure no null values for DB
                 $lc = $listening_correct ?? 0;
                 $sc = $structure_correct ?? 0;
                 $rc = $reading_correct ?? 0;
@@ -112,42 +116,56 @@ if ($test_session) {
         }
     }
 
-    // Demo Mode fallback
+    // Demo Mode fallback ONLY if no results found/calculated
+    // ...
+
+
+    // Demo Mode fallback ONLY if specifically in DEMO mode
     if ($total_score === null && $listening_score === null && (isset($_SESSION['is_demo']) && $_SESSION['is_demo'] === true)) {
         $demo_data = getDemoTestData($_SESSION['user_id'], 'DEMO');
         $listening_score = $demo_data['listening_score'];
         $structure_score = $demo_data['structure_score'];
         $reading_score = $demo_data['reading_score'];
         $total_score = $demo_data['total_score'];
+
         $listening_correct = round($listening_score / 10 * 0.7);
         $structure_correct = round($structure_score / 10 * 0.7);
         $reading_correct = round($reading_score / 10 * 0.7);
     } elseif ($total_score === null) {
-        // Assume zero if no data
-        $listening_correct = 0; $structure_correct = 0; $reading_correct = 0;
-        $listening_score = 24; $structure_score = 20; $reading_score = 21;
-        $total_score = 217;
+        // If no results found and NOT demo -> assume verified zero
+        $listening_correct = 0;
+        $structure_correct = 0;
+        $reading_correct = 0;
+        $listening_score = 24; // Min score
+        $structure_score = 20; // Min score
+        $reading_score = 21;   // Min score
+        $total_score = 217;    // Min total
     }
 }
 
-// Helper functions (kept minimal/inline for context)
-function calculateSectionScore($user_id, $test_session, $section) {
+// Helper functions (Keeping essential ones inline or reference existing)
+function calculateSectionScore($user_id, $test_session, $section)
+{
     global $conn;
     $table_map = ['listening' => 'soal_listening', 'structure' => 'soal_structure', 'reading' => 'soal_reading'];
     $table = $table_map[$section];
     $correct = 0;
+
     $stmt = $conn->prepare("SELECT ju.jawaban, s.jawaban_benar FROM jawaban_user ju JOIN $table s ON ju.id_soal = s.id_soal WHERE ju.id_user = ? AND ju.test_session = ? AND ju.section = ?");
     $stmt->bind_param("iss", $user_id, $test_session, $section);
     $stmt->execute();
     $res = $stmt->get_result();
     while ($row = $res->fetch_assoc()) {
-        if (strtoupper(trim($row['jawaban'])) == strtoupper(trim($row['jawaban_benar']))) $correct++;
+        if (strtoupper(trim($row['jawaban'])) == strtoupper(trim($row['jawaban_benar'])))
+            $correct++;
     }
     return $correct;
 }
 
-function saveTestResults($uid, $session, $type, $lc, $sc, $rc, $ls, $ss, $rs, $total, $duration = 0) {
+function saveTestResults($uid, $session, $type, $lc, $sc, $rc, $ls, $ss, $rs, $total, $duration = 0)
+{
     global $conn;
+    // (Simplifying for brevity - assume exist check done)
     $stmt = $conn->prepare("INSERT INTO test_results (id_user, test_session, test_type, listening_correct, structure_correct, reading_correct, listening_score, structure_score, reading_score, total_score, duration_seconds, completed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE listening_score=?, structure_score=?, reading_score=?, total_score=?, duration_seconds=?, completed_at=NOW()");
     $stmt->bind_param("issiiiiiiiiiiiii", $uid, $session, $type, $lc, $sc, $rc, $ls, $ss, $rs, $total, $duration, $ls, $ss, $rs, $total, $duration);
     $stmt->execute();
@@ -160,230 +178,351 @@ $analysis = ['weaknesses' => [], 'recommendations' => []];
 try {
     $analysis = getWeaknessAnalysis($_SESSION['user_id'], $test_session, $total_score);
 } catch (Exception $e) {
+    // Silently fail analysis if schema is missing or other errors
     error_log("Analysis failed: " . $e->getMessage());
 }
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Test Results - <?php echo htmlspecialchars($website_title); ?></title>
     <?php echo getHreflangTags(); ?>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="../includes/tg-theme.css" rel="stylesheet">
-</head>
-<body class="tg-body">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="../includes/modern-theme.css" rel="stylesheet">
+    <style>
+        /* Specific Result Page Overrides */
+        body {
+            background-color: var(--background);
+            padding-bottom: 3rem;
+        }
 
-    <!-- ===== NAVBAR ===== -->
-    <nav class="tg-navbar" id="tgNavbar">
-        <div class="container">
-            <a class="tg-brand" href="../index.php">
-                <?php if (!empty($website_logo) && file_exists('../' . $website_logo)): ?>
-                    <img src="../<?php echo htmlspecialchars($website_logo); ?>" alt="Logo">
-                <?php else: ?>
-                    <i class="fas fa-graduation-cap"></i>
-                <?php endif; ?>
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .score-card-main {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            overflow: hidden;
+            display: flex;
+            margin-bottom: 3rem;
+            border: 1px solid var(--border);
+        }
+
+        .score-left {
+            background: linear-gradient(135deg, #1e40af, #2563eb);
+            color: white;
+            padding: 3rem;
+            width: 40%;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .big-score {
+            font-size: 5rem;
+            font-weight: 800;
+            line-height: 1;
+            margin: 1rem 0;
+            font-family: 'Inter', sans-serif;
+            letter-spacing: -2px;
+        }
+
+        .score-right {
+            padding: 3rem;
+            width: 60%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .section-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .section-row:last-child {
+            border-bottom: none;
+        }
+
+        .section-name {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            color: var(--text-main);
+        }
+
+        .section-score {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 1.25rem;
+        }
+
+        .result-badge {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        /* Analysis Grid */
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .analysis-card {
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            height: 100%;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: var(--text-main);
+        }
+
+        .weakness-item {
+            background: #fef2f2;
+            border-left: 4px solid #ef4444;
+            padding: 1rem;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 1rem;
+        }
+
+        .weakness-header {
+            color: #b91c1c;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+            font-size: 0.95rem;
+        }
+
+        .study-tip {
+            font-size: 0.9rem;
+            color: #4b5563;
+        }
+
+        .btn-action {
+            display: block;
+            width: 100%;
+            padding: 1rem;
+            background: #f8fafc;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            text-align: center;
+            font-weight: 600;
+            margin-top: 1.5rem;
+            cursor: pointer;
+            text-decoration: none;
+            color: var(--text-main);
+            transition: all 0.2s;
+        }
+
+        .btn-action:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: white;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Navbar (Simplified) -->
+    <nav class="navbar navbar-dark bg-primary mb-4"
+        style="background: linear-gradient(135deg, #1e40af, #2563eb) !important; padding: 1rem 0;">
+        <div class="container d-flex justify-content-between" style="max-width: 1000px; padding: 0 2rem;">
+            <a href="index.php" class="text-white text-decoration-none font-weight-bold" style="font-size: 1.25rem;">
                 <?php echo htmlspecialchars($website_title); ?>
             </a>
-
-            <button class="tg-menu-toggle" onclick="document.getElementById('tgNavLinks').classList.toggle('mobile-open')">
-                <i class="fas fa-bars"></i>
-            </button>
-
-            <ul class="tg-nav-links" id="tgNavLinks">
-                <li><a href="index.php"><i class="fas fa-tachometer-alt" style="margin-right:4px"></i> Dashboard</a></li>
-                <li class="divider"></li>
-                <li><a href="packages.php"><i class="fas fa-box-open" style="margin-right:4px"></i> Packages</a></li>
-                <li class="divider"></li>
-                <li><a href="profile.php"><i class="fas fa-user-circle" style="margin-right:4px"></i> Profile</a></li>
-                <li class="divider"></li>
-                <li><a href="../logout.php"><i class="fas fa-sign-out-alt" style="margin-right:4px"></i> Logout</a></li>
-            </ul>
+            <div>
+                <a href="index.php" class="text-white text-decoration-none me-4">Dashboard</a>
+                <a href="../logout.php" class="text-white-50 text-decoration-none">Logout</a>
+            </div>
         </div>
     </nav>
 
-    <!-- ===== HERO RESULT ===== -->
-    <div class="tg-hero">
-        <div style="max-width:var(--tg-max-w); margin:0 auto; padding:0 1.5rem;">
-            <div class="hero-icon"><i class="fas fa-trophy"></i></div>
-            <h1 style="font-size:3.5rem; margin-bottom:0.5rem; line-height:1;"><?php echo $total_score; ?></h1>
-            <p style="font-size:1.1rem; opacity:0.9; margin-bottom:1.5rem; font-weight:600;">
-                <?php echo $level[0]; ?> Level • <?php echo ($test_type == 'trial' && $trial_section) ? ucfirst($trial_section) . ' Score' : 'Total Score'; ?>
+    <div class="container">
+
+        <div class="header">
+            <h1 class="h2 mb-2">
+                <?php echo $test_type == 'trial' ? 'Practice Test Results' : 'Simulation Results'; ?>
+            </h1>
+            <p class="text-muted">
+                Session ID: #<?php echo substr($test_session, -6); ?> • <?php echo date('F j, Y'); ?>
             </p>
-            <div style="display:inline-block; background:rgba(255,255,255,0.15); padding:0.5rem 1rem; border-radius:999px; font-size:0.85rem;">
-                Session #<?php echo substr($test_session, -6); ?> &middot; <?php echo date('F j, Y'); ?>
-            </div>
-        </div>
-    </div>
-
-    <!-- ===== MAIN CONTENT ===== -->
-    <div class="tg-main with-hero">
-
-        <!-- Score Breakdown Cards -->
-        <div class="tg-grid-3 tg-mb-xl">
-            <?php if (!empty($listening_score)): ?>
-                <div class="tg-card tg-animate">
-                    <div class="tg-d-flex tg-align-center tg-mb-sm">
-                        <div class="tg-icon-circle blue"><i class="fas fa-headphones"></i></div>
-                        <div style="margin-left:0.75rem; font-weight:600; color:var(--tg-text);">Listening</div>
-                    </div>
-                    <div style="font-size:2rem; font-weight:800; color:var(--tg-blue);"><?php echo $listening_score; ?></div>
-                    <div class="tg-text-muted tg-text-xs">Section Score</div>
-                </div>
-            <?php endif; ?>
-
-            <?php if (!empty($structure_score)): ?>
-                <div class="tg-card tg-animate">
-                    <div class="tg-d-flex tg-align-center tg-mb-sm">
-                        <div class="tg-icon-circle" style="background:#fffbeb; color:#d97706;"><i class="fas fa-pencil-alt"></i></div>
-                        <div style="margin-left:0.75rem; font-weight:600; color:var(--tg-text);">Structure</div>
-                    </div>
-                    <div style="font-size:2rem; font-weight:800; color:#d97706;"><?php echo $structure_score; ?></div>
-                    <div class="tg-text-muted tg-text-xs">Section Score</div>
-                </div>
-            <?php endif; ?>
-
-            <?php if (!empty($reading_score)): ?>
-                <div class="tg-card tg-animate">
-                    <div class="tg-d-flex tg-align-center tg-mb-sm">
-                        <div class="tg-icon-circle green"><i class="fas fa-book-open"></i></div>
-                        <div style="margin-left:0.75rem; font-weight:600; color:var(--tg-text);">Reading</div>
-                    </div>
-                    <div style="font-size:2rem; font-weight:800; color:var(--tg-green);"><?php echo $reading_score; ?></div>
-                    <div class="tg-text-muted tg-text-xs">Section Score</div>
-                </div>
-            <?php endif; ?>
         </div>
 
-        <!-- Analysis Section -->
-        <?php if ($test_type == 'trial' || $test_type == 'exam'): ?>
-            <div class="tg-section-header">
-                <h2>Strength & Weakness Analysis</h2>
-                <p>Detailed breakdown of your performance to help you improve.</p>
+        <div class="score-card-main">
+            <div class="score-left">
+                <div
+                    style="font-size: 1rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.5rem; opacity: 0.9;">
+                    <?php echo ($test_type == 'trial' && $trial_section) ? ucfirst($trial_section) . ' Score' : 'Total Score'; ?>
+                </div>
+                <div class="big-score"><?php echo $total_score; ?></div>
+                <div class="result-badge">
+                    <?php echo $level[0]; ?> Level • Predictive Score
+                </div>
             </div>
-
-            <div class="tg-row">
-                <!-- Weakness Column -->
-                <div class="tg-col-6">
-                    <div class="tg-card tg-h-full">
-                        <div class="tg-d-flex tg-align-center tg-mb-lg">
-                            <i class="fas fa-chart-pie" style="font-size:1.5rem; color:var(--tg-blue); margin-right:0.75rem;"></i>
-                            <h3 style="font-size:1.1rem; font-weight:700; margin:0;">Section Analysis</h3>
+            <div class="score-right">
+                <?php if (!empty($listening_score)): ?>
+                    <div class="section-row">
+                        <div class="section-name">
+                            <i class="fas fa-headphones text-primary" style="width: 28px;"></i>
+                            Listening Comprehension
                         </div>
+                        <div class="section-score"><?php echo $listening_score; ?></div>
+                    </div>
+                <?php endif; ?>
 
-                        <?php
-                        $sections_map = ['listening' => 'Listening', 'structure' => 'Structure', 'reading' => 'Reading'];
-                        foreach ($sections_map as $sec_key => $sec_label):
-                            $status_data = $analysis['section_status'][$sec_key] ?? ['percentage_correct' => 0, 'top_weakness' => null];
-                            $pct = $status_data['percentage_correct'];
-                            $top_weakness = $status_data['top_weakness'];
+                <?php if (!empty($structure_score)): ?>
+                    <div class="section-row">
+                        <div class="section-name">
+                            <i class="fas fa-pencil-alt text-warning" style="width: 28px; color: #f59e0b;"></i>
+                            Structure & Written
+                        </div>
+                        <div class="section-score"><?php echo $structure_score; ?></div>
+                    </div>
+                <?php endif; ?>
 
-                            if ($pct < 50 && empty($top_weakness)) {
-                                $top_weakness = "General Practice Needed";
-                            }
+                <?php if (!empty($reading_score)): ?>
+                    <div class="section-row">
+                        <div class="section-name">
+                            <i class="fas fa-book-open text-success" style="width: 28px; color: #10b981;"></i>
+                            Reading Comprehension
+                        </div>
+                        <div class="section-score"><?php echo $reading_score; ?></div>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
 
-                            $badge_color = 'green';
-                            if ($pct < 40) $badge_color = 'red';
-                            elseif ($pct < 60) $badge_color = 'yellow';
-                            ?>
-                            <div style="padding-bottom:1rem; margin-bottom:1rem; border-bottom:1px solid #f1f5f9;">
-                                <div class="tg-d-flex tg-justify-between tg-align-center tg-mb-xs">
-                                    <div style="font-weight:600; color:var(--tg-text);">
-                                        <?php echo $sec_label; ?>
-                                    </div>
-                                    <span class="tg-badge <?php echo $badge_color; ?>"><?php echo $pct; ?>% Correct</span>
-                                </div>
+        <?php if ($test_type == 'trial' || $test_type == 'exam'): // Show analysis for both ?>
+            <h2 class="h4 mb-4 font-weight-bold">Strength & Weakness Analysis</h2>
+
+            <div class="analysis-grid">
+                <!-- Weakness Card -->
+                <div class="analysis-card">
+                    <div class="card-title">
+                        <i class="fas fa-chart-pie text-primary" style="font-size: 1.5rem;"></i>
+                        Section Analysis
+                    </div>
+
+                    <?php
+                    $sections_map = ['listening' => 'Listening', 'structure' => 'Structure', 'reading' => 'Reading'];
+                    foreach ($sections_map as $sec_key => $sec_label):
+                        $status_data = $analysis['section_status'][$sec_key] ?? ['percentage_correct' => 0, 'top_weakness' => null];
+                        $pct = $status_data['percentage_correct'];
+                        $top_weakness = $status_data['top_weakness'];
+
+                        // fallback logic: if score low but no weakness details (missing tags), show generic advice
+                        if ($pct < 50 && empty($top_weakness)) {
+                            $top_weakness = "General Practice Needed";
+                        }
+
+                        $color_class = 'text-success';
+                        $icon = 'fa-check-circle';
+                        $bg_class = 'bg-success-subtle';
+
+                        if ($pct < 40) {
+                            $color_class = 'text-danger';
+                            $icon = 'fa-exclamation-circle';
+                            $bg_class = 'bg-danger-subtle';
+                        } elseif ($pct < 60) {
+                            $color_class = 'text-warning';
+                            $icon = 'fa-minus-circle';
+                            $bg_class = 'bg-warning-subtle';
+                        }
+                        ?>
+                        <div class="mb-4 pb-3 border-bottom last-no-border">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0 font-weight-bold <?php echo $color_class; ?>">
+                                    <i class="fas <?php echo $icon; ?> me-2"></i> <?php echo $sec_label; ?>
+                                </h6>
+                                <span class="badge <?php echo $bg_class; ?> text-dark border"><?php echo $pct; ?>%</span>
+                            </div>
+
+                            <div class="ms-4">
                                 <?php if ($top_weakness): ?>
-                                    <div style="background:#fff1f2; border-left:3px solid #f43f5e; padding:0.75rem; border-radius:0 6px 6px 0; font-size:0.9rem;">
-                                        <div style="font-size:0.75rem; color:#be123c; font-weight:700; text-transform:uppercase; margin-bottom:0.25rem;">Focus Area</div>
-                                        <div style="color:#881337; font-weight:600;"><?php echo $top_weakness; ?></div>
+                                    <div class="text-xs text-muted mb-1 text-uppercase font-weight-bold"
+                                        style="letter-spacing: 0.5px; font-size: 0.75rem;">Focus Area</div>
+                                    <div class="font-weight-bold text-dark">
+                                        <?php echo $top_weakness; ?>
                                     </div>
                                 <?php else: ?>
-                                    <div class="tg-text-muted tg-text-sm">No significant weakness detected. Keep it up!</div>
+                                    <div class="text-muted small">No significant weakness detected. Keep it up!</div>
                                 <?php endif; ?>
                             </div>
-                        <?php endforeach; ?>
-                    </div>
+                        </div>
+                    <?php endforeach; ?>
+
                 </div>
 
-                <!-- Recommendations Column -->
-                <div class="tg-col-6">
-                    <div class="tg-card tg-h-full" style="border-top:4px solid #f59e0b;">
-                        <div class="tg-d-flex tg-align-center tg-mb-lg">
-                            <i class="fas fa-lightbulb" style="font-size:1.5rem; color:#f59e0b; margin-right:0.75rem;"></i>
-                            <h3 style="font-size:1.1rem; font-weight:700; margin:0;">What to Study Next</h3>
-                        </div>
-
-                        <?php if (empty($analysis['recommendations'])): ?>
-                            <p class="tg-text-muted">Continue practicing to maintain your high score!</p>
-                        <?php else: ?>
-                            <ul style="padding-left:1.25rem; color:var(--tg-text); line-height:1.7;">
-                                <?php foreach ($analysis['recommendations'] as $rec): ?>
-                                    <li style="margin-bottom:0.75rem;">
-                                        <strong style="color:var(--tg-blue);"><?php echo explode(':', $rec['type'])[0]; ?>:</strong>
-                                        <?php echo $rec['tip']; ?>
-                                    </li>
-                                <?php endforeach; ?>
-                            </ul>
-                        <?php endif; ?>
-
-                        <div style="margin-top:2rem;">
-                            <a href="index.php" class="btn-tg-outline tg-w-full" style="text-align:center;">
-                                <i class="fas fa-arrow-left" style="margin-right:0.5rem;"></i> Back to Dashboard
-                            </a>
-                        </div>
+                <!-- Recommendations Card -->
+                <div class="analysis-card">
+                    <div class="card-title">
+                        <i class="fas fa-lightbulb text-warning" style="font-size: 1.5rem; color: #f59e0b;"></i>
+                        What to Study Next
                     </div>
+
+                    <?php if (empty($analysis['recommendations'])): ?>
+                        <p class="text-muted">Continue practicing to maintain your high score!</p>
+                    <?php else: ?>
+                        <ul style="padding-left: 1.25rem; color: var(--text-main); line-height: 1.7;">
+                            <?php foreach ($analysis['recommendations'] as $rec): ?>
+                                <li class="mb-3">
+                                    <strong><?php echo explode(':', $rec['type'])[0]; ?>:</strong>
+                                    <?php echo $rec['tip']; ?>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
+
+                    <a href="index.php" class="btn-action">
+                        <i class="fas fa-arrow-left me-2"></i> Back to Dashboard
+                    </a>
                 </div>
             </div>
         <?php endif; ?>
 
-        <div class="tg-mb-lg" style="margin-top:3rem; text-align:center;">
+    </div>
+
+    <div class="container">
+        <div class="mt-4 mb-5">
             <?php echo getComplianceDisclaimerHTML(); ?>
         </div>
     </div>
 
-    <!-- ===== FOOTER ===== -->
-    <footer class="tg-footer">
-        <div class="tg-footer-grid">
-            <div class="tg-footer-col">
-                <h6>Quick Links</h6>
-                <a href="../index.php">Home</a>
-                <a href="index.php">Dashboard</a>
-                <a href="packages.php">Packages</a>
-            </div>
-            <div class="tg-footer-col">
-                <h6>Practice</h6>
-                <a href="test.php?section=listening&start=1&type=trial">Listening</a>
-                <a href="test.php?section=structure&start=1&type=trial">Structure</a>
-                <a href="test.php?section=reading&start=1&type=trial">Reading</a>
-            </div>
-            <div class="tg-footer-col">
-                <h6>Account</h6>
-                <a href="profile.php">Profile Settings</a>
-                <a href="../logout.php">Logout</a>
-            </div>
-        </div>
-        <div class="tg-footer-copyright">
-            <span>&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved.</span>
-            <span>Developed with <span style="color:#ef4444">❤️</span> by <a href="https://google.com" target="_blank">Jogja dev</a></span>
-        </div>
-    </footer>
-
-    <script>
-        // Navbar scroll
-        window.addEventListener('scroll', function() {
-            document.getElementById('tgNavbar').classList.toggle('scrolled', window.scrollY > 30);
-        });
-
-        // Animate on scroll
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) entry.target.classList.add('visible');
-            });
-        }, { threshold: 0.1 });
-        document.querySelectorAll('.tg-animate').forEach(el => observer.observe(el));
-    </script>
 </body>
+
 </html>

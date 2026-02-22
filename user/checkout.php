@@ -1,0 +1,273 @@
+<?php
+session_start();
+require_once '../includes/config.php';
+require_once '../includes/settings.php';
+require_once '../includes/TripayHelper.php';
+require_once '../includes/PackageHelper.php';
+
+if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'student') {
+    header("Location: ../login.php");
+    exit();
+}
+
+$website_title = getWebsiteTitle();
+$error = '';
+
+// Get package
+$packageId = $_GET['package'] ?? '';
+if (empty($packageId)) {
+    header("Location: packages.php");
+    exit();
+}
+
+// Get package info
+$package = null;
+try {
+    $stmt = $conn->prepare("SELECT id, name, description, price FROM test_packages WHERE id = ? AND status = 'active'");
+    if ($stmt) {
+        $stmt->bind_param("s", $packageId);
+        $stmt->execute();
+        $package = $stmt->get_result()->fetch_assoc();
+    }
+} catch (Exception $e) {}
+
+if (!$package || (int)($package['price'] ?? 0) <= 0) {
+    header("Location: packages.php");
+    exit();
+}
+
+// Check if already paid
+if (TripayHelper::hasUserPaid($conn, $_SESSION['user_id'], $packageId)) {
+    header("Location: test.php?section=listening&start=1&type=exam&package=" . urlencode($packageId));
+    exit();
+}
+
+// Check for existing unpaid transaction
+$existingPayment = TripayHelper::getUserPayment($conn, $_SESSION['user_id'], $packageId);
+if ($existingPayment && $existingPayment['status'] === 'UNPAID' && strtotime($existingPayment['expired_time']) > time()) {
+    header("Location: payment_status.php?ref=" . urlencode($existingPayment['reference']));
+    exit();
+}
+
+$tripay = new TripayHelper();
+if (!$tripay->isConfigured()) {
+    $error = 'Payment system is not configured. Please contact admin.';
+}
+
+// Get channels
+$channels = [];
+if (empty($error)) {
+    $channels = $tripay->getPaymentChannels();
+    if (empty($channels)) {
+        $error = 'Unable to load payment methods. Please try again.';
+    }
+}
+
+// Handle form submit
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($error)) {
+    $method = $_POST['method'] ?? '';
+    if (empty($method)) {
+        $error = 'Please select a payment method.';
+    } else {
+        $merchantRef = TripayHelper::generateMerchantRef();
+        $amount = (int)$package['price'];
+
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        $basePath = dirname($_SERVER['SCRIPT_NAME']);
+
+        $result = $tripay->createTransaction([
+            'method' => $method,
+            'merchant_ref' => $merchantRef,
+            'amount' => $amount,
+            'customer_name' => $_SESSION['full_name'] ?? 'Student',
+            'customer_email' => '',
+            'customer_phone' => '',
+            'item_name' => $package['name'] . ' - TOEFL ITP',
+            'return_url' => $scheme . '://' . $host . $basePath . '/payment_status.php?ref=' . urlencode($merchantRef),
+        ]);
+
+        if ($result && ($result['success'] ?? false)) {
+            $txData = $result['data'];
+
+            $instructions = '';
+            if (isset($txData['instructions'])) {
+                $instructions = json_encode($txData['instructions']);
+            }
+
+            $paymentData = [
+                'user_id' => $_SESSION['user_id'],
+                'package_id' => $packageId,
+                'reference' => $merchantRef,
+                'tripay_reference' => $txData['reference'] ?? '',
+                'method' => $method,
+                'method_name' => $txData['payment_name'] ?? $method,
+                'amount' => $amount,
+                'fee' => (int)($txData['total_fee'] ?? 0),
+                'total_amount' => (int)($txData['amount'] ?? $amount),
+                'status' => 'UNPAID',
+                'pay_url' => $txData['pay_url'] ?? '',
+                'checkout_url' => $txData['checkout_url'] ?? '',
+                'pay_code' => $txData['pay_code'] ?? '',
+                'qr_url' => $txData['qr_url'] ?? '',
+                'instructions' => $instructions,
+                'expired_time' => date('Y-m-d H:i:s', $txData['expired_time'] ?? (time() + 86400)),
+            ];
+
+            if (TripayHelper::savePayment($conn, $paymentData)) {
+                header("Location: payment_status.php?ref=" . urlencode($merchantRef));
+                exit();
+            } else {
+                $error = 'Failed to save payment. Please try again.';
+            }
+        } else {
+            $error = 'Failed to create transaction: ' . ($result['message'] ?? 'Unknown error');
+        }
+    }
+}
+
+// Group channels by type
+$groupedChannels = [];
+foreach ($channels as $ch) {
+    if (!($ch['active'] ?? false)) continue;
+    $group = $ch['group'] ?? 'Other';
+    $groupedChannels[$group][] = $ch;
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout - <?php echo htmlspecialchars($website_title); ?></title>
+    <?php echo getFaviconHTML(); ?>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="../includes/modern-theme.css" rel="stylesheet">
+    <style>
+        body { background: #f1f5f9; font-family: 'Inter', sans-serif; }
+        .checkout-wrapper { max-width: 900px; margin: 0 auto; padding: 2rem 1rem; }
+        .checkout-card { background: white; border-radius: 16px; border: 1px solid #e2e8f0; padding: 2rem; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 1.5rem; }
+        .channel-option { border: 2px solid #e2e8f0; border-radius: 12px; padding: 1rem; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 1rem; }
+        .channel-option:hover { border-color: #93c5fd; background: #eff6ff; }
+        .channel-option.selected { border-color: #2563eb; background: #eff6ff; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+        .channel-option img { height: 28px; object-fit: contain; max-width: 80px; }
+        .channel-fee { font-size: 0.78rem; color: #64748b; }
+        .group-title { font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.08em; margin: 1.5rem 0 0.75rem; }
+        .group-title:first-child { margin-top: 0; }
+        .summary-row { display: flex; justify-content: space-between; padding: 0.5rem 0; font-size: 0.9rem; }
+        .summary-row.total { border-top: 2px solid #e2e8f0; padding-top: 0.75rem; margin-top: 0.5rem; font-weight: 700; font-size: 1.1rem; color: #1e293b; }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-light" style="background: #2563eb; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+        <div class="container">
+            <a class="navbar-brand text-white fw-bold" href="../index.php">
+                <i class="fas fa-graduation-cap me-2"></i><?php echo htmlspecialchars($website_title); ?>
+            </a>
+            <a href="packages.php" class="btn btn-outline-light btn-sm"><i class="fas fa-arrow-left me-1"></i>Kembali</a>
+        </div>
+    </nav>
+
+    <div class="checkout-wrapper">
+        <h4 class="fw-bold mb-4"><i class="fas fa-shopping-cart me-2 text-primary"></i>Checkout</h4>
+
+        <?php if (!empty($error)): ?>
+            <div class="alert alert-danger rounded-3"><i class="fas fa-exclamation-circle me-2"></i><?php echo $error; ?></div>
+        <?php endif; ?>
+
+        <form method="POST" id="checkoutForm">
+            <div class="row g-4">
+                <!-- Payment Methods -->
+                <div class="col-lg-7">
+                    <div class="checkout-card">
+                        <h6 class="fw-bold mb-3"><i class="fas fa-wallet me-2 text-primary"></i>Pilih Metode Pembayaran</h6>
+                        
+                        <?php foreach ($groupedChannels as $groupName => $chs): ?>
+                            <div class="group-title"><?php echo htmlspecialchars($groupName); ?></div>
+                            <div class="d-flex flex-column gap-2">
+                                <?php foreach ($chs as $ch): ?>
+                                    <?php
+                                    $fee = '';
+                                    if (isset($ch['fee_merchant'])) {
+                                        $flatFee = (int)($ch['fee_merchant']['flat'] ?? 0);
+                                        $percentFee = (float)($ch['fee_merchant']['percent'] ?? 0);
+                                        $parts = [];
+                                        if ($flatFee > 0) $parts[] = 'Rp ' . number_format($flatFee, 0, ',', '.');
+                                        if ($percentFee > 0) $parts[] = $percentFee . '%';
+                                        $fee = implode(' + ', $parts);
+                                    }
+                                    ?>
+                                    <label class="channel-option" onclick="selectChannel(this, '<?php echo htmlspecialchars($ch['code']); ?>')">
+                                        <input type="radio" name="method" value="<?php echo htmlspecialchars($ch['code']); ?>" class="d-none">
+                                        <?php if (!empty($ch['icon_url'])): ?>
+                                            <img src="<?php echo htmlspecialchars($ch['icon_url']); ?>" alt="<?php echo htmlspecialchars($ch['name']); ?>">
+                                        <?php endif; ?>
+                                        <div class="flex-grow-1">
+                                            <div class="fw-semibold small"><?php echo htmlspecialchars($ch['name']); ?></div>
+                                            <?php if ($fee): ?>
+                                                <div class="channel-fee">Fee: <?php echo $fee; ?></div>
+                                            <?php endif; ?>
+                                        </div>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+
+                <!-- Order Summary -->
+                <div class="col-lg-5">
+                    <div class="checkout-card" style="position: sticky; top: 1rem;">
+                        <h6 class="fw-bold mb-3"><i class="fas fa-file-invoice me-2 text-primary"></i>Ringkasan Pesanan</h6>
+                        
+                        <div class="p-3 rounded-3 mb-3" style="background: #f8fafc; border: 1px solid #e2e8f0;">
+                            <div class="fw-bold"><?php echo htmlspecialchars($package['name']); ?></div>
+                            <small class="text-muted"><?php echo htmlspecialchars($package['description'] ?? ''); ?></small>
+                        </div>
+
+                        <div class="summary-row">
+                            <span class="text-muted">Harga Paket</span>
+                            <span>Rp <?php echo number_format($package['price'], 0, ',', '.'); ?></span>
+                        </div>
+                        <div class="summary-row total">
+                            <span>Total Pembayaran</span>
+                            <span class="text-primary">Rp <?php echo number_format($package['price'], 0, ',', '.'); ?></span>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 mt-4 py-3 fw-bold" id="payBtn" disabled>
+                            <i class="fas fa-lock me-2"></i>Bayar Sekarang
+                        </button>
+                        <p class="text-center text-muted small mt-2 mb-0">
+                            <i class="fas fa-shield-alt me-1"></i>Pembayaran aman via Tripay
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function selectChannel(el, code) {
+            document.querySelectorAll('.channel-option').forEach(o => o.classList.remove('selected'));
+            el.classList.add('selected');
+            el.querySelector('input[type=radio]').checked = true;
+            document.getElementById('payBtn').disabled = false;
+        }
+
+        document.getElementById('checkoutForm').addEventListener('submit', function(e) {
+            const selected = document.querySelector('input[name=method]:checked');
+            if (!selected) {
+                e.preventDefault();
+                alert('Pilih metode pembayaran terlebih dahulu');
+                return;
+            }
+            document.getElementById('payBtn').disabled = true;
+            document.getElementById('payBtn').innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Memproses...';
+        });
+    </script>
+</body>
+</html>
