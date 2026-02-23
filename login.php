@@ -10,6 +10,16 @@ require_once 'includes/test_helper.php';
 $website_title = getWebsiteTitle();
 $website_logo = getWebsiteLogo();
 
+// If user is already logged in, redirect them to the dashboard
+if (isset($_SESSION['user_id'])) {
+    if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin') {
+        header("Location: admin/index.php");
+    } else {
+        header("Location: user/index.php");
+    }
+    exit();
+}
+
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $username = $_POST['username'];
     $password = $_POST['password'];

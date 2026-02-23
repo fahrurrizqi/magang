@@ -40,6 +40,15 @@ $package_id = $_GET['package'] ?? null;
 if (!in_array($test_type, ['trial', 'exam'])) {
     $test_type = 'exam';
 }
+// Build reusable package URL fragment for all internal redirects
+$pkg_url = !empty($package_id) ? "&package=" . urlencode($package_id) : "";
+
+// TEMPORARY DEBUG - remove after fixing
+$_debug_log = "/tmp/test_debug.log";
+file_put_contents($_debug_log, "\n\n=== " . date('H:i:s') . " ===\n", FILE_APPEND);
+file_put_contents($_debug_log, "URL: section=$section q=$question_num type=$test_type pkg=$package_id start=$start_new\n", FILE_APPEND);
+file_put_contents($_debug_log, "SESSION test_session: " . ($_SESSION['test_session'] ?? 'NOT SET') . "\n", FILE_APPEND);
+file_put_contents($_debug_log, "SESSION user_id: " . ($_SESSION['user_id'] ?? 'NOT SET') . "\n", FILE_APPEND);
 
 // ============================================================
 // SESSION MANAGEMENT — Consolidated Flow
@@ -140,7 +149,6 @@ if (isset($_SESSION['test_session'])) {
         $need_db_lookup = true;
     } elseif (!empty($package_id) && ($php_session_row['package_id'] ?? '') !== $package_id) {
         // PHP session is for a DIFFERENT package than URL requested — don't hijack
-        // Clear PHP session and look for the correct one in DB
         clearTestSessionFromPHP();
         $need_db_lookup = true;
     } else {
@@ -150,11 +158,14 @@ if (isset($_SESSION['test_session'])) {
         $db_type = $php_session_row['test_type'] ?? $test_type;
         $db_pkg = $php_session_row['package_id'] ?? null;
         
-        // If URL params don't match DB state, redirect to correct position
-        if ($section !== $db_section || $question_num !== $db_question || $test_type !== $db_type) {
+        if ($test_type !== $db_type) {
             $pkg_param = $db_pkg ? "&package=" . urlencode($db_pkg) : "";
-            header("Location: test.php?section=$db_section&q=$db_question&type=$db_type$pkg_param");
+            header("Location: test.php?section=$section&q=$question_num&type=$db_type$pkg_param");
             exit();
+        }
+        if (empty($package_id) && !empty($db_pkg)) {
+            $package_id = $db_pkg;
+            $pkg_url = "&package=" . urlencode($package_id);
         }
     }
 } else {
@@ -167,20 +178,49 @@ if ($need_db_lookup) {
     
     if ($active_session) {
         restoreSessionFromDB($active_session);
-        header("Location: " . buildResumeUrl($active_session));
+        
+        // Check if resume URL matches current request to avoid infinite redirect
+        $resume_section = $active_session['current_section'] ?? 'listening';
+        $resume_q = max(1, (int)($active_session['current_question'] ?? 1));
+        $resume_type = $active_session['test_type'] ?? 'exam';
+        $resume_pkg = $active_session['package_id'] ?? null;
+        
+        $url_matches = ($section === $resume_section && $question_num === $resume_q && $test_type === $resume_type);
+        $pkg_matches = (empty($package_id) && empty($resume_pkg)) || ($package_id === $resume_pkg);
+        
+        if (!$url_matches || !$pkg_matches) {
+            header("Location: " . buildResumeUrl($active_session));
+            exit();
+        }
+        if (empty($package_id) && !empty($resume_pkg)) {
+            $package_id = $resume_pkg;
+            $pkg_url = "&package=" . urlencode($package_id);
+        }
+    } else {
+        // No active session found for this package
+        if (!empty($package_id)) {
+            header("Location: packages.php");
+            exit();
+        }
+        header("Location: index.php");
         exit();
     }
-    
-    // No active session found for this package — check if there's ANY active session
-    if (!empty($package_id)) {
-        // User requested a specific package but no session exists — go to packages
-        header("Location: packages.php");
+}
+
+// ----- STEP 2b: PACKAGE ACCESS CHECK ON RESUME -----
+// For exam sessions with a package, check if access is still valid (expiry, retakes)
+if ($test_type === 'exam' && !empty($package_id)) {
+    $access = isPackageAccessible($_SESSION['user_id'], $package_id);
+    if (!$access['allowed'] && $access['reason'] !== 'unpaid') {
+        // Package expired or retakes exceeded — auto-complete the active session
+        if (isset($_SESSION['test_session'])) {
+            markTestSessionCompleted($_SESSION['test_session'], $_SESSION['user_id']);
+            clearTestSessionFromPHP();
+        }
+        $_SESSION['package_error'] = $access['reason'];
+        header("Location: packages.php?error=access_denied");
         exit();
     }
-    
-    // No session at all — go to dashboard
-    header("Location: index.php");
-    exit();
 }
 
 $session_row = getTestSessionRow($_SESSION['test_session'], $_SESSION['user_id']);
@@ -220,7 +260,7 @@ if ($_SESSION['test_type'] == 'exam') {
     for ($i = 0; $i < $current_section_index; $i++) {
         $prev_section = $required_sections[$i];
         if (!checkSectionCompleted($_SESSION['test_session'], $prev_section)) {
-            header("Location: test.php?section=$prev_section&q=1&type=exam");
+            header("Location: test.php?section=$prev_section&q=1&type=exam$pkg_url");
             exit();
         }
     }
@@ -236,11 +276,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             if ($section == 'listening') {
                 $_SESSION['section_start_time'] = time();
                 updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'structure');
-                header("Location: test.php?section=structure&q=1&type=exam");
+                header("Location: test.php?section=structure&q=1&type=exam$pkg_url");
             } elseif ($section == 'structure') {
                 $_SESSION['section_start_time'] = time();
                 updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'reading');
-                header("Location: test.php?section=reading&q=1&type=exam");
+                header("Location: test.php?section=reading&q=1&type=exam$pkg_url");
             } else {
                 markTestSessionCompleted($_SESSION['test_session'], $_SESSION['user_id']);
                 header("Location: result.php?type=exam");
@@ -260,7 +300,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     if ($test_type == 'trial') {
         if ($next_q <= $total_qs) {
-            header("Location: test.php?section=$section&q=$next_q&type=trial");
+            header("Location: test.php?section=$section&q=$next_q&type=trial$pkg_url");
         } else {
             markTestSessionCompleted($_SESSION['test_session'], $_SESSION['user_id']);
             header("Location: result.php?type=trial&section=$section");
@@ -268,23 +308,23 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     } else {
         if ($section == 'listening') {
             if ($next_q <= $total_qs) {
-                header("Location: test.php?section=listening&q=$next_q&type=exam");
+                header("Location: test.php?section=listening&q=$next_q&type=exam$pkg_url");
             } else {
                 $_SESSION['section_start_time'] = time(); // Reset for next section
                 updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'structure');
-                header("Location: test.php?section=structure&q=1&type=exam");
+                header("Location: test.php?section=structure&q=1&type=exam$pkg_url");
             }
         } elseif ($section == 'structure') {
             if ($next_q <= $total_qs) {
-                header("Location: test.php?section=structure&q=$next_q&type=exam");
+                header("Location: test.php?section=structure&q=$next_q&type=exam$pkg_url");
             } else {
                 $_SESSION['section_start_time'] = time();
                 updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'reading');
-                header("Location: test.php?section=reading&q=1&type=exam");
+                header("Location: test.php?section=reading&q=1&type=exam$pkg_url");
             }
         } else { // reading
             if ($next_q <= $total_qs) {
-                header("Location: test.php?section=reading&q=$next_q&type=exam");
+                header("Location: test.php?section=reading&q=$next_q&type=exam$pkg_url");
             } else {
                 markTestSessionCompleted($_SESSION['test_session'], $_SESSION['user_id']);
                 header("Location: result.php?type=exam");
@@ -328,7 +368,7 @@ $max_accessible = max($highest_answered + 1, 1);
 
 if ($question_num > $max_accessible) {
     // Redirect to the next unanswered question
-    header("Location: test.php?section=$section&q=$max_accessible&type=$test_type");
+    header("Location: test.php?section=$section&q=$max_accessible&type=$test_type$pkg_url");
     exit();
 }
 
@@ -385,11 +425,11 @@ if ($remaining_time <= 0) {
         if ($section == 'listening') {
             $_SESSION['section_start_time'] = time();
             updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'structure');
-            header("Location: test.php?section=structure&q=1&type=exam");
+            header("Location: test.php?section=structure&q=1&type=exam$pkg_url");
         } elseif ($section == 'structure') {
             $_SESSION['section_start_time'] = time();
             updateSectionStart($_SESSION['test_session'], $_SESSION['user_id'], 'reading');
-            header("Location: test.php?section=reading&q=1&type=exam");
+            header("Location: test.php?section=reading&q=1&type=exam$pkg_url");
         } else {
             markTestSessionCompleted($_SESSION['test_session'], $_SESSION['user_id']);
             header("Location: result.php?type=exam");
@@ -703,9 +743,12 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
         <!-- Timer -->
         <div class="timer-card" id="timerCard">
             <div class="timer-label">Time Remaining</div>
-            <div class="timer-display" id="timerDisplay">
+            <div class="timer-display" id="timerDisplay" style="margin-bottom: 12px;">
                 <?php echo gmdate('i:s', $remaining_time); ?>
             </div>
+            <a href="index.php" class="btn btn-sm btn-outline-light w-100 mt-3" style="border-radius:8px; background: rgba(255,255,255,0.1); color: white; border: none; text-align: center; text-decoration: none; padding: 0.5rem;font-size: 12px;font-weight: 500;">
+                <i class="fas fa-compress-alt me-1"></i> Minimize Test
+            </a>
         </div>
 
         <!-- Question Map -->
@@ -740,7 +783,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                     $is_disabled = true;
                 }
                 
-                $link = $is_disabled ? 'javascript:void(0)' : "test.php?section=$section&q=$i&type=$test_type";
+                $link = $is_disabled ? 'javascript:void(0)' : "test.php?section=$section&q=$i&type=$test_type$pkg_url";
             ?>
                 <a href="<?php echo $link; ?>" 
                    class="q-node <?php echo $status_class; ?>"
@@ -845,19 +888,25 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                                 onclick="selectOption('<?php echo $opt; ?>')">
                                 <div class="option-marker"><?php echo $opt; ?></div>
                                 <span class="flex-grow-1"><?php echo htmlspecialchars($opt_val); ?></span>
-                                <input type="radio" name="answer" value="<?php echo $opt; ?>" style="position: absolute; opacity: 0; pointer-events: none;" required <?php echo $is_selected ? 'checked' : ''; ?>>
+                                <input type="radio" name="answer" value="<?php echo $opt; ?>" style="position: absolute; opacity: 0; pointer-events: none;" <?php echo $is_selected ? 'checked' : ''; ?>>
                             </div>
                         <?php endforeach; ?>
                     </div>
 
                     <div class="actions">
-                        <a href="<?php echo $question_num > 1 ? "test.php?section=$section&q=" . ($question_num - 1) . "&type=$test_type" : '#'; ?>"
+                        <a href="<?php echo $question_num > 1 ? "test.php?section=$section&q=" . ($question_num - 1) . "&type=$test_type$pkg_url" : '#'; ?>"
                             class="btn btn-primary-outline btn-prev <?php echo $question_num == 1 ? 'disabled' : ''; ?>"
                             <?php echo $question_num == 1 ? 'style="opacity:0.5; pointer-events:none;"' : ''; ?>>
                             <i class="fas fa-arrow-left me-2"></i> Previous
                         </a>
 
-                        <button type="submit" class="btn btn-primary btn-next shadow-lg" style="color: white;">
+                        <?php
+                            $is_answered = !empty($user_answer);
+                            $btn_disabled_attr = $is_answered ? '' : 'disabled="disabled"';
+                            $btn_opacity = $is_answered ? '1' : '0.5';
+                            $btn_cursor = $is_answered ? 'pointer' : 'not-allowed';
+                        ?>
+                        <button type="submit" id="nextBtn" class="btn btn-primary btn-next shadow-lg" style="color: white; opacity: <?php echo $btn_opacity; ?>; cursor: <?php echo $btn_cursor; ?>;" <?php echo $btn_disabled_attr; ?>>
                             <?php if ($question_num == $total_questions): ?>
                                 Finish Section <i class="fas fa-check-circle ms-2"></i>
                             <?php else: ?>
@@ -928,7 +977,10 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             .then(data => {
                 if (data.success && typeof data.violation_count !== 'undefined') {
                     violationCount = data.violation_count;
-                    if (violationCount >= 3) {
+                    if (violationCount === 1 || violationCount === 2) {
+                        alert(`PERINGATAN KECURANGAN (${violationCount}/3)\n\nAnda terdeteksi meninggalkan halaman ujian, berpindah tab, atau melakukan klik kanan. Jika mencapai 3 kali, ujian akan dihentikan otomatis!`);
+                    } else if (violationCount >= 3) {
+                        alert("PELANGGARAN MAKSIMAL (3/3)\n\nAnda telah melanggar aturan ujian sebanyak 3 kali. Ujian Anda ditarik secara paksa dan diakhiri sekarang juga.");
                         document.getElementById('questionForm').submit();
                     }
                 }
@@ -976,6 +1028,14 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             // Check radio
             document.querySelector(`input[value="${val}"]`).checked = true;
             
+            // Enable next button
+            const nextBtn = document.getElementById('nextBtn');
+            if (nextBtn) {
+                nextBtn.removeAttribute('disabled');
+                nextBtn.style.opacity = '1';
+                nextBtn.style.cursor = 'pointer';
+            }
+            
             // Auto-save answer via AJAX
             const questionId = document.querySelector('input[name="question_id"]').value;
             const section = document.querySelector('input[name="section"]').value;
@@ -997,6 +1057,20 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                 console.error('Error saving answer:', error);
             });
         }
+        
+        document.getElementById('questionForm').addEventListener('submit', function(e) {
+            const selected = document.querySelector('input[name="answer"]:checked');
+            if (!selected) {
+                e.preventDefault();
+                alert('Silakan pilih jawaban Anda sebelum melanjutkan ke soal berikutnya.');
+            }
+        });
+
+        // Prevent browser back button
+        history.pushState(null, null, location.href);
+        window.onpopstate = function () {
+            history.go(1);
+        };
     </script>
 </body>
 

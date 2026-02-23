@@ -43,11 +43,12 @@ if (!function_exists('getSectionProgress')) {
         global $conn;
 
         // Get all answered questions for this section
+        // Added COLLATE utf8mb4_unicode_ci to fix Illegal mix of collations error
         $stmt = $conn->prepare("
             SELECT tq.question_order, ju.jawaban 
             FROM test_questions tq
             LEFT JOIN jawaban_user ju ON tq.question_id = ju.id_soal 
-                AND ju.test_session = tq.test_session 
+                AND ju.test_session COLLATE utf8mb4_unicode_ci = tq.test_session COLLATE utf8mb4_unicode_ci
                 AND ju.section = tq.section
             WHERE tq.test_session = ? AND tq.section = ?
             ORDER BY tq.question_order ASC
@@ -488,17 +489,32 @@ if (!function_exists('getTotalQuestions')) {
 
 if (!function_exists('checkSectionCompleted')) {
     function checkSectionCompleted($test_session, $section)
-    {
-        global $conn;
-        $total = getTotalQuestions($test_session, $section);
+{
+    global $conn;
+    
+    // Check if the overall test session has progressed past this section (e.g., due to timeout)
+    $stmt = $conn->prepare("SELECT current_section FROM test_sessions WHERE test_session = ?");
+    $stmt->bind_param("s", $test_session);
+    $stmt->execute();
+    $res = $stmt->get_result();
+    if ($res->num_rows > 0) {
+        $row = $res->fetch_assoc();
+        $curr = $row['current_section'];
+        
+        // Progression order: listening -> structure -> reading
+        if ($section === 'listening' && in_array($curr, ['structure', 'reading'])) return true;
+        if ($section === 'structure' && $curr === 'reading') return true;
+    }
 
-        // Count answers
-        $stmt = $conn->prepare("SELECT COUNT(*) as count FROM jawaban_user WHERE test_session = ? AND section = ?");
-        $stmt->bind_param("ss", $test_session, $section);
-        $stmt->execute();
-        $row = $stmt->get_result()->fetch_assoc();
+    $total = getTotalQuestions($test_session, $section);
 
-        return $row['count'] >= $total && $total > 0; // Ensure total > 0 to avoid false positives on empty sections
+    // Count answers to verify if ALL questions have been explicitly answered
+    $stmt = $conn->prepare("SELECT COUNT(*) as count FROM jawaban_user WHERE test_session = ? AND section = ?");
+    $stmt->bind_param("ss", $test_session, $section);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+
+    return $row['count'] >= $total && $total > 0; // Ensure total > 0 to avoid false positives
     }
 }
 
