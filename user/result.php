@@ -71,7 +71,6 @@ if ($test_session) {
     } else {
         // Calculate on the fly for Trial or if data missing
         if ($test_type == 'trial' && $trial_section) {
-            // ... (rest of calculation logic is fine) ...
             // Only calculate the specific section
             if ($trial_section == 'listening') {
                 $listening_correct = calculateSectionScore($_SESSION['user_id'], $test_session, 'listening');
@@ -86,6 +85,17 @@ if ($test_session) {
                 $reading_score = calculateReadingScore($reading_correct);
                 $total_score = $reading_score * 10;
             }
+            
+            // Save trial results to DB
+            $session_row = getTestSessionRow($test_session, $_SESSION['user_id']);
+            $start_time = (!empty($session_row['test_started_at'])) ? strtotime($session_row['test_started_at']) : ($_SESSION['test_start_time'] ?? time());
+            $duration_seconds = time() - $start_time;
+            saveTestResults(
+                $_SESSION['user_id'], $test_session, 'trial',
+                $listening_correct ?? 0, $structure_correct ?? 0, $reading_correct ?? 0,
+                $listening_score ?? 0, $structure_score ?? 0, $reading_score ?? 0,
+                $total_score ?? 0, $duration_seconds
+            );
         } else {
             // Full exam or generic trial
             $listening_correct = calculateSectionScore($_SESSION['user_id'], $test_session, 'listening');
@@ -150,6 +160,12 @@ if ($test_session) {
 
 if ($test_session) {
     markTestSessionCompleted($test_session, $_SESSION['user_id']);
+    // Record wrong answers for spaced repetition
+    try {
+        recordWrongAnswers($_SESSION['user_id'], $test_session);
+    } catch (Exception $e) {
+        error_log('Spaced repetition record failed: ' . $e->getMessage());
+    }
     // Hapus session aktif di browser agar test.php tidak nyangkut
     if (isset($_SESSION['test_session']) && $_SESSION['test_session'] === $test_session) {
         unset($_SESSION['test_session']);
@@ -563,13 +579,28 @@ if ($test_type == 'trial') {
                         </ul>
                     <?php endif; ?>
 
-                    <div class="d-flex gap-3 mt-4">
-                        <a href="index.php" class="btn-action flex-grow-1 text-center font-weight-bold" style="background: #f1f5f9; color: #475569; padding: 1rem; border-radius: 12px; text-decoration: none;">
-                            <i class="fas fa-arrow-left me-2"></i> Dashboard
+                    <div style="display:flex; flex-direction:column; gap:0.75rem; margin-top:1.5rem;">
+                        <!-- Review & Practice Buttons -->
+                        <?php if ($test_session): ?>
+                        <a href="review.php?session=<?php echo urlencode($test_session); ?>&section=listening" 
+                           class="btn-action text-center font-weight-bold" 
+                           style="padding:1rem; border-radius:12px; text-decoration:none; background:#eff6ff; color:#1e40af; border:2px solid #bfdbfe;">
+                            <i class="fas fa-search me-2"></i> Review Answers
                         </a>
-                        <a href="<?php echo htmlspecialchars($retake_url); ?>" class="btn-action flex-grow-1 text-center font-weight-bold" style="padding: 1rem; border-radius: 12px; text-decoration: none; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);">
-                            <i class="fas fa-redo-alt me-2"></i> Retake Test
+                        <a href="practice.php" 
+                           class="btn-action text-center font-weight-bold" 
+                           style="padding:1rem; border-radius:12px; text-decoration:none; background:#f0fdf4; color:#166534; border:2px solid #86efac;">
+                            <i class="fas fa-brain me-2"></i> Practice Weak Areas
                         </a>
+                        <?php endif; ?>
+                        <div class="d-flex gap-3">
+                            <a href="index.php" class="btn-action flex-grow-1 text-center font-weight-bold" style="background: #f1f5f9; color: #475569; padding: 1rem; border-radius: 12px; text-decoration: none;">
+                                <i class="fas fa-arrow-left me-2"></i> Dashboard
+                            </a>
+                            <a href="<?php echo htmlspecialchars($retake_url); ?>" class="btn-action flex-grow-1 text-center font-weight-bold" style="padding: 1rem; border-radius: 12px; text-decoration: none; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);">
+                                <i class="fas fa-redo-alt me-2"></i> Retake Test
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>

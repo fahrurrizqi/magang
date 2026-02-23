@@ -141,3 +141,96 @@ function getRecommendedPackageForUser($user_id) {
     return $map[$weak];
 }
 
+function getPackageById($package_id) {
+    global $conn;
+    if (!packagesTableExists()) return null;
+    try {
+        $stmt = $conn->prepare("SELECT * FROM test_packages WHERE id = ?");
+        $stmt->bind_param("s", $package_id);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_assoc();
+    } catch (Exception $e) {
+        return null;
+    }
+}
+
+function getUserRetakeCount($user_id, $package_id) {
+    global $conn;
+    try {
+        $stmt = $conn->prepare("SELECT COUNT(*) as cnt FROM test_sessions WHERE user_id = ? AND package_id = ? AND status = 'completed'");
+        $stmt->bind_param("is", $user_id, $package_id);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        return (int)($row['cnt'] ?? 0);
+    } catch (Exception $e) {
+        return 0;
+    }
+}
+
+/**
+ * Check if user can access a package (payment + retake limit + expiry)
+ * Returns ['allowed' => bool, 'reason' => string]
+ */
+function isPackageAccessible($user_id, $package_id) {
+    global $conn;
+    
+    $pkg = getPackageById($package_id);
+    if (!$pkg) {
+        return ['allowed' => true, 'reason' => '']; // Fallback packages always allowed
+    }
+    
+    $price = (int)($pkg['price'] ?? 0);
+    $max_retakes = (int)($pkg['max_retakes'] ?? 0);
+    $expiry_days = (int)($pkg['expiry_days'] ?? 0);
+    
+    // Free package — skip payment check
+    if ($price <= 0) {
+        // Still check retakes for free packages
+        if ($max_retakes > 0) {
+            $count = getUserRetakeCount($user_id, $package_id);
+            if ($count >= $max_retakes) {
+                return ['allowed' => false, 'reason' => "Anda sudah mencapai batas maksimal $max_retakes kali percobaan untuk paket ini."];
+            }
+        }
+        return ['allowed' => true, 'reason' => '', 'retakes_used' => getUserRetakeCount($user_id, $package_id), 'max_retakes' => $max_retakes];
+    }
+    
+    // Paid package — check payment
+    require_once __DIR__ . '/TripayHelper.php';
+    if (!TripayHelper::hasUserPaid($conn, $user_id, $package_id)) {
+        return ['allowed' => false, 'reason' => 'unpaid'];
+    }
+    
+    // Check expiry
+    if ($expiry_days > 0) {
+        try {
+            $stmt = $conn->prepare("SELECT paid_at FROM payments WHERE user_id = ? AND package_id = ? AND status = 'PAID' ORDER BY paid_at DESC LIMIT 1");
+            $stmt->bind_param("is", $user_id, $package_id);
+            $stmt->execute();
+            $payment = $stmt->get_result()->fetch_assoc();
+            
+            if ($payment && !empty($payment['paid_at'])) {
+                $paid_date = strtotime($payment['paid_at']);
+                $expiry_date = $paid_date + ($expiry_days * 86400);
+                if (time() > $expiry_date) {
+                    $expiry_formatted = date('d M Y', $expiry_date);
+                    return ['allowed' => false, 'reason' => "Akses paket ini sudah kadaluarsa sejak $expiry_formatted."];
+                }
+            }
+        } catch (Exception $e) {
+            // If payments table doesn't exist, skip expiry check
+        }
+    }
+    
+    // Check retake limit
+    if ($max_retakes > 0) {
+        $count = getUserRetakeCount($user_id, $package_id);
+        if ($count >= $max_retakes) {
+            return ['allowed' => false, 'reason' => "Anda sudah mencapai batas maksimal $max_retakes kali percobaan untuk paket ini."];
+        }
+        return ['allowed' => true, 'reason' => '', 'retakes_used' => $count, 'max_retakes' => $max_retakes];
+    }
+    
+    return ['allowed' => true, 'reason' => '', 'retakes_used' => getUserRetakeCount($user_id, $package_id), 'max_retakes' => $max_retakes];
+}
+

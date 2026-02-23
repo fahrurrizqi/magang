@@ -41,54 +41,62 @@ if (!in_array($test_type, ['trial', 'exam'])) {
     $test_type = 'exam';
 }
 
-if (!$start_new && !isset($_SESSION['test_session'])) {
-    $active_session = getActiveTestSessionRow($_SESSION['user_id'], $package_id);
-    if ($active_session) {
-        $_SESSION['test_session'] = $active_session['test_session'];
-        $_SESSION['test_type'] = $active_session['test_type'];
-        $_SESSION['current_section'] = $active_session['current_section'] ?? $section;
-        if (!empty($active_session['test_started_at'])) {
-            $_SESSION['test_start_time'] = strtotime($active_session['test_started_at']);
-        }
-        if (!empty($active_session['section_started_at'])) {
-            $_SESSION['section_start_time'] = strtotime($active_session['section_started_at']);
-        }
-        $section = $active_session['current_section'] ?? $section;
-        $question_num = max(1, (int)($active_session['current_question'] ?? $question_num));
-        $test_type = $active_session['test_type'] ?? $test_type;
-        $resume_package_param = $active_session['package_id'] ? "&package=" . urlencode($active_session['package_id']) : "";
-        header("Location: test.php?section=$section&q=$question_num&type=$test_type$resume_package_param");
-        exit();
+// ============================================================
+// SESSION MANAGEMENT — Consolidated Flow
+// ============================================================
+
+// Helper: restore PHP session from DB row
+function restoreSessionFromDB($db_row) {
+    $_SESSION['test_session'] = $db_row['test_session'];
+    $_SESSION['test_type'] = $db_row['test_type'];
+    $_SESSION['current_section'] = $db_row['current_section'] ?? 'listening';
+    if (!empty($db_row['test_started_at'])) {
+        $_SESSION['test_start_time'] = strtotime($db_row['test_started_at']);
+    }
+    if (!empty($db_row['section_started_at'])) {
+        $_SESSION['section_start_time'] = strtotime($db_row['section_started_at']);
     }
 }
 
-// Initialize Test Session
+function buildResumeUrl($db_row) {
+    $s = $db_row['current_section'] ?? 'listening';
+    $q = max(1, (int)($db_row['current_question'] ?? 1));
+    $t = $db_row['test_type'] ?? 'exam';
+    $pkg = !empty($db_row['package_id']) ? "&package=" . urlencode($db_row['package_id']) : "";
+    return "test.php?section=$s&q=$q&type=$t$pkg";
+}
+
+// ----- STEP 1: START NEW TEST -----
 if ($start_new) {
-    // Payment gate: check if package requires payment
+    // Payment gate for paid packages
     if ($test_type === 'exam' && !empty($package_id)) {
         $pkgPrice = TripayHelper::getPackagePrice($conn, $package_id);
         if ($pkgPrice > 0 && !TripayHelper::hasUserPaid($conn, $_SESSION['user_id'], $package_id)) {
             header("Location: checkout.php?package=" . urlencode($package_id));
             exit();
         }
+        
+        // Check retake limit and expiry
+        $access = isPackageAccessible($_SESSION['user_id'], $package_id);
+        if (!$access['allowed'] && $access['reason'] !== 'unpaid') {
+            $_SESSION['package_error'] = $access['reason'];
+            header("Location: packages.php?error=access_denied");
+            exit();
+        }
     }
 
-    markActiveSessionsAbandoned($_SESSION['user_id'], $package_id);
-
-    // Clear any existing test session to allow fresh start
-    if (isset($_SESSION['test_session'])) {
-        unset($_SESSION['test_session']);
-        unset($_SESSION['test_start_time']);
-        unset($_SESSION['test_type']);
-        unset($_SESSION['current_section']);
-        unset($_SESSION['section_start_time']);
-    }
+    // Abandon ALL active sessions (across all packages) to prevent stale sessions
+    abandonAllActiveSessions($_SESSION['user_id']);
     
+    // Clear PHP session
+    clearTestSessionFromPHP();
+
+    // Create fresh session
     $_SESSION['test_session'] = generateTestSession();
     $_SESSION['test_start_time'] = time();
     $_SESSION['test_type'] = $test_type;
     $_SESSION['current_section'] = $section;
-
+    $_SESSION['section_start_time'] = time();
 
     if ($test_type == 'trial') {
         generateTrialQuestions($_SESSION['test_session'], $_SESSION['user_id'], $section);
@@ -101,9 +109,6 @@ if ($start_new) {
             generateRandomizedQuestions($_SESSION['test_session'], $_SESSION['user_id']);
         }
     }
-
-    // Set section start for timer
-    $_SESSION['section_start_time'] = time();
 
     upsertTestSession(
         $_SESSION['test_session'],
@@ -121,25 +126,59 @@ if ($start_new) {
     exit();
 }
 
-if (!isset($_SESSION['test_session'])) {
+// ----- STEP 2: RESUME OR FIND ACTIVE SESSION -----
+// Check if PHP session is valid and matches the current request
+$need_db_lookup = false;
+
+if (isset($_SESSION['test_session'])) {
+    // PHP session exists — validate it against DB
+    $php_session_row = getTestSessionRow($_SESSION['test_session'], $_SESSION['user_id']);
+    
+    if (!$php_session_row || $php_session_row['status'] !== 'active') {
+        // Session is completed/abandoned/missing — clear it
+        clearTestSessionFromPHP();
+        $need_db_lookup = true;
+    } elseif (!empty($package_id) && ($php_session_row['package_id'] ?? '') !== $package_id) {
+        // PHP session is for a DIFFERENT package than URL requested — don't hijack
+        // Clear PHP session and look for the correct one in DB
+        clearTestSessionFromPHP();
+        $need_db_lookup = true;
+    } else {
+        // PHP session is valid and matches — ensure URL params align
+        $db_section = $php_session_row['current_section'] ?? $section;
+        $db_question = max(1, (int)($php_session_row['current_question'] ?? $question_num));
+        $db_type = $php_session_row['test_type'] ?? $test_type;
+        $db_pkg = $php_session_row['package_id'] ?? null;
+        
+        // If URL params don't match DB state, redirect to correct position
+        if ($section !== $db_section || $question_num !== $db_question || $test_type !== $db_type) {
+            $pkg_param = $db_pkg ? "&package=" . urlencode($db_pkg) : "";
+            header("Location: test.php?section=$db_section&q=$db_question&type=$db_type$pkg_param");
+            exit();
+        }
+    }
+} else {
+    $need_db_lookup = true;
+}
+
+if ($need_db_lookup) {
+    // Try to find active session in DB
     $active_session = getActiveTestSessionRow($_SESSION['user_id'], $package_id);
+    
     if ($active_session) {
-        $_SESSION['test_session'] = $active_session['test_session'];
-        $_SESSION['test_type'] = $active_session['test_type'];
-        $_SESSION['current_section'] = $active_session['current_section'] ?? $section;
-        if (!empty($active_session['test_started_at'])) {
-            $_SESSION['test_start_time'] = strtotime($active_session['test_started_at']);
-        }
-        if (!empty($active_session['section_started_at'])) {
-            $_SESSION['section_start_time'] = strtotime($active_session['section_started_at']);
-        }
-        $section = $active_session['current_section'] ?? $section;
-        $question_num = max(1, (int)($active_session['current_question'] ?? $question_num));
-        $test_type = $active_session['test_type'] ?? $test_type;
-        $resume_package_param = $active_session['package_id'] ? "&package=" . urlencode($active_session['package_id']) : "";
-        header("Location: test.php?section=$section&q=$question_num&type=$test_type$resume_package_param");
+        restoreSessionFromDB($active_session);
+        header("Location: " . buildResumeUrl($active_session));
         exit();
     }
+    
+    // No active session found for this package — check if there's ANY active session
+    if (!empty($package_id)) {
+        // User requested a specific package but no session exists — go to packages
+        header("Location: packages.php");
+        exit();
+    }
+    
+    // No session at all — go to dashboard
     header("Location: index.php");
     exit();
 }

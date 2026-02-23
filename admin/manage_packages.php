@@ -27,6 +27,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $price = (int)$_POST['price'];
         $priority = (int)$_POST['priority'];
         $status = trim($_POST['status']);
+        $max_retakes = (int)($_POST['max_retakes'] ?? 0);
+        $expiry_days = (int)($_POST['expiry_days'] ?? 0);
         
         // Ensure ID is unique and valid
         if (empty($id) || !preg_match('/^[a-zA-Z0-9_-]+$/', $id)) {
@@ -41,8 +43,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $message = "Package ID already exists. Please choose another.";
                 $messageType = "danger";
             } else {
-                $stmt = $conn->prepare("INSERT INTO test_packages (id, name, description, difficulty, tags, price, priority, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-                $stmt->bind_param("sssssiis", $id, $name, $description, $difficulty, $tags, $price, $priority, $status);
+                $stmt = $conn->prepare("INSERT INTO test_packages (id, name, description, difficulty, tags, price, priority, status, max_retakes, expiry_days) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                $stmt->bind_param("sssssiisii", $id, $name, $description, $difficulty, $tags, $price, $priority, $status, $max_retakes, $expiry_days);
                 if ($stmt->execute()) {
                     $message = "Package added successfully.";
                     $messageType = "success";
@@ -61,9 +63,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $price = (int)$_POST['price'];
         $priority = (int)$_POST['priority'];
         $status = trim($_POST['status']);
+        $max_retakes = (int)($_POST['max_retakes'] ?? 0);
+        $expiry_days = (int)($_POST['expiry_days'] ?? 0);
 
-        $stmt = $conn->prepare("UPDATE test_packages SET name = ?, description = ?, difficulty = ?, tags = ?, price = ?, priority = ?, status = ? WHERE id = ?");
-        $stmt->bind_param("ssssiiss", $name, $description, $difficulty, $tags, $price, $priority, $status, $id);
+        $stmt = $conn->prepare("UPDATE test_packages SET name = ?, description = ?, difficulty = ?, tags = ?, price = ?, priority = ?, status = ?, max_retakes = ?, expiry_days = ? WHERE id = ?");
+        $stmt->bind_param("ssssiisiis", $name, $description, $difficulty, $tags, $price, $priority, $status, $max_retakes, $expiry_days, $id);
         if ($stmt->execute()) {
             $message = "Package updated successfully.";
             $messageType = "success";
@@ -228,6 +232,8 @@ if ($res) {
                                     <th>ID / Name</th>
                                     <th>Difficulty</th>
                                     <th>Price</th>
+                                    <th>Retakes</th>
+                                    <th>Expiry</th>
                                     <th>Priority</th>
                                     <th>Status</th>
                                     <th class="text-end px-4">Actions</th>
@@ -253,6 +259,22 @@ if ($res) {
                                                     <span class="price-free">Rp 0 (Free)</span>
                                                 <?php else: ?>
                                                     <span class="price-paid">Rp <?php echo number_format($p['price'], 0, ',', '.'); ?></span>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td>
+                                                <?php $mr = (int)($p['max_retakes'] ?? 0); ?>
+                                                <?php if ($mr === 0): ?>
+                                                    <span class="text-muted">Unlimited</span>
+                                                <?php else: ?>
+                                                    <span class="fw-bold"><?php echo $mr; ?>x</span>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td>
+                                                <?php $ed = (int)($p['expiry_days'] ?? 0); ?>
+                                                <?php if ($ed === 0): ?>
+                                                    <span class="text-muted">Never</span>
+                                                <?php else: ?>
+                                                    <span class="fw-bold"><?php echo $ed; ?> hari</span>
                                                 <?php endif; ?>
                                             </td>
                                             <td><?php echo (int)$p['priority']; ?></td>
@@ -352,6 +374,18 @@ if ($res) {
                                 <input type="text" class="form-control" name="tags" id="pkgTags" placeholder="e.g. listening,full">
                                 <div class="form-text">Comma separated</div>
                             </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Max Retakes</label>
+                                <input type="number" class="form-control" name="max_retakes" id="pkgMaxRetakes" value="0" min="0">
+                                <div class="form-text">0 = unlimited retakes</div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Expiry (hari setelah beli)</label>
+                                <input type="number" class="form-control" name="expiry_days" id="pkgExpiryDays" value="0" min="0">
+                                <div class="form-text">0 = never expires</div>
+                            </div>
                         </div>
                     </div>
                     <div class="modal-footer bg-light">
@@ -383,6 +417,8 @@ if ($res) {
             document.getElementById('pkgDiff').value = 'standard';
             document.getElementById('pkgPrice').value = '0';
             document.getElementById('pkgPriority').value = '0';
+            document.getElementById('pkgMaxRetakes').value = '0';
+            document.getElementById('pkgExpiryDays').value = '0';
         }
 
         function openEditModal(pkg) {
@@ -399,6 +435,8 @@ if ($res) {
             document.getElementById('pkgDiff').value = pkg.difficulty;
             document.getElementById('pkgPriority').value = pkg.priority;
             document.getElementById('pkgTags').value = pkg.tags;
+            document.getElementById('pkgMaxRetakes').value = pkg.max_retakes || 0;
+            document.getElementById('pkgExpiryDays').value = pkg.expiry_days || 0;
             
             packageModal.show();
         }
