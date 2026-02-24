@@ -38,12 +38,12 @@ function getAdminNavigation()
             'description' => 'Import questions from text',
             'group' => 'content'
         ],
-        'bulk_manager.php' => [
-            'icon' => 'fa-database',
-            'title' => 'Bulk Manager',
-            'description' => 'Manage questions and files in bulk',
-            'group' => 'content'
-        ],
+        // 'bulk_manager.php' => [
+        //     'icon' => 'fa-database',
+        //     'title' => 'Bulk Manager',
+        //     'description' => 'Manage questions and files in bulk',
+        //     'group' => 'content'
+        // ],
         'questions_factory.php' => [
             'icon' => 'fa-flask',
             'title' => 'Questions Factory',
@@ -56,24 +56,24 @@ function getAdminNavigation()
             'description' => 'Run required migrations and seed reference examples',
             'group' => 'ai'
         ],
-        'ai_generator_structure.php' => [
-            'icon' => 'fa-sitemap',
-            'title' => 'AI Generator Structure',
-            'description' => 'Generate structure questions with AI',
-            'group' => 'ai'
-        ],
-        'ai_generator_reading.php' => [
-            'icon' => 'fa-magic',
-            'title' => 'AI Generator Reading',
-            'description' => 'Generate reading questions with AI',
-            'group' => 'ai'
-        ],
-        'ai_generator_listening.php' => [
-            'icon' => 'fa-headphones-alt',
-            'title' => 'AI Generator Listening',
-            'description' => 'Generate listening questions with AI',
-            'group' => 'ai'
-        ],
+        // 'ai_generator_structure.php' => [
+        //     'icon' => 'fa-sitemap',
+        //     'title' => 'AI Generator Structure',
+        //     'description' => 'Generate structure questions with AI',
+        //     'group' => 'ai'
+        // ],
+        // 'ai_generator_reading.php' => [
+        //     'icon' => 'fa-magic',
+        //     'title' => 'AI Generator Reading',
+        //     'description' => 'Generate reading questions with AI',
+        //     'group' => 'ai'
+        // ],
+        // 'ai_generator_listening.php' => [
+        //     'icon' => 'fa-headphones-alt',
+        //     'title' => 'AI Generator Listening',
+        //     'description' => 'Generate listening questions with AI',
+        //     'group' => 'ai'
+        // ],
         'test_results.php' => [
             'icon' => 'fa-chart-line',
             'title' => 'Test Results',
