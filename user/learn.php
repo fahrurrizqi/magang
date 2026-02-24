@@ -371,16 +371,20 @@ if ($skill) {
                         <i class="fas fa-headphones text-primary"></i>
                         <?php echo htmlspecialchars($audio['judul'] ?? 'Audio'); ?>
                     </div>
-                    <audio controls id="audioPlayer" style="width:100%;">
-                        <source src="../uploads/audio/<?php echo htmlspecialchars($audio['file_path']); ?>" type="audio/mpeg">
-                    </audio>
-                    <div class="speed-controls">
-                        <span style="font-size:0.75rem; color:#64748b; align-self:center;">Speed:</span>
-                        <?php foreach ([0.5, 0.75, 1, 1.25, 1.5, 2] as $sp): ?>
-                            <button class="speed-btn <?php echo $sp == 1 ? 'active' : ''; ?>"
-                                    onclick="setSpeed(<?php echo $sp; ?>, this)"><?php echo $sp; ?>x</button>
-                        <?php endforeach; ?>
-                    </div>
+                    <?php if (str_contains($audio['file_path'], 'soundcloud.com')): ?>
+                        <iframe width="100%" height="166" scrolling="no" frameborder="no" allow="autoplay" src="https://w.soundcloud.com/player/?url=<?php echo urlencode($audio['file_path']); ?>&color=%232563eb&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false"></iframe>
+                    <?php else: ?>
+                        <audio controls id="audioPlayer" style="width:100%;">
+                            <source src="../uploads/audio/<?php echo htmlspecialchars($audio['file_path']); ?>" type="audio/mpeg">
+                        </audio>
+                        <div class="speed-controls">
+                            <span style="font-size:0.75rem; color:#64748b; align-self:center;">Speed:</span>
+                            <?php foreach ([0.5, 0.75, 1, 1.25, 1.5, 2] as $sp): ?>
+                                <button class="speed-btn <?php echo $sp == 1 ? 'active' : ''; ?>"
+                                        onclick="setSpeed(<?php echo $sp; ?>, this)"><?php echo $sp; ?>x</button>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
 
