@@ -104,6 +104,24 @@ function getAdminNavigation()
             'description' => 'Customize certificate template',
             'group' => 'system'
         ],
+        'manage_packages.php' => [
+            'icon' => 'fa-box',
+            'title' => 'Test Packages',
+            'description' => 'Manage test packages and pricing',
+            'group' => 'content'
+        ],
+        'payment_settings.php' => [
+            'icon' => 'fa-credit-card',
+            'title' => 'Payment Settings',
+            'description' => 'Configure Tripay payment gateway',
+            'group' => 'payment'
+        ],
+        'payments.php' => [
+            'icon' => 'fa-receipt',
+            'title' => 'Payment History',
+            'description' => 'View payment transactions',
+            'group' => 'payment'
+        ],
     ];
 }
 
@@ -122,6 +140,10 @@ function getAdminNavGroups()
         'ai' => [
             'title' => 'AI Tools',
             'order' => 3
+        ],
+        'payment' => [
+            'title' => 'Payment',
+            'order' => 4
         ],
         'analytics' => [
             'title' => 'Analytics',

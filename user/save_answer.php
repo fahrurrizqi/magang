@@ -23,9 +23,19 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 // Get POST data
+$action = $_POST['action'] ?? '';
+$section = isset($_POST['section']) ? trim($_POST['section']) : null;
+
+if ($action === 'log_violation') {
+    $type = isset($_POST['type']) ? trim($_POST['type']) : 'unknown';
+    $count = logTestViolation($_SESSION['test_session'], $_SESSION['user_id'], $type);
+    echo json_encode(['success' => true, 'violation_count' => $count]);
+    exit();
+}
+
+// Get POST data
 $question_id = isset($_POST['question_id']) ? (int)$_POST['question_id'] : 0;
 $answer = isset($_POST['answer']) ? trim($_POST['answer']) : '';
-$section = isset($_POST['section']) ? trim($_POST['section']) : null;
 
 // Validate input
 if ($question_id <= 0 || empty($answer)) {
@@ -40,6 +50,12 @@ if (!in_array($answer, ['A', 'B', 'C', 'D'])) {
 }
 
 try {
+    $remaining_time = getRemainingTimeForSection($_SESSION['test_session'], $_SESSION['user_id'], $section);
+    if ($remaining_time <= 0) {
+        echo json_encode(['success' => false, 'error' => 'Time is up']);
+        exit();
+    }
+
     // Call the centralized helper function
     $success = saveUserAnswer(
         $_SESSION['user_id'], 

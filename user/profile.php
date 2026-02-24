@@ -151,7 +151,11 @@ $user_stats = $stats_stmt->get_result()->fetch_assoc();
             <ul class="tg-nav-links" id="tgNavLinks">
                 <li><a href="index.php"><i class="fas fa-tachometer-alt" style="margin-right:4px"></i> Dashboard</a></li>
                 <li class="divider"></li>
-                <li><a href="packages.php"><i class="fas fa-box-open" style="margin-right:4px"></i> Packages</a></li>
+                <li><a href="my_packages.php"><i class="fas fa-layer-group" style="margin-right:4px"></i> My Packages</a></li>
+                <li class="divider"></li>
+                <li><a href="packages.php"><i class="fas fa-box-open" style="margin-right:4px"></i> Buy Packages</a></li>
+                <li class="divider"></li>
+                <li><a href="transactions.php"><i class="fas fa-receipt" style="margin-right:4px"></i> Transactions</a></li>
                 <li class="divider"></li>
                 <li><a href="profile.php" class="active"><i class="fas fa-user-circle" style="margin-right:4px"></i> Profile</a></li>
                 <li class="divider"></li>

@@ -129,6 +129,29 @@ $create_queries = [
         INDEX `idx_session_section` (`test_session`, `section`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
 
+    // Test sessions
+    "CREATE TABLE `test_sessions` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `test_session` VARCHAR(100) NOT NULL UNIQUE,
+        `user_id` INT NOT NULL,
+        `package_id` VARCHAR(50),
+        `test_type` ENUM('trial', 'exam') DEFAULT 'exam',
+        `status` ENUM('active', 'completed', 'abandoned') DEFAULT 'active',
+        `current_section` VARCHAR(50),
+        `current_question` INT DEFAULT 1,
+        `test_started_at` DATETIME,
+        `section_started_at` DATETIME,
+        `last_activity_at` DATETIME,
+        `violation_count` INT DEFAULT 0,
+        `last_violation_type` VARCHAR(50),
+        `last_violation_at` DATETIME,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX `idx_user_status` (`user_id`, `status`),
+        INDEX `idx_session_user` (`test_session`, `user_id`),
+        INDEX `idx_user_package` (`user_id`, `package_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
     // Jawaban user
     "CREATE TABLE `jawaban_user` (
         `id` INT AUTO_INCREMENT PRIMARY KEY,

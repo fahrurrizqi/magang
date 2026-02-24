@@ -5,9 +5,20 @@ error_reporting(E_ALL);
 session_start();
 require_once 'includes/config.php';
 require_once 'includes/settings.php';
+require_once 'includes/test_helper.php';
 
 $website_title = getWebsiteTitle();
 $website_logo = getWebsiteLogo();
+
+// If user is already logged in, redirect them to the dashboard
+if (isset($_SESSION['user_id'])) {
+    if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin') {
+        header("Location: admin/index.php");
+    } else {
+        header("Location: user/index.php");
+    }
+    exit();
+}
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $username = $_POST['username'];
@@ -31,7 +42,25 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             if ($user['role'] === 'admin') {
                 header("Location: admin/index.php");
             } else {
-                header("Location: user/index.php");
+                $active_session = getLatestActiveTestSessionRow($_SESSION['user_id']);
+                if ($active_session) {
+                    $_SESSION['test_session'] = $active_session['test_session'];
+                    $_SESSION['test_type'] = $active_session['test_type'];
+                    $_SESSION['current_section'] = $active_session['current_section'] ?? 'listening';
+                    if (!empty($active_session['test_started_at'])) {
+                        $_SESSION['test_start_time'] = strtotime($active_session['test_started_at']);
+                    }
+                    if (!empty($active_session['section_started_at'])) {
+                        $_SESSION['section_start_time'] = strtotime($active_session['section_started_at']);
+                    }
+                    $resume_section = $active_session['current_section'] ?? 'listening';
+                    $resume_question = max(1, (int)($active_session['current_question'] ?? 1));
+                    $resume_type = $active_session['test_type'] ?? 'exam';
+                    $resume_package_param = $active_session['package_id'] ? "&package=" . urlencode($active_session['package_id']) : "";
+                    header("Location: user/test.php?section=$resume_section&q=$resume_question&type=$resume_type$resume_package_param");
+                } else {
+                    header("Location: user/index.php");
+                }
             }
             exit();
         } else {

@@ -272,9 +272,15 @@ try {
                 <a href="#trial-sections" class="btn-tg-primary btn-tg-lg" style="background:rgba(255,255,255,0.15); border:1.5px solid rgba(255,255,255,0.3);">
                     <i class="fas fa-play" style="margin-right:0.4rem"></i> Start Free Trial
                 </a>
-                <a href="register.php" class="btn-tg-primary btn-tg-lg">
-                    <i class="fas fa-user-plus" style="margin-right:0.4rem"></i> Register for Full Access
-                </a>
+                <?php if ($is_logged_in): ?>
+                    <a href="user/packages.php" class="btn-tg-primary btn-tg-lg">
+                        <i class="fas fa-box-open" style="margin-right:0.4rem"></i> View Full Packages
+                    </a>
+                <?php else: ?>
+                    <a href="register.php" class="btn-tg-primary btn-tg-lg">
+                        <i class="fas fa-user-plus" style="margin-right:0.4rem"></i> Register for Full Access
+                    </a>
+                <?php endif; ?>
             </div>
         </div>
     </div>
@@ -518,7 +524,7 @@ try {
         </div>
     </footer>
 
-    <!-- Sample Questions Modal -->
+    <!-- Interactive Quiz Modal -->
     <div class="modal fade" id="sampleModal" tabindex="-1">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
@@ -531,7 +537,32 @@ try {
                 </div>
                 <div class="modal-footer" style="border-top: 1px solid var(--tg-border);">
                     <button type="button" class="btn-tg-outline" data-bs-dismiss="modal">Close</button>
-                    <a href="register.php" class="btn-tg-primary">Register for Full Access</a>
+                    <button type="button" class="btn-tg-primary" id="submitQuizBtn" onclick="submitQuiz()" style="display:none;">
+                        <i class="fas fa-check-circle" style="margin-right:0.4rem"></i> Submit Answers
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Modal -->
+    <div class="modal fade" id="resultModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header tg-modal-header">
+                    <h5 class="modal-title" style="color:#fff;"><i class="fas fa-chart-bar" style="margin-right:0.5rem"></i> Trial Result Analysis</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="resultModalBody">
+                    <!-- Results will be loaded here -->
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid var(--tg-border);">
+                    <button type="button" class="btn-tg-outline" data-bs-dismiss="modal">Close</button>
+                    <?php if (!$is_logged_in): ?>
+                        <a href="register.php" class="btn-tg-primary"><i class="fas fa-user-plus" style="margin-right:0.4rem"></i> Register for Full Test</a>
+                    <?php else: ?>
+                        <a href="user/packages.php" class="btn-tg-primary"><i class="fas fa-box-open" style="margin-right:0.4rem"></i> View Full Packages</a>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -545,23 +576,283 @@ try {
             navbar.classList.toggle('scrolled', window.scrollY > 30);
         });
 
-        // Show sample questions in modal
+        // ===== TOEFL ITP CONVERSION TABLES (from test_helper.php) =====
+        const listeningTable = {0:24,1:25,2:26,3:27,4:28,5:29,6:30,7:32,8:34,9:35,10:37,11:38,12:39,13:41,14:42,15:43,16:44,17:45,18:46,19:47,20:48,21:49,22:49,23:50,24:51,25:52,26:52,27:53,28:54,29:54,30:55,31:56,32:57,33:57,34:58,35:59,36:60,37:61,38:62,39:63,40:63,41:64,42:65,43:66,44:66,45:67,46:67,47:68,48:68,49:68,50:68};
+        const structureTable = {0:20,1:21,2:22,3:23,4:25,5:26,6:27,7:29,8:31,9:33,10:35,11:37,12:38,13:40,14:41,15:42,16:43,17:44,18:45,19:46,20:47,21:48,22:49,23:50,24:51,25:52,26:53,27:54,28:55,29:56,30:57,31:58,32:59,33:60,34:61,35:63,36:65,37:67,38:68,39:68,40:68};
+        const readingTable  = {0:21,1:22,2:23,3:23,4:24,5:25,6:26,7:27,8:28,9:28,10:29,11:30,12:31,13:32,14:34,15:35,16:36,17:37,18:38,19:39,20:40,21:41,22:42,23:43,24:43,25:44,26:45,27:46,28:46,29:47,30:48,31:48,32:49,33:50,34:51,35:52,36:52,37:53,38:54,39:54,40:55,41:56,42:57,43:58,44:59,45:60,46:61,47:63,48:64,49:66,50:67};
+
+        // Questions data
+        const questions = {
+            listening: <?php echo json_encode($sample_listening); ?>,
+            structure: <?php echo json_encode($sample_structure); ?>,
+            reading: <?php echo json_encode(
+                ($sample_reading && $sample_reading->num_rows > 0) 
+                    ? (function() use ($sample_reading) { 
+                        $sample_reading->data_seek(0); 
+                        $arr = []; 
+                        while($r = $sample_reading->fetch_assoc()) $arr[] = $r; 
+                        return $arr; 
+                    })() 
+                    : []
+            ); ?>
+        };
+
+        let currentSection = null;
+        let userAnswers = { listening: {}, structure: {}, reading: {} };
+
+        function getScoreLevel(score) {
+            if (score >= 600) return { label: 'Excellent', color: '#16a34a', desc: 'University level proficiency' };
+            if (score >= 550) return { label: 'Good', color: '#2563eb', desc: 'Advanced proficiency' };
+            if (score >= 500) return { label: 'Fair', color: '#d97706', desc: 'Intermediate proficiency' };
+            if (score >= 450) return { label: 'Limited', color: '#ea580c', desc: 'Basic proficiency' };
+            return { label: 'Weak', color: '#dc2626', desc: 'Elementary proficiency' };
+        }
+
+        // Show interactive quiz
         function showSampleQuestions(section) {
+            currentSection = section;
             const modal = new bootstrap.Modal(document.getElementById('sampleModal'));
             const modalTitle = document.getElementById('sampleModalTitle');
             const modalBody = document.getElementById('sampleModalBody');
+            const submitBtn = document.getElementById('submitQuizBtn');
 
             const titles = {
-                'listening': 'Listening Comprehension Sample Questions',
-                'structure': 'Structure & Written Expression Sample Questions',
-                'reading': 'Reading Comprehension Sample Questions'
+                'listening': 'Listening Comprehension',
+                'structure': 'Structure & Written Expression',
+                'reading': 'Reading Comprehension'
             };
-            modalTitle.textContent = titles[section];
+            const icons = { 'listening': 'headphones', 'structure': 'spell-check', 'reading': 'book-open' };
+            modalTitle.innerHTML = `<i class="fas fa-${icons[section]}" style="margin-right:0.5rem"></i> ${titles[section]} — Answer the Questions`;
 
-            const sampleContent = document.getElementById(section + '-samples').innerHTML;
-            modalBody.innerHTML = sampleContent;
+            let html = `<p class="text-muted mb-3" style="font-size:0.9rem;">Select the best answer for each question. Click <strong>Submit Answers</strong> when done.</p>`;
+            const qs = questions[section];
 
+            if (!qs || qs.length === 0) {
+                html = `<div class="tg-alert info"><i class="fas fa-info-circle" style="margin-right:0.4rem"></i> No questions available for this section. Please register for full access.</div>`;
+                submitBtn.style.display = 'none';
+            } else {
+                qs.forEach((q, i) => {
+                    const qText = q.pertanyaan;
+                    const passage = q.passage || '';
+                    const existingAnswer = userAnswers[section][i] || '';
+                    html += `<div class="sample-question" id="q-${section}-${i}">`;
+                    html += `<h6>Question ${i + 1}</h6>`;
+                    if (passage) {
+                        html += `<div style="background:#fff; border-left:3px solid var(--tg-blue); padding:0.75rem; margin-bottom:0.75rem; border-radius:6px; font-size:0.88rem; max-height:200px; overflow-y:auto;">
+                            <strong>Reading Passage:</strong><br>${passage.substring(0, 400)}${passage.length > 400 ? '...' : ''}
+                        </div>`;
+                    }
+                    html += `<p><strong>${qText}</strong></p>`;
+                    ['A', 'B', 'C', 'D'].forEach(opt => {
+                        const optKey = 'opsi_' + opt.toLowerCase();
+                        const checked = existingAnswer === opt ? 'checked' : '';
+                        html += `<div class="form-check" style="padding:0.3rem 0; padding-left:1.5rem;">
+                            <input class="form-check-input" type="radio" name="trial_q_${section}_${i}" id="q_${section}_${i}_${opt}" value="${opt}" ${checked} onchange="userAnswers['${section}'][${i}]='${opt}'">
+                            <label class="form-check-label" for="q_${section}_${i}_${opt}" style="cursor:pointer;">(${opt}) ${q[optKey]}</label>
+                        </div>`;
+                    });
+                    html += `</div>`;
+                });
+                submitBtn.style.display = 'inline-block';
+            }
+
+            modalBody.innerHTML = html;
             modal.show();
+        }
+
+        // Submit quiz and show results
+        function submitQuiz() {
+            // Gather all answers from all sections that have been answered
+            let listeningCorrect = 0, structureCorrect = 0, readingCorrect = 0;
+            let listeningTotal = questions.listening.length;
+            let structureTotal = questions.structure.length;
+            let readingTotal = questions.reading.length;
+            let totalAnswered = 0;
+
+            // Check listening
+            questions.listening.forEach((q, i) => {
+                if (userAnswers.listening[i]) {
+                    totalAnswered++;
+                    if (userAnswers.listening[i] === q.jawaban_benar) listeningCorrect++;
+                }
+            });
+            // Check structure
+            questions.structure.forEach((q, i) => {
+                if (userAnswers.structure[i]) {
+                    totalAnswered++;
+                    if (userAnswers.structure[i] === q.jawaban_benar) structureCorrect++;
+                }
+            });
+            // Check reading
+            questions.reading.forEach((q, i) => {
+                if (userAnswers.reading[i]) {
+                    totalAnswered++;
+                    if (userAnswers.reading[i] === q.jawaban_benar) readingCorrect++;
+                }
+            });
+
+            // Check if current section has any answers
+            const currentAnswers = userAnswers[currentSection];
+            const currentQs = questions[currentSection];
+            let currentSectionAnswered = 0;
+            for (let key in currentAnswers) {
+                if (currentAnswers[key]) currentSectionAnswered++;
+            }
+            if (currentSectionAnswered === 0) {
+                alert('Please answer at least one question before submitting.');
+                return;
+            }
+
+            // Close quiz modal
+            bootstrap.Modal.getInstance(document.getElementById('sampleModal')).hide();
+
+            // Calculate TOEFL scores using official conversion tables
+            // Scale up from sample (3 questions) to full test proportionally
+            const lScale = Math.round((listeningCorrect / Math.max(listeningTotal, 1)) * 50);
+            const sScale = Math.round((structureCorrect / Math.max(structureTotal, 1)) * 40);
+            const rScale = Math.round((readingCorrect / Math.max(readingTotal, 1)) * 50);
+
+            const lScore = listeningTable[Math.min(lScale, 50)] || 24;
+            const sScore = structureTable[Math.min(sScale, 40)] || 20;
+            const rScore = readingTable[Math.min(rScale, 50)] || 21;
+            const totalScore = Math.round((lScore + sScore + rScore) * 10 / 3);
+
+            const level = getScoreLevel(totalScore);
+
+            // Build detailed results
+            let resultHtml = `
+                <div style="text-align:center; margin-bottom:2rem;">
+                    <div style="width:140px; height:140px; border-radius:50%; background:linear-gradient(135deg, var(--tg-dark), var(--tg-blue)); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; margin:0 auto 1rem; box-shadow:0 8px 25px rgba(30,64,175,0.3);">
+                        <span style="font-size:2.2rem; font-weight:800; line-height:1;">${totalScore}</span>
+                        <span style="font-size:0.7rem; opacity:0.8;">/ 677</span>
+                    </div>
+                    <span style="display:inline-block; background:${level.color}; color:#fff; padding:0.3rem 1rem; border-radius:20px; font-weight:600; font-size:0.85rem;">
+                        ${level.label} — ${level.desc}
+                    </span>
+                </div>
+
+                <h5 style="font-weight:700; margin-bottom:1rem; color:var(--tg-text);"><i class="fas fa-chart-bar" style="margin-right:0.4rem; color:var(--tg-blue);"></i> Section Breakdown</h5>
+                <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:0.75rem; margin-bottom:1.5rem;">
+                    ${buildSectionCard('Listening', 'headphones', '#2563eb', listeningCorrect, listeningTotal, lScore, lScale, 50)}
+                    ${buildSectionCard('Structure', 'spell-check', '#d97706', structureCorrect, structureTotal, sScore, sScale, 40)}
+                    ${buildSectionCard('Reading', 'book-open', '#16a34a', readingCorrect, readingTotal, rScore, rScale, 50)}
+                </div>
+
+                <h5 style="font-weight:700; margin-bottom:1rem; color:var(--tg-text);"><i class="fas fa-clipboard-check" style="margin-right:0.4rem; color:var(--tg-blue);"></i> Answer Review</h5>
+                ${buildAnswerReview()}
+
+                <h5 style="font-weight:700; margin:1.5rem 0 1rem; color:var(--tg-text);"><i class="fas fa-lightbulb" style="margin-right:0.4rem; color:#d97706;"></i> Recommendations</h5>
+                ${buildRecommendations(lScore, sScore, rScore, totalScore)}
+
+                <div style="background:linear-gradient(135deg, var(--tg-dark), var(--tg-blue)); color:#fff; padding:1.5rem; border-radius:12px; text-align:center; margin-top:1.5rem;">
+                    <h5 style="color:#fff; margin-bottom:0.5rem;"><i class="fas fa-info-circle" style="margin-right:0.4rem;"></i> Note</h5>
+                    <p style="opacity:0.9; margin:0; font-size:0.9rem;">
+                        This is a <strong>predictive estimate</strong> based on ${totalAnswered} sample questions only. 
+                        The actual TOEFL ITP exam has <strong>140 questions</strong> (50 Listening + 40 Structure + 50 Reading). 
+                        Take the full simulation for an accurate score.
+                    </p>
+                </div>
+            `;
+
+            document.getElementById('resultModalBody').innerHTML = resultHtml;
+
+            setTimeout(() => {
+                new bootstrap.Modal(document.getElementById('resultModal')).show();
+            }, 400);
+        }
+
+        function buildSectionCard(name, icon, color, correct, total, score, scaled, maxQ) {
+            const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+            return `<div style="background:var(--tg-surface-alt); border:1px solid var(--tg-border); border-radius:12px; padding:1rem; border-left:4px solid ${color}; text-align:center;">
+                <i class="fas fa-${icon}" style="font-size:1.3rem; color:${color}; margin-bottom:0.5rem; display:block;"></i>
+                <h6 style="font-weight:700; margin:0 0 0.25rem; font-size:0.85rem;">${name}</h6>
+                <div style="font-size:1.6rem; font-weight:800; color:${color}; line-height:1;">${score}</div>
+                <small style="color:var(--tg-text-muted);">${correct}/${total} correct (${pct}%)</small><br>
+                <small style="color:var(--tg-text-muted); font-size:0.7rem;">Projected: ${scaled}/${maxQ}</small>
+            </div>`;
+        }
+
+        function buildAnswerReview() {
+            let html = '';
+            const sections = [
+                { key: 'listening', label: 'Listening', icon: 'headphones', color: '#2563eb' },
+                { key: 'structure', label: 'Structure', icon: 'spell-check', color: '#d97706' },
+                { key: 'reading', label: 'Reading', icon: 'book-open', color: '#16a34a' }
+            ];
+
+            sections.forEach(sec => {
+                const qs = questions[sec.key];
+                if (!qs || qs.length === 0) return;
+                const answered = Object.keys(userAnswers[sec.key]).length > 0;
+                if (!answered) return;
+
+                html += `<div style="margin-bottom:1rem;">
+                    <h6 style="color:${sec.color}; font-weight:700;"><i class="fas fa-${sec.icon}" style="margin-right:0.4rem;"></i> ${sec.label}</h6>`;
+
+                qs.forEach((q, i) => {
+                    const ua = userAnswers[sec.key][i];
+                    const correct = q.jawaban_benar;
+                    const isCorrect = ua === correct;
+                    const statusIcon = !ua ? '⏭️' : isCorrect ? '✅' : '❌';
+                    const statusColor = !ua ? '#94a3b8' : isCorrect ? '#16a34a' : '#dc2626';
+
+                    html += `<div style="background:var(--tg-surface-alt); border-radius:8px; padding:0.75rem; margin-bottom:0.5rem; border-left:3px solid ${statusColor}; font-size:0.88rem;">
+                        <strong>Q${i + 1}:</strong> ${statusIcon} `;
+                    if (!ua) {
+                        html += `<span style="color:#94a3b8;">Not answered</span>`;
+                    } else if (isCorrect) {
+                        html += `<span style="color:#16a34a;">Correct (${ua})</span>`;
+                    } else {
+                        html += `<span style="color:#dc2626;">Your answer: ${ua}</span> → <span style="color:#16a34a;">Correct: ${correct}</span>`;
+                    }
+                    html += `</div>`;
+                });
+                html += `</div>`;
+            });
+
+            return html || '<p class="text-muted">No answers to review.</p>';
+        }
+
+        function buildRecommendations(lScore, sScore, rScore, totalScore) {
+            let recs = [];
+
+            if (totalScore < 350) {
+                recs.push({ icon: 'book', text: '<strong>Foundation Building:</strong> Focus on basic English vocabulary and grammar fundamentals before tackling TOEFL-specific preparation.' });
+            }
+
+            // Section-specific recommendations
+            if (lScore < 45) {
+                recs.push({ icon: 'headphones', text: '<strong>Listening:</strong> Practice listening to English podcasts, news broadcasts, and academic lectures daily. Focus on understanding main ideas and supporting details.' });
+            } else if (lScore < 55) {
+                recs.push({ icon: 'headphones', text: '<strong>Listening:</strong> Good foundation! Practice note-taking while listening to academic content. Focus on inference questions and implied meanings.' });
+            }
+
+            if (sScore < 45) {
+                recs.push({ icon: 'spell-check', text: '<strong>Structure:</strong> Review core English grammar rules: subject-verb agreement, verb tenses, conditionals, and relative clauses.' });
+            } else if (sScore < 55) {
+                recs.push({ icon: 'spell-check', text: '<strong>Structure:</strong> Focus on advanced grammar patterns: parallel structure, subjunctive mood, and complex sentence constructions.' });
+            }
+
+            if (rScore < 45) {
+                recs.push({ icon: 'book-open', text: '<strong>Reading:</strong> Build vocabulary through daily reading of academic texts. Practice identifying main ideas and topic sentences.' });
+            } else if (rScore < 55) {
+                recs.push({ icon: 'book-open', text: '<strong>Reading:</strong> Practice speed reading techniques and work on inference-based questions. Focus on understanding author\'s purpose and tone.' });
+            }
+
+            if (totalScore >= 550) {
+                recs.push({ icon: 'star', text: '<strong>Excellent Progress!</strong> Maintain your skills with regular practice tests. Focus on time management to maximize your score on test day.' });
+            }
+
+            if (recs.length === 0) {
+                recs.push({ icon: 'check-circle', text: '<strong>Overall:</strong> Keep practicing across all three sections to maintain and improve your score.' });
+            }
+
+            return recs.map(r => `
+                <div style="display:flex; gap:0.75rem; align-items:flex-start; background:var(--tg-surface-alt); border:1px solid var(--tg-border); border-radius:10px; padding:0.75rem; margin-bottom:0.5rem;">
+                    <i class="fas fa-${r.icon}" style="color:var(--tg-blue); margin-top:3px; min-width:18px;"></i>
+                    <span style="font-size:0.88rem;">${r.text}</span>
+                </div>
+            `).join('');
         }
 
         // Smooth scrolling for anchor links
