@@ -332,16 +332,10 @@ try {
 
                 <div style="margin-bottom:1rem;">
                     <small style="font-weight:700; display:block; margin-bottom:0.25rem; font-size:0.8rem;">Audio 1 (For Questions 1-2):</small>
-                    <audio controls style="width:100%; height:30px;">
-                        <source src="uploads/audio/trial_listening_1.wav" type="audio/wav">
-                        Your browser does not support the audio element.
-                    </audio>
+                    <iframe width="100%" height="80" scrolling="no" frameborder="no" allow="autoplay; encrypted-media" src="https://w.soundcloud.com/player/?url=<?php echo urlencode('https://soundcloud.com/johan-194008712/686b16d9f3ea0-1'); ?>&color=%232563eb&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false&sharing=false&like=false&show_playcount=false&visual=false" style="border-radius:6px; margin-bottom: 0.5rem;"></iframe>
 
                     <small style="font-weight:700; display:block; margin:0.5rem 0 0.25rem; font-size:0.8rem;">Audio 2 (For Question 3):</small>
-                    <audio controls style="width:100%; height:30px;">
-                        <source src="uploads/audio/trial_listening_2.wav" type="audio/wav">
-                        Your browser does not support the audio element.
-                    </audio>
+                    <iframe width="100%" height="80" scrolling="no" frameborder="no" allow="autoplay; encrypted-media" src="https://w.soundcloud.com/player/?url=<?php echo urlencode('https://soundcloud.com/johan-194008712/686b0ffde803b-2'); ?>&color=%232563eb&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false&sharing=false&like=false&show_playcount=false&visual=false" style="border-radius:6px;"></iframe>
                 </div>
 
                 <div class="tg-mt-auto">

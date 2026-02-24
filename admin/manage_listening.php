@@ -27,8 +27,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $transcript = trim($_POST['transcript']);
             $file_path = '';
 
-            // Handle file upload
-            if (isset($_FILES['audio_file']) && $_FILES['audio_file']['error'] == 0) {
+            // Handle file upload or SoundCloud URL
+            $soundcloud_url = trim($_POST['soundcloud_url'] ?? '');
+            if (!empty($soundcloud_url)) {
+                // Strip query parameters for cleaner URLs (e.g. ?si=...&utm_source=...)
+                $parsed_url = parse_url($soundcloud_url);
+                $file_path = $parsed_url['scheme'] . '://' . $parsed_url['host'] . $parsed_url['path'];
+            } elseif (isset($_FILES['audio_file']) && $_FILES['audio_file']['error'] == 0) {
                 $upload_dir = '../uploads/audio/';
                 $file_extension = strtolower(pathinfo($_FILES['audio_file']['name'], PATHINFO_EXTENSION));
                 $allowed_extensions = ['mp3', 'wav', 'ogg'];
@@ -62,9 +67,26 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $tipe_part = $_POST['tipe_part'];
             $transcript = trim($_POST['transcript']);
 
-            // Handle file upload for edit
+            // Handle file upload or SoundCloud update for edit
             $file_path_update = '';
-            if (isset($_FILES['audio_file']) && $_FILES['audio_file']['error'] == 0) {
+            $soundcloud_url = trim($_POST['soundcloud_url'] ?? '');
+            
+            if (!empty($soundcloud_url)) {
+                // Strip query parameters for cleaner URLs
+                $parsed_url = parse_url($soundcloud_url);
+                $clean_url = $parsed_url['scheme'] . '://' . $parsed_url['host'] . $parsed_url['path'];
+                
+                $file_path = $conn->real_escape_string($clean_url);
+                $file_path_update = ", file_path = '$file_path'";
+                
+                // Optional: Delete old physical file if switching to SoundCloud
+                $old_file_query = $conn->query("SELECT file_path FROM audio_listening WHERE id_audio = $id_audio");
+                if ($old_file_query && $old_file = $old_file_query->fetch_assoc()) {
+                    if (!empty($old_file['file_path']) && !str_contains($old_file['file_path'], 'soundcloud.com') && file_exists('../uploads/audio/' . $old_file['file_path'])) {
+                        unlink('../uploads/audio/' . $old_file['file_path']);
+                    }
+                }
+            } elseif (isset($_FILES['audio_file']) && $_FILES['audio_file']['error'] == 0) {
                 $upload_dir = '../uploads/audio/';
                 $file_extension = strtolower(pathinfo($_FILES['audio_file']['name'], PATHINFO_EXTENSION));
                 $allowed_extensions = ['mp3', 'wav', 'ogg'];
@@ -76,7 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                         // Delete old file if exists
                         $old_file_query = $conn->query("SELECT file_path FROM audio_listening WHERE id_audio = $id_audio");
                         if ($old_file_query && $old_file = $old_file_query->fetch_assoc()) {
-                            if (!empty($old_file['file_path']) && file_exists($upload_dir . $old_file['file_path'])) {
+                            if (!empty($old_file['file_path']) && !str_contains($old_file['file_path'], 'soundcloud.com') && file_exists($upload_dir . $old_file['file_path'])) {
                                 unlink($upload_dir . $old_file['file_path']);
                             }
                         }
@@ -130,8 +152,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $transcript = trim($_POST['transcript']);
             $file_path = '';
 
-            // Handle file upload
-            if (isset($_FILES['audio_file']) && $_FILES['audio_file']['error'] == 0) {
+            // Handle file upload or SoundCloud URL
+            $soundcloud_url = trim($_POST['soundcloud_url'] ?? '');
+            if (!empty($soundcloud_url)) {
+                // Strip query parameters for cleaner URLs
+                $parsed_url = parse_url($soundcloud_url);
+                $file_path = $parsed_url['scheme'] . '://' . $parsed_url['host'] . $parsed_url['path'];
+            } elseif (isset($_FILES['audio_file']) && $_FILES['audio_file']['error'] == 0) {
                 $upload_dir = '../uploads/audio/';
                 $file_extension = strtolower(pathinfo($_FILES['audio_file']['name'], PATHINFO_EXTENSION));
                 $allowed_extensions = ['mp3', 'wav', 'ogg'];
@@ -213,7 +240,7 @@ if (isset($_GET['delete_audio'])) {
     // Get file path before deleting
     $file_query = $conn->query("SELECT file_path FROM audio_listening WHERE id_audio = $id");
     if ($file_query && $file_data = $file_query->fetch_assoc()) {
-        if (!empty($file_data['file_path']) && file_exists('../uploads/audio/' . $file_data['file_path'])) {
+        if (!empty($file_data['file_path']) && !str_contains($file_data['file_path'], 'soundcloud.com') && file_exists('../uploads/audio/' . $file_data['file_path'])) {
             unlink('../uploads/audio/' . $file_data['file_path']);
         }
     }
@@ -495,8 +522,13 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                         <option value="C" <?php echo $edit_audio['tipe_part'] == 'C' ? 'selected' : ''; ?>>Part C - Talks/Lectures</option>
                                     </select>
                                 </div>
-                                <div class="col-12">
-                                    <label class="form-label fw-medium text-secondary">Audio File (Optional)</label>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-medium text-secondary">SoundCloud URL (Optional)</label>
+                                    <input type="url" name="soundcloud_url" class="form-control" placeholder="https://soundcloud.com/..." value="<?php echo str_contains($edit_audio['file_path'], 'soundcloud.com') ? htmlspecialchars($edit_audio['file_path']) : ''; ?>">
+                                    <div class="form-text mt-1">Paste a full SoundCloud track URL here. This overrides any uploaded file.</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-medium text-secondary">Audio File (.mp3)</label>
                                     <input type="file" name="audio_file" class="form-control" accept=".mp3,.wav,.ogg">
                                     <?php if (!empty($edit_audio['file_path'])): ?>
                                         <div class="mt-2 text-muted small"><i class="fas fa-file-audio me-1"></i> Current file: <?php echo htmlspecialchars($edit_audio['file_path']); ?></div>
@@ -629,9 +661,13 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                     <?php if (!empty($manage_audio['file_path'])): ?>
                                         <div class="bg-white p-3 rounded border">
                                             <div class="mb-2 small fw-bold text-muted">Audio Preview</div>
-                                            <audio controls class="w-100">
-                                                <source src="../uploads/audio/<?php echo htmlspecialchars($manage_audio['file_path']); ?>" type="audio/mpeg">
-                                            </audio>
+                                            <?php if (str_contains($manage_audio['file_path'], 'soundcloud.com')): ?>
+                                                <iframe width="100%" height="166" scrolling="no" frameborder="no" allow="autoplay; encrypted-media" src="https://w.soundcloud.com/player/?url=<?php echo urlencode($manage_audio['file_path']); ?>&color=%232563eb&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false&sharing=false&like=false&show_playcount=false&visual=false"></iframe>
+                                            <?php else: ?>
+                                                <audio controls class="w-100">
+                                                    <source src="../uploads/audio/<?php echo htmlspecialchars($manage_audio['file_path']); ?>" type="audio/mpeg">
+                                                </audio>
+                                            <?php endif; ?>
                                         </div>
                                     <?php endif; ?>
                                 </div>
@@ -729,7 +765,11 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                             </select>
                                         </div>
                                         <div class="mb-3">
-                                            <label class="form-label small fw-bold">File</label>
+                                            <label class="form-label small fw-bold">SoundCloud URL (Optional)</label>
+                                            <input type="url" name="soundcloud_url" class="form-control" placeholder="https://soundcloud.com/...">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-bold">OR File (.mp3)</label>
                                             <input type="file" name="audio_file" class="form-control" accept=".mp3,.wav,.ogg">
                                         </div>
                                         <div>
@@ -808,7 +848,9 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                             </span>
                                         </td>
                                         <td>
-                                            <?php if (!empty($row['file_path'])): ?>
+                                            <?php if (str_contains($row['file_path'], 'soundcloud.com')): ?>
+                                                <span class="badge bg-primary text-white"><i class="fab fa-soundcloud me-1"></i> SoundCloud</span>
+                                            <?php elseif (!empty($row['file_path'])): ?>
                                                 <i class="fas fa-volume-up text-secondary" title="<?php echo htmlspecialchars($row['file_path']); ?>"></i>
                                             <?php else: ?>
                                                 <span class="text-muted">-</span>

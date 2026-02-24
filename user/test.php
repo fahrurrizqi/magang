@@ -843,11 +843,15 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                         </div>
 
                         <?php if (!empty($audio['file_path'])): ?>
-                            <audio controls class="w-100" style="width: 100%; border-radius: 8px;">
-                                <source src="../uploads/audio/<?php echo htmlspecialchars($audio['file_path']); ?>"
-                                    type="audio/mpeg">
-                                Your browser does not support the audio element.
-                            </audio>
+                            <?php if (str_contains($audio['file_path'], 'soundcloud.com')): ?>
+                                <iframe width="100%" height="166" scrolling="no" frameborder="no" allow="autoplay; encrypted-media" src="https://w.soundcloud.com/player/?url=<?php echo urlencode($audio['file_path']); ?>&color=%232563eb&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false&sharing=false&like=false&show_playcount=false&visual=false"></iframe>
+                            <?php else: ?>
+                                <audio controls class="w-100" style="width: 100%; border-radius: 8px;">
+                                    <source src="../uploads/audio/<?php echo htmlspecialchars($audio['file_path']); ?>"
+                                        type="audio/mpeg">
+                                    Your browser does not support the audio element.
+                                </audio>
+                            <?php endif; ?>
                         <?php endif; ?>
 
                         <?php if ($is_new_audio): ?>
@@ -995,6 +999,10 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
         });
 
         window.addEventListener('blur', () => {
+            // Ignore blur if the user clicked into an iframe (like the SoundCloud player)
+            if (document.activeElement && document.activeElement.tagName === 'IFRAME') {
+                return;
+            }
             reportViolation('window_blur');
         });
 
@@ -1015,7 +1023,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
 
         document.addEventListener('contextmenu', (e) => {
             e.preventDefault();
-            reportViolation('contextmenu');
+            // We just prevent right-click without aggressively reporting it as a violation
         });
 
         // Option Selection with Auto-Save
