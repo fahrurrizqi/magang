@@ -36,11 +36,11 @@ if (getenv('MYSQLHOST')) {
     $db_port = '3306'; // Default MySQL port
 } else {
     // branch production (osee/develop)
-    // $db_host = 'localhost';
-    // $db_port = '3306';
-    // $db_user = 'oseecoid_itp';
-    // $db_pass = 'vG_M6ANKnZF^`]+9))';
-    // $db_name = 'oseecoid_itp';
+    $db_host = 'localhost';
+    $db_port = '3306';
+    $db_user = 'oseecoid_itp';
+    $db_pass = 'vG_M6ANKnZF^`]+9))';
+    $db_name = 'oseecoid_itp';
 
     // branch halokak
     // $db_host = 'localhost';
@@ -48,13 +48,6 @@ if (getenv('MYSQLHOST')) {
     // $db_user = 'halokakc_toeflItp';
     // $db_pass = 'p3]7[iLS`L%LhgfV&<';
     // $db_name = 'halokakc_toeflItp';
-
-    // branch localhost
-    $db_host = 'localhost';
-    $db_port = '3307';
-    $db_user = 'root'; // Updated to common default
-    $db_pass = '';      // Updated to common default
-    $db_name = 'halokak_itp'; // Matches docker-compose
 }
 
 // Create connection with explicit parameters
