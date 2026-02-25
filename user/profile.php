@@ -353,7 +353,7 @@ $user_stats = $stats_stmt->get_result()->fetch_assoc();
         </div>
         <div class="tg-footer-copyright">
             <span>&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved.</span>
-            <span>Developed with <span style="color:#ef4444">❤️</span> by <a href="https://google.com" target="_blank">Jogja dev</a></span>
+            <span>Developed with <span style="color:#ef4444">❤️</span> by <a href="https://google.com" target="_blank">Osee Digital</a></span>
         </div>
     </footer>
 
