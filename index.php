@@ -1147,7 +1147,9 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
             <div class="tg-footer-col">
                 <h6>Support</h6>
                 <a href="#faq">FAQ</a>
-                <a href="#features">Features</a>
+                <a href="contact.php">Contact</a>
+                <a href="privacy.php">Privacy Policy</a>
+                <a href="terms.php">Terms of Service</a>
             </div>
         </div>
 
@@ -1157,9 +1159,9 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
                 <?php echo htmlspecialchars($website_title); ?>
             </div>
             <div class="tg-footer-links">
-                <a href="#faq">FAQ</a>
-                <a href="#features">Features</a>
-                <a href="trial.php">Free Trial</a>
+                <a href="privacy.php">Privacy</a>
+                <a href="terms.php">Terms</a>
+                <a href="contact.php">Contact</a>
             </div>
         </div>
 
@@ -1168,7 +1170,7 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
         </div>
 
         <div class="tg-footer-copyright">
-            <span>&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved. | Developed with ❤️ by <a href="https://google.com" target="_blank">Jogja dev</a></span>
+            <span>&copy; 2025 <?php echo htmlspecialchars($website_title); ?>. All rights reserved. | Developed with ❤️ by <a href="https://google.com" target="_blank">Osee Digital</a></span>
             <div class="tg-social-links">
                 <a href="#"><i class="fab fa-facebook"></i></a>
                 <a href="#"><i class="fab fa-youtube"></i></a>
