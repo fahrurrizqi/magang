@@ -10,6 +10,7 @@
 // No session needed for callbacks
 require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/TripayHelper.php';
+require_once __DIR__ . '/../includes/VoucherHelper.php';
 
 // Set JSON response
 header('Content-Type: application/json');
@@ -75,6 +76,21 @@ error_log("Tripay callback received: ref=$tripayReference, merchant_ref=$merchan
 
 // Update payment status in database
 $updated = TripayHelper::updatePaymentStatus($conn, $tripayReference, $status, $jsonBody);
+
+// Rollback voucher if payment expired or failed
+if ($updated && in_array($status, ['EXPIRED', 'FAILED', 'REFUND'])) {
+    // Find the voucher_code associated with this payment
+    $vStmt = $conn->prepare("SELECT voucher_code FROM payments WHERE tripay_reference = ? AND voucher_code IS NOT NULL LIMIT 1");
+    if ($vStmt) {
+        $vStmt->bind_param("s", $tripayReference);
+        $vStmt->execute();
+        $vResult = $vStmt->get_result()->fetch_assoc();
+        if ($vResult && !empty($vResult['voucher_code'])) {
+            $rollbackOk = VoucherHelper::rollbackVoucher($conn, $vResult['voucher_code']);
+            error_log("Tripay callback: Voucher rollback for code={$vResult['voucher_code']} result=" . ($rollbackOk ? 'success' : 'skipped'));
+        }
+    }
+}
 
 if ($updated) {
     http_response_code(200);

@@ -122,6 +122,12 @@ function getAdminNavigation()
             'description' => 'View payment transactions',
             'group' => 'payment'
         ],
+        'manage_vouchers.php' => [
+            'icon' => 'fa-ticket-alt',
+            'title' => 'Manage Vouchers',
+            'description' => 'Generate and manage voucher codes for partners',
+            'group' => 'payment'
+        ],
     ];
 }
 

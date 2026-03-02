@@ -4,6 +4,25 @@ require_once '../includes/config.php';
 require_once '../includes/settings.php';
 require_once '../includes/TripayHelper.php';
 require_once '../includes/PackageHelper.php';
+require_once '../includes/VoucherHelper.php';
+
+// AJAX: Validate voucher code
+if (isset($_GET['ajax']) && $_GET['ajax'] === 'validate_voucher') {
+    header('Content-Type: application/json');
+    if (!isset($_SESSION['user_id'])) {
+        echo json_encode(['valid' => false, 'message' => 'Not logged in']);
+        exit();
+    }
+    $vCode = $_GET['code'] ?? '';
+    $vPkg = $_GET['package'] ?? '';
+    $result = VoucherHelper::validateVoucher($conn, $vCode, $vPkg);
+    echo json_encode([
+        'valid' => $result['valid'],
+        'message' => $result['message'],
+        'discount_price' => $result['discount_price'] ?? 0
+    ]);
+    exit();
+}
 
 if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'student') {
     header("Location: ../login.php");
@@ -33,6 +52,19 @@ try {
 
 if (!$package || (int)($package['price'] ?? 0) <= 0) {
     header("Location: packages.php");
+    exit();
+}
+
+// Check if user has email — required for payment
+@$conn->query("ALTER TABLE users ADD COLUMN phone VARCHAR(20) DEFAULT NULL");
+$profileStmt = $conn->prepare("SELECT email, phone FROM users WHERE id_user = ?");
+$profileStmt->bind_param("i", $_SESSION['user_id']);
+$profileStmt->execute();
+$profileData = $profileStmt->get_result()->fetch_assoc();
+
+if (empty($profileData['email'])) {
+    $_SESSION['checkout_warning'] = 'Lengkapi email Anda terlebih dahulu sebelum melakukan pembayaran.';
+    header("Location: profile.php");
     exit();
 }
 
@@ -66,31 +98,52 @@ if (empty($error)) {
 // Handle form submit
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($error)) {
     $method = $_POST['method'] ?? '';
+    $voucherCode = trim($_POST['voucher_code'] ?? '');
     if (empty($method)) {
         $error = 'Please select a payment method.';
     } else {
         $merchantRef = TripayHelper::generateMerchantRef();
         $amount = (int)$package['price'];
 
+        // Apply voucher if provided
+        $appliedVoucher = null;
+        if (!empty($voucherCode)) {
+            $vResult = VoucherHelper::applyVoucher($conn, $voucherCode, $_SESSION['user_id'], $packageId);
+            if ($vResult['valid']) {
+                $amount = (int)$vResult['discount_price'];
+                $appliedVoucher = $vResult['voucher'];
+            } else {
+                $error = $vResult['message'];
+            }
+        }
+
+        if (!empty($error)) {
+            // Voucher invalid, don't proceed
+        } else {
+
         $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
         $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
         $basePath = dirname($_SERVER['SCRIPT_NAME']);
 
         // Fetch user email and phone from database
-        $userEmail = 'student@example.com'; // fallback
-        $userPhone = '08123456789'; // fallback
+        $userEmail = '';
+        $userPhone = '';
         try {
-            $uStmt = $conn->prepare("SELECT email, phone FROM users WHERE id = ?");
+            @$conn->query("ALTER TABLE users ADD COLUMN phone VARCHAR(20) DEFAULT NULL");
+            $uStmt = $conn->prepare("SELECT email, phone FROM users WHERE id_user = ?");
             if ($uStmt) {
                 $uStmt->bind_param("i", $_SESSION['user_id']);
                 $uStmt->execute();
                 $uRes = $uStmt->get_result()->fetch_assoc();
                 if ($uRes) {
-                    $userEmail = !empty($uRes['email']) ? $uRes['email'] : $userEmail;
-                    $userPhone = !empty($uRes['phone']) ? $uRes['phone'] : $userPhone;
+                    $userEmail = !empty($uRes['email']) ? $uRes['email'] : '';
+                    $userPhone = !empty($uRes['phone']) ? $uRes['phone'] : '';
                 }
             }
         } catch (Exception $e) {}
+        // Fallback if user has no email/phone
+        if (empty($userEmail)) $userEmail = ($_SESSION['username'] ?? 'user') . '@example.com';
+        if (empty($userPhone)) $userPhone = '08000000000';
 
         $result = $tripay->createTransaction([
             'method' => $method,
@@ -128,6 +181,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($error)) {
                 'qr_url' => $txData['qr_url'] ?? '',
                 'instructions' => $instructions,
                 'expired_time' => date('Y-m-d H:i:s', $txData['expired_time'] ?? (time() + 86400)),
+                'voucher_code' => $voucherCode ?: null,
             ];
 
             if (TripayHelper::savePayment($conn, $paymentData)) {
@@ -139,6 +193,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($error)) {
         } else {
             $error = 'Failed to create transaction: ' . ($result['message'] ?? 'Unknown error');
         }
+        } // end voucher else
     }
 }
 
@@ -264,13 +319,57 @@ foreach ($channels as $ch) {
                             <small class="text-muted"><?php echo htmlspecialchars($package['description'] ?? ''); ?></small>
                         </div>
 
+                        <!-- Voucher Code Input - Premium Design -->
+                        <div class="mb-3 p-3 rounded-3" style="background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 50%, #f0f9ff 100%); border: 2px dashed #86efac; position: relative; overflow: hidden;">
+                            <div style="position: absolute; top: -15px; right: -15px; width: 60px; height: 60px; background: rgba(34,197,94,0.08); border-radius: 50%;"></div>
+                            <div style="position: absolute; bottom: -10px; left: -10px; width: 40px; height: 40px; background: rgba(59,130,246,0.06); border-radius: 50%;"></div>
+                            
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <div class="d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; background: linear-gradient(135deg, #22c55e, #16a34a); border-radius: 8px;">
+                                    <i class="fas fa-ticket-alt text-white" style="font-size: 0.7rem;"></i>
+                                </div>
+                                <span class="fw-bold" style="font-size: 0.85rem; color: #166534;">Punya Kode Voucher?</span>
+                            </div>
+                            
+                            <div class="d-flex gap-2">
+                                <div class="flex-grow-1 position-relative">
+                                    <i class="fas fa-tag position-absolute" style="left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 0.8rem;"></i>
+                                    <input type="text" class="form-control" name="voucher_code" id="voucherCode" 
+                                        placeholder="Masukkan kode voucher" 
+                                        style="text-transform: uppercase; padding-left: 2.2rem; border-radius: 10px; border: 1.5px solid #d1d5db; font-weight: 600; letter-spacing: 0.05em; font-size: 12px; height: 44px; transition: all 0.2s;"
+                                        onfocus="this.style.borderColor='#22c55e'; this.style.boxShadow='0 0 0 3px rgba(34,197,94,0.1)'"
+                                        onblur="this.style.borderColor='#d1d5db'; this.style.boxShadow='none'">
+                                </div>
+                                <button type="button" class="btn px-3 fw-bold" id="btnValidateVoucher" onclick="validateVoucher()"
+                                    style="background: linear-gradient(135deg, #22c55e, #16a34a); color: white; border: none; border-radius: 10px; font-size: 0.82rem; white-space: nowrap; height: 44px; transition: all 0.2s; box-shadow: 0 2px 6px rgba(34,197,94,0.3);"
+                                    onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 4px 12px rgba(34,197,94,0.4)'"
+                                    onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 6px rgba(34,197,94,0.3)'">
+                                    <i class="fas fa-check-circle me-1"></i>Cek
+                                </button>
+                            </div>
+                            
+                            <div id="voucherFeedback" style="display:none; margin-top: 0.6rem; padding: 0.5rem 0.75rem; border-radius: 8px; font-size: 0.8rem; transition: all 0.3s;"></div>
+                        </div>
+
                         <div class="summary-row">
                             <span class="text-muted">Harga Paket</span>
-                            <span>Rp <?php echo number_format($package['price'], 0, ',', '.'); ?></span>
+                            <span id="originalPrice">Rp <?php echo number_format($package['price'], 0, ',', '.'); ?></span>
+                        </div>
+                        <div class="summary-row" id="discountRow" style="display:none;">
+                            <span class="text-muted">Diskon Voucher</span>
+                            <span class="fw-bold" id="discountAmount" style="color: #16a34a;">-Rp 0</span>
                         </div>
                         <div class="summary-row total">
                             <span>Total Pembayaran</span>
-                            <span class="text-primary">Rp <?php echo number_format($package['price'], 0, ',', '.'); ?></span>
+                            <span class="text-primary" id="totalPrice">Rp <?php echo number_format($package['price'], 0, ',', '.'); ?></span>
+                        </div>
+
+                        <!-- Savings badge (shown when voucher applied) -->
+                        <div id="savingsBadge" style="display:none; margin-top: 0.5rem;">
+                            <div class="d-flex align-items-center gap-2 p-2 rounded-2" style="background: #f0fdf4; border: 1px solid #bbf7d0;">
+                                <i class="fas fa-piggy-bank" style="color: #16a34a;"></i>
+                                <span class="fw-semibold" style="font-size: 0.8rem; color: #166534;">Anda hemat <span id="savingsAmount">Rp 0</span> dengan voucher!</span>
+                            </div>
                         </div>
 
                         <button type="submit" class="btn btn-primary w-100 mt-4 py-3 fw-bold" id="payBtn" disabled>
@@ -331,6 +430,70 @@ foreach ($channels as $ch) {
             document.getElementById('payBtn').disabled = true;
             document.getElementById('payBtn').innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Memproses...';
         });
+
+        // Voucher validation
+        const originalPrice = <?php echo (int)$package['price']; ?>;
+        function validateVoucher() {
+            const code = document.getElementById('voucherCode').value.trim();
+            const feedback = document.getElementById('voucherFeedback');
+            const discountRow = document.getElementById('discountRow');
+            const discountAmount = document.getElementById('discountAmount');
+            const totalPrice = document.getElementById('totalPrice');
+            const savingsBadge = document.getElementById('savingsBadge');
+            const savingsAmount = document.getElementById('savingsAmount');
+
+            if (!code) {
+                feedback.style.display = 'block';
+                feedback.style.background = '#fef2f2';
+                feedback.style.color = '#dc2626';
+                feedback.innerHTML = '<i class="fas fa-exclamation-circle me-1"></i>Masukkan kode voucher terlebih dahulu.';
+                return;
+            }
+
+            feedback.style.display = 'block';
+            feedback.style.background = '#f8fafc';
+            feedback.style.color = '#64748b';
+            feedback.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Memvalidasi kode voucher...';
+
+            // Disable button during validation
+            const btn = document.getElementById('btnValidateVoucher');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+            fetch('checkout.php?ajax=validate_voucher&code=' + encodeURIComponent(code) + '&package=<?php echo urlencode($packageId); ?>')
+                .then(r => r.json())
+                .then(data => {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-check-circle me-1"></i>Cek';
+
+                    if (data.valid) {
+                        feedback.style.background = '#f0fdf4';
+                        feedback.style.color = '#166534';
+                        feedback.innerHTML = '<i class="fas fa-check-circle me-1"></i>' + data.message;
+                        const discount = originalPrice - data.discount_price;
+                        discountRow.style.display = 'flex';
+                        discountAmount.textContent = '-Rp ' + discount.toLocaleString('id-ID');
+                        totalPrice.textContent = 'Rp ' + data.discount_price.toLocaleString('id-ID');
+                        // Show savings badge
+                        savingsBadge.style.display = 'block';
+                        savingsAmount.textContent = 'Rp ' + discount.toLocaleString('id-ID');
+                    } else {
+                        feedback.style.background = '#fef2f2';
+                        feedback.style.color = '#dc2626';
+                        feedback.innerHTML = '<i class="fas fa-times-circle me-1"></i>' + data.message;
+                        discountRow.style.display = 'none';
+                        totalPrice.textContent = 'Rp ' + originalPrice.toLocaleString('id-ID');
+                        savingsBadge.style.display = 'none';
+                    }
+                })
+                .catch(() => {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-check-circle me-1"></i>Cek';
+                    feedback.style.background = '#fef2f2';
+                    feedback.style.color = '#dc2626';
+                    feedback.innerHTML = '<i class="fas fa-exclamation-triangle me-1"></i>Gagal memvalidasi voucher.';
+                });
+        }
     </script>
 </body>
 </html>

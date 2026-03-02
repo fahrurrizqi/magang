@@ -76,7 +76,7 @@ try {
         .diff-hard{background:#fee2e2;color:#b91c1c;}
         .diff-standard{background:#f1f5f9;color:#475569;}
         .pkg-name{font-size:0.95rem;font-weight:800;color:#0f172a;margin:0.4rem 0 0.2rem;line-height:1.3;}
-        .pkg-desc{font-size:0.75rem;color:#64748b;line-height:1.45;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+        .pkg-desc{font-size:0.75rem;color:#64748b;line-height:1.5;margin:0;}
         .pkg-price{display:flex;align-items:baseline;gap:0.2rem;margin:0.6rem 0 0.4rem;}
         .pkg-price .amount{font-size:1.25rem;font-weight:800;color:#1e3a5f;}
         .pkg-price .currency{font-size:0.72rem;font-weight:600;color:#64748b;}
@@ -222,12 +222,39 @@ try {
                             </div>
 
                             <!-- Features -->
+                            <?php
+                            $pkgTags = strtolower($p['tags'] ?? '');
+                            $pkgName = strtolower($p['name'] ?? '');
+                            $isListeningPkg = strpos($pkgTags, 'listening') !== false || strpos($pkgName, 'listening') !== false;
+                            $isStructurePkg = strpos($pkgTags, 'structure') !== false || strpos($pkgName, 'structure') !== false;
+                            $isReadingPkg = strpos($pkgTags, 'reading') !== false || strpos($pkgName, 'reading') !== false;
+                            $isFullPkg = strpos($pkgTags, 'full') !== false || strpos($pkgTags, 'simulation') !== false;
+                            ?>
                             <ul class="pkg-features">
+                                <?php if ($isFullPkg): ?>
                                 <li><i class="fas fa-check-circle"></i> 140 soal (Listening + Structure + Reading)</li>
-                                <li><i class="fas fa-check-circle"></i> Timer per section seperti tes resmi</li>
+                                <li><i class="fas fa-check-circle"></i> Timer per section sesuai format resmi</li>
                                 <li><i class="fas fa-check-circle"></i> Skor prediktif & analisis kelemahan</li>
-                                <?php if (!$isFree): ?>
                                 <li><i class="fas fa-check-circle"></i> Rekomendasi belajar berbasis AI</li>
+                                <?php elseif ($isListeningPkg): ?>
+                                <li><i class="fas fa-check-circle"></i> 50 soal Listening Comprehension</li>
+                                <li><i class="fas fa-check-circle"></i> Part A, B, C (Short & Long Conversation, Talk)</li>
+                                <li><i class="fas fa-check-circle"></i> Audio berkualitas tinggi</li>
+                                <li><i class="fas fa-check-circle"></i> Analisis kelemahan per tipe soal</li>
+                                <?php elseif ($isStructurePkg): ?>
+                                <li><i class="fas fa-check-circle"></i> 40 soal Structure & Written Expression</li>
+                                <li><i class="fas fa-check-circle"></i> Sentence Completion & Error Recognition</li>
+                                <li><i class="fas fa-check-circle"></i> Penguatan grammar akademik</li>
+                                <li><i class="fas fa-check-circle"></i> Penjelasan jawaban detail</li>
+                                <?php elseif ($isReadingPkg): ?>
+                                <li><i class="fas fa-check-circle"></i> 50 soal Reading Comprehension</li>
+                                <li><i class="fas fa-check-circle"></i> Main idea, inference, vocabulary in context</li>
+                                <li><i class="fas fa-check-circle"></i> Bacaan akademik autentik</li>
+                                <li><i class="fas fa-check-circle"></i> Strategi membaca efektif</li>
+                                <?php else: ?>
+                                <li><i class="fas fa-check-circle"></i> Soal simulasi berkualitas</li>
+                                <li><i class="fas fa-check-circle"></i> Timer sesuai format resmi</li>
+                                <li><i class="fas fa-check-circle"></i> Skor prediktif & analisis</li>
                                 <?php endif; ?>
                             </ul>
 
