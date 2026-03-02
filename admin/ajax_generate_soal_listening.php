@@ -55,21 +55,21 @@ $response_data = [];
 $error = '';
 
 try {
-    switch ($provider) {
-        case 'OpenAI':
+    switch (strtolower($provider)) {
+        case 'openai':
             $response_data = callOpenAI($api_key, $model, $system_prompt, $user_prompt);
             break;
-        case 'Gemini':
+        case 'gemini':
             $response_data = callGemini($api_key, $model, $system_prompt, $user_prompt);
             break;
-        case 'Groq':
+        case 'groq':
             $response_data = callGroq($api_key, $model, $system_prompt, $user_prompt);
             break;
-        case 'OpenRouter':
+        case 'openrouter':
             $response_data = callOpenRouter($api_key, $model, $system_prompt, $user_prompt);
             break;
         default:
-            throw new Exception('Unsupported API provider.');
+            throw new Exception("Unsupported API provider: {$provider}");
     }
 
     if (!$response_data['success']) {
@@ -212,7 +212,16 @@ function makeCurlRequest($url, $data, $headers, $provider = 'openai', $retries =
 
 function callOpenAI($api_key, $model, $system_prompt, $user_prompt) {
     $url = 'https://api.openai.com/v1/chat/completions';
-    $data = ['model' => $model, 'messages' => [['role' => 'system', 'content' => $system_prompt], ['role' => 'user', 'content' => $user_prompt]], 'max_tokens' => 2500, 'response_format' => ['type' => 'json_object'], 'temperature' => 0.5];
+    $data = [
+        'model' => $model,
+        'messages' => [
+            ['role' => 'system', 'content' => $system_prompt],
+            ['role' => 'user', 'content' => $user_prompt]
+        ],
+        'max_tokens' => 2500,
+        'response_format' => ['type' => 'json_object'],
+        'temperature' => 0.5
+    ];
     $headers = ['Content-Type: application/json', 'Authorization: Bearer ' . $api_key];
     return makeCurlRequest($url, $data, $headers);
 }
@@ -226,14 +235,36 @@ function callGemini($api_key, $model, $system_prompt, $user_prompt) {
 
 function callGroq($api_key, $model, $system_prompt, $user_prompt) {
     $url = 'https://api.groq.com/openai/v1/chat/completions';
-    $data = ['model' => $model, 'messages' => [['role' => 'system', 'content' => $system_prompt], ['role' => 'user', 'content' => $user_prompt]], 'max_tokens' => 2500, 'response_format' => ['type' => 'json_object'], 'temperature' => 0.5];
+    $data = [
+        'model' => $model,
+        'messages' => [
+            ['role' => 'system', 'content' => $system_prompt],
+            ['role' => 'user', 'content' => $user_prompt]
+        ],
+        'max_tokens' => 2500,
+        'response_format' => ['type' => 'json_object'],
+        'temperature' => 0.5
+    ];
     $headers = ['Content-Type: application/json', 'Authorization: Bearer ' . $api_key];
     return makeCurlRequest($url, $data, $headers);
 }
 
 function callOpenRouter($api_key, $model, $system_prompt, $user_prompt) {
     $url = 'https://openrouter.ai/api/v1/chat/completions';
-    $data = ['model' => $model, 'messages' => [['role' => 'system', 'content' => $system_prompt], ['role' => 'user', 'content' => $user_prompt]], 'response_format' => ['type' => 'json_object'], 'temperature' => 0.5];
-    $headers = ['Content-Type: application/json', 'Authorization: Bearer ' . $api_key, 'HTTP-Referer: ' . ($_SERVER['HTTP_HOST'] ?? ''), 'X-Title: ' . getWebsiteTitle()];
+    $data = [
+        'model' => $model,
+        'messages' => [
+            ['role' => 'system', 'content' => $system_prompt],
+            ['role' => 'user', 'content' => $user_prompt]
+        ],
+        'response_format' => ['type' => 'json_object'],
+        'temperature' => 0.5
+    ];
+    $headers = [
+        'Content-Type: application/json',
+        'Authorization: Bearer ' . $api_key,
+        'HTTP-Referer: ' . ($_SERVER['HTTP_HOST'] ?? 'localhost'),
+        'X-Title: TOEFL Generator'
+    ];
     return makeCurlRequest($url, $data, $headers);
 }

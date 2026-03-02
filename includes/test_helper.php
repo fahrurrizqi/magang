@@ -302,33 +302,238 @@ if (!function_exists('generateRandomizedQuestions')) {
     {
         global $conn;
 
-        // 1. Listening (50 questions) - select with id_audio for sorting
-        $stmt = $conn->prepare("SELECT id_soal, id_audio, 'listening' as section FROM soal_listening ORDER BY RAND() LIMIT 50");
-        $stmt->execute();
-        $listening = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        // ============================================================
+        // 1. LISTENING (50 questions) — TOEFL ITP Distribution
+        //    Part A: 30 short conversations (1 audio = 1 question)
+        //    Part B: ~8 long conversations (1 audio = ~3-4 questions)
+        //    Part C: ~12 talks/lectures (1 audio = ~3-4 questions)
+        // ============================================================
+        $listening = [];
 
-        // Sort listening questions by id_audio to ensure questions for the same audio are consecutive
+        // Check if part_type/tipe_part exists in audio_listening
+        $hasPartType = false;
+        $ptCol = $conn->query("SHOW COLUMNS FROM audio_listening LIKE 'tipe_part'");
+        if ($ptCol && $ptCol->num_rows > 0) $hasPartType = true;
+        if (!$hasPartType) {
+            $ptCol2 = $conn->query("SHOW COLUMNS FROM audio_listening LIKE 'part_type'");
+            if ($ptCol2 && $ptCol2->num_rows > 0) $hasPartType = true;
+        }
+        $partCol = $hasPartType ? 'tipe_part' : null;
+        // Also check part_type column
+        if ($partCol) {
+            $testQ = $conn->query("SELECT COUNT(*) as c FROM audio_listening WHERE $partCol IS NOT NULL AND $partCol != ''");
+            $testR = $testQ ? $testQ->fetch_assoc() : null;
+            if (!$testR || $testR['c'] == 0) {
+                // Try part_type instead
+                $ptCol3 = $conn->query("SHOW COLUMNS FROM audio_listening LIKE 'part_type'");
+                if ($ptCol3 && $ptCol3->num_rows > 0) {
+                    $partCol = 'part_type';
+                } else {
+                    $partCol = null;
+                }
+            }
+        }
+
+        if ($partCol) {
+            // === Part A: 30 audios × 1 question each ===
+            $stmtA = $conn->prepare("
+                SELECT sl.id_soal, sl.id_audio, 'listening' as section
+                FROM audio_listening al
+                JOIN soal_listening sl ON al.id_audio = sl.id_audio
+                WHERE al.$partCol = 'A'
+                GROUP BY al.id_audio
+                ORDER BY RAND()
+                LIMIT 30
+            ");
+            if ($stmtA) {
+                $stmtA->execute();
+                $partA = $stmtA->get_result()->fetch_all(MYSQLI_ASSOC);
+                $listening = array_merge($listening, $partA);
+            }
+
+            // === Part B: select audios, get all their questions (~8 total) ===
+            $stmtB = $conn->prepare("SELECT id_audio FROM audio_listening WHERE $partCol = 'B' ORDER BY RAND()");
+            if ($stmtB) {
+                $stmtB->execute();
+                $partB_audios = $stmtB->get_result()->fetch_all(MYSQLI_ASSOC);
+                $partB_count = 0;
+                $partB_target = 8;
+                foreach ($partB_audios as $audio) {
+                    if ($partB_count >= $partB_target) break;
+                    $sq = $conn->prepare("SELECT id_soal, id_audio, 'listening' as section FROM soal_listening WHERE id_audio = ? ORDER BY id_soal");
+                    $sq->bind_param("i", $audio['id_audio']);
+                    $sq->execute();
+                    $qs = $sq->get_result()->fetch_all(MYSQLI_ASSOC);
+                    foreach ($qs as $q) {
+                        if ($partB_count >= $partB_target) break;
+                        $listening[] = $q;
+                        $partB_count++;
+                    }
+                }
+            }
+
+            // === Part C: select audios, get all their questions (~12 total) ===
+            $stmtC = $conn->prepare("SELECT id_audio FROM audio_listening WHERE $partCol = 'C' ORDER BY RAND()");
+            if ($stmtC) {
+                $stmtC->execute();
+                $partC_audios = $stmtC->get_result()->fetch_all(MYSQLI_ASSOC);
+                $partC_count = 0;
+                $partC_target = 12;
+                foreach ($partC_audios as $audio) {
+                    if ($partC_count >= $partC_target) break;
+                    $sq = $conn->prepare("SELECT id_soal, id_audio, 'listening' as section FROM soal_listening WHERE id_audio = ? ORDER BY id_soal");
+                    $sq->bind_param("i", $audio['id_audio']);
+                    $sq->execute();
+                    $qs = $sq->get_result()->fetch_all(MYSQLI_ASSOC);
+                    foreach ($qs as $q) {
+                        if ($partC_count >= $partC_target) break;
+                        $listening[] = $q;
+                        $partC_count++;
+                    }
+                }
+            }
+
+            // If we got fewer than 50, pad with random listening questions not already selected
+            if (count($listening) < 50) {
+                $existingIds = array_column($listening, 'id_soal');
+                $placeholders = !empty($existingIds) ? implode(',', array_map('intval', $existingIds)) : '0';
+                $deficit = 50 - count($listening);
+                $padResult = $conn->query("SELECT id_soal, id_audio, 'listening' as section FROM soal_listening WHERE id_soal NOT IN ($placeholders) ORDER BY RAND() LIMIT $deficit");
+                if ($padResult) {
+                    while ($row = $padResult->fetch_assoc()) {
+                        $listening[] = $row;
+                    }
+                }
+            }
+        } else {
+            // Fallback: no part_type data → random 50
+            $stmt = $conn->prepare("SELECT id_soal, id_audio, 'listening' as section FROM soal_listening ORDER BY RAND() LIMIT 50");
+            $stmt->execute();
+            $listening = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        }
+
+        // Sort listening: Part A first (single audio_id groups), then B/C — all grouped by audio
         usort($listening, function ($a, $b) {
             return $a['id_audio'] - $b['id_audio'];
         });
 
-        // 2. Structure (40 questions)
-        $stmt = $conn->prepare("SELECT id_soal, 'structure' as section FROM soal_structure ORDER BY RAND() LIMIT 40");
-        $stmt->execute();
-        $structure = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        // Limit to exactly 50
+        $listening = array_slice($listening, 0, 50);
 
-        // 3. Reading (50 questions)
-        $stmt = $conn->prepare("SELECT id_soal, 'reading' as section FROM soal_reading ORDER BY RAND() LIMIT 50");
-        $stmt->execute();
-        $reading = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        // ============================================================
+        // 2. STRUCTURE (40 questions) — TOEFL ITP Distribution
+        //    Part A: 15 sentence completion (sub_type = 'structure')
+        //    Part B: 25 error identification (sub_type = 'written_expression')
+        // ============================================================
+        $structure = [];
 
+        // Check if sub_type column exists
+        $hasSubType = false;
+        $stCheck = $conn->query("SHOW COLUMNS FROM soal_structure LIKE 'sub_type'");
+        if ($stCheck && $stCheck->num_rows > 0) {
+            // Check if any rows have sub_type set
+            $stCount = $conn->query("SELECT COUNT(*) as c FROM soal_structure WHERE sub_type IS NOT NULL AND sub_type != ''");
+            $stR = $stCount ? $stCount->fetch_assoc() : null;
+            $hasSubType = ($stR && $stR['c'] > 0);
+        }
+
+        if ($hasSubType) {
+            // Part A: 15 sentence completion
+            $stA = $conn->prepare("SELECT id_soal, 'structure' as section FROM soal_structure WHERE sub_type = 'structure' ORDER BY RAND() LIMIT 15");
+            $stA->execute();
+            $structA = $stA->get_result()->fetch_all(MYSQLI_ASSOC);
+
+            // Part B: 25 written expression
+            $stB = $conn->prepare("SELECT id_soal, 'structure' as section FROM soal_structure WHERE sub_type = 'written_expression' ORDER BY RAND() LIMIT 25");
+            $stB->execute();
+            $structB = $stB->get_result()->fetch_all(MYSQLI_ASSOC);
+
+            $structure = array_merge($structA, $structB);
+
+            // Pad if not enough
+            if (count($structure) < 40) {
+                $existingIds = array_column($structure, 'id_soal');
+                $placeholders = !empty($existingIds) ? implode(',', array_map('intval', $existingIds)) : '0';
+                $deficit = 40 - count($structure);
+                $padR = $conn->query("SELECT id_soal, 'structure' as section FROM soal_structure WHERE id_soal NOT IN ($placeholders) ORDER BY RAND() LIMIT $deficit");
+                if ($padR) {
+                    while ($row = $padR->fetch_assoc()) {
+                        $structure[] = $row;
+                    }
+                }
+            }
+        } else {
+            // Fallback: no sub_type → random 40
+            $stmt = $conn->prepare("SELECT id_soal, 'structure' as section FROM soal_structure ORDER BY RAND() LIMIT 40");
+            $stmt->execute();
+            $structure = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        }
+
+        $structure = array_slice($structure, 0, 40);
+
+        // ============================================================
+        // 3. READING (50 questions) — Grouped by Passage
+        //    Select random passages, take ALL questions per passage
+        //    until we reach ~50 questions total
+        // ============================================================
+        $reading = [];
+
+        // Get passages with question counts, shuffled
+        $passageResult = $conn->query("
+            SELECT tb.id_teks, COUNT(sr.id_soal) as q_count
+            FROM teks_bacaan tb
+            JOIN soal_reading sr ON tb.id_teks = sr.id_teks
+            GROUP BY tb.id_teks
+            HAVING q_count > 0
+            ORDER BY RAND()
+        ");
+
+        if ($passageResult) {
+            $readingCount = 0;
+            $readingTarget = 50;
+            while ($passage = $passageResult->fetch_assoc()) {
+                if ($readingCount >= $readingTarget) break;
+
+                // Get all questions for this passage
+                $pStmt = $conn->prepare("SELECT id_soal, id_teks, 'reading' as section FROM soal_reading WHERE id_teks = ? ORDER BY id_soal");
+                $pStmt->bind_param("i", $passage['id_teks']);
+                $pStmt->execute();
+                $pQuestions = $pStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+
+                // Only add if adding this passage doesn't overshoot by too much
+                if ($readingCount + count($pQuestions) <= $readingTarget + 5) {
+                    foreach ($pQuestions as $q) {
+                        $reading[] = $q;
+                        $readingCount++;
+                    }
+                }
+            }
+        }
+
+        // If not enough, pad with random reading questions
+        if (count($reading) < 50) {
+            $existingIds = array_column($reading, 'id_soal');
+            $placeholders = !empty($existingIds) ? implode(',', array_map('intval', $existingIds)) : '0';
+            $deficit = 50 - count($reading);
+            $padR = $conn->query("SELECT id_soal, 'reading' as section FROM soal_reading WHERE id_soal NOT IN ($placeholders) ORDER BY RAND() LIMIT $deficit");
+            if ($padR) {
+                while ($row = $padR->fetch_assoc()) {
+                    $reading[] = $row;
+                }
+            }
+        }
+
+        $reading = array_slice($reading, 0, 50);
+
+        // ============================================================
+        // BUILD & INSERT
+        // ============================================================
         $all_questions = array_merge($listening, $structure, $reading);
 
         $order_listening = 1;
         $order_structure = 1;
         $order_reading = 1;
 
-        // Build batch INSERT values - MUCH faster than individual inserts
         $values = [];
         $params = [];
         $types = '';
@@ -351,7 +556,6 @@ if (!function_exists('generateRandomizedQuestions')) {
             $types .= 'siisi';
         }
 
-        // Execute single batch INSERT instead of 140 individual inserts
         if (!empty($values)) {
             $sql = "INSERT INTO test_questions (test_session, user_id, question_id, section, question_order) VALUES " . implode(', ', $values);
             $stmt = $conn->prepare($sql);

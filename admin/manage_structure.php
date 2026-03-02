@@ -22,7 +22,7 @@ $success = '';
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if (isset($_POST['action'])) {
         if ($_POST['action'] == 'add_question') {
-            $part = $_POST['part'] ?? 'A';
+            $sub_type = $_POST['sub_type'] ?? 'structure';
             $pertanyaan = trim($_POST['pertanyaan']);
             $opsi_a = trim($_POST['opsi_a']);
             $opsi_b = trim($_POST['opsi_b']);
@@ -38,8 +38,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $id_soal = ($max_result['max_id'] ?? 0) + 1;
             $nomor_soal = ($max_result['max_nomor'] ?? 0) + 1;
             
-            $stmt = $conn->prepare("INSERT INTO soal_structure (id_soal, part, nomor_soal, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, penjelasan, difficulty) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-            $stmt->bind_param("isissssssss", $id_soal, $part, $nomor_soal, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $penjelasan, $difficulty);
+            $stmt = $conn->prepare("INSERT INTO soal_structure (id_soal, sub_type, nomor_soal, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, penjelasan, difficulty) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt->bind_param("isissssssss", $id_soal, $sub_type, $nomor_soal, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $penjelasan, $difficulty);
             
             if ($stmt->execute()) {
                 $success = "Question added successfully with number: " . $id_soal;
@@ -50,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         
         elseif ($_POST['action'] == 'edit_question') {
             $id_soal = $_POST['id_soal'];
-            $part = $_POST['part'] ?? 'A';
+            $sub_type = $_POST['sub_type'] ?? 'structure';
             $pertanyaan = trim($_POST['pertanyaan']);
             $opsi_a = trim($_POST['opsi_a']);
             $opsi_b = trim($_POST['opsi_b']);
@@ -60,8 +60,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $penjelasan = trim($_POST['penjelasan']);
             $difficulty = $_POST['difficulty'] ?? 'medium';
             
-            $stmt = $conn->prepare("UPDATE soal_structure SET part = ?, pertanyaan = ?, opsi_a = ?, opsi_b = ?, opsi_c = ?, opsi_d = ?, jawaban_benar = ?, penjelasan = ?, difficulty = ? WHERE id_soal = ?");
-            $stmt->bind_param("sssssssssi", $part, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $penjelasan, $difficulty, $id_soal);
+            $stmt = $conn->prepare("UPDATE soal_structure SET sub_type = ?, pertanyaan = ?, opsi_a = ?, opsi_b = ?, opsi_c = ?, opsi_d = ?, jawaban_benar = ?, penjelasan = ?, difficulty = ? WHERE id_soal = ?");
+            $stmt->bind_param("sssssssssi", $sub_type, $pertanyaan, $opsi_a, $opsi_b, $opsi_c, $opsi_d, $jawaban_benar, $penjelasan, $difficulty, $id_soal);
             
             if ($stmt->execute()) {
                 $success = "Question updated successfully!";
@@ -94,11 +94,11 @@ if (isset($_GET['edit'])) {
 }
 
 
-// Handle part filter
-$part_filter = isset($_GET['part']) ? $_GET['part'] : '';
+// Handle sub_type filter
+$sub_type_filter = isset($_GET['sub_type']) ? $_GET['sub_type'] : '';
 $where_clause = '';
-if ($part_filter && in_array($part_filter, ['A', 'B'])) {
-    $where_clause = " WHERE part = '" . $conn->real_escape_string($part_filter) . "'";
+if ($sub_type_filter && in_array($sub_type_filter, ['structure', 'written_expression'])) {
+    $where_clause = " WHERE sub_type = '" . $conn->real_escape_string($sub_type_filter) . "'";
 }
 
 // Pagination
@@ -384,9 +384,9 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                         </div>
                                         <div class="mb-3">
                                             <label class="form-label fw-medium text-secondary">Part</label>
-                                            <select name="part" class="form-select" required>
-                                                <option value="A" <?php echo ($edit_question['part'] ?? 'A') == 'A' ? 'selected' : ''; ?>>Part A - Structure</option>
-                                                <option value="B" <?php echo ($edit_question['part'] ?? 'A') == 'B' ? 'selected' : ''; ?>>Part B - Written Exp</option>
+                                            <select name="sub_type" class="form-select" required>
+                                                <option value="structure" <?php echo ($edit_question['sub_type'] ?? 'structure') == 'structure' ? 'selected' : ''; ?>>Part A - Structure</option>
+                                                <option value="written_expression" <?php echo ($edit_question['sub_type'] ?? '') == 'written_expression' ? 'selected' : ''; ?>>Part B - Written Exp</option>
                                             </select>
                                         </div>
                                         <div class="mb-3">
@@ -451,9 +451,9 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                         <h6 class="mb-3 fw-bold text-dark">Settings</h6>
                                         <div class="mb-3">
                                             <label class="form-label small fw-bold text-secondary">Part Type</label>
-                                            <select name="part" class="form-select form-select-sm" required>
-                                                <option value="A">Part A - Structure</option>
-                                                <option value="B">Part B - Written Expression</option>
+                                            <select name="sub_type" class="form-select form-select-sm" required>
+                                                <option value="structure">Part A - Structure</option>
+                                                <option value="written_expression">Part B - Written Expression</option>
                                             </select>
                                         </div>
                                         <div class="mb-3">
@@ -496,9 +496,9 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                 <small class="text-muted">Showing <?php echo min($offset + 1, $filtered_total); ?>–<?php echo min($offset + $per_page, $filtered_total); ?> of <?php echo $filtered_total; ?> questions</small>
                             </div>
                             <div class="btn-group">
-                                <a href="manage_structure.php" class="btn btn-outline-secondary btn-sm <?php echo $part_filter == '' ? 'active' : ''; ?>">All</a>
-                                <a href="?part=A" class="btn btn-outline-secondary btn-sm <?php echo $part_filter == 'A' ? 'active' : ''; ?>">Part A</a>
-                                <a href="?part=B" class="btn btn-outline-secondary btn-sm <?php echo $part_filter == 'B' ? 'active' : ''; ?>">Part B</a>
+                                <a href="manage_structure.php" class="btn btn-outline-secondary btn-sm <?php echo $sub_type_filter == '' ? 'active' : ''; ?>">All</a>
+                                <a href="?sub_type=structure" class="btn btn-outline-secondary btn-sm <?php echo $sub_type_filter == 'structure' ? 'active' : ''; ?>">Part A</a>
+                                <a href="?sub_type=written_expression" class="btn btn-outline-secondary btn-sm <?php echo $sub_type_filter == 'written_expression' ? 'active' : ''; ?>">Part B</a>
                             </div>
                         </div>
                         <div class="table-responsive">
@@ -520,11 +520,11 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                                 <td><span class="text-muted small">#<?php echo $question['id_soal']; ?></span></td>
                                                 <td>
                                                     <?php 
-                                                    $p = $question['part'] ?? 'A';
-                                                    $pClass = $p == 'A' ? 'badge-part-a' : 'badge-part-b';
-                                                    $pLabel = $p == 'A' ? 'Struct' : 'Written';
+                                                    $st = $question['sub_type'] ?? 'structure';
+                                                    $stClass = $st == 'structure' ? 'badge-part-a' : 'badge-part-b';
+                                                    $stLabel = $st == 'structure' ? 'Struct' : 'Written';
                                                     ?>
-                                                    <span class="badge-part <?php echo $pClass; ?>"><?php echo $pLabel; ?></span>
+                                                    <span class="badge-part <?php echo $stClass; ?>"><?php echo $stLabel; ?></span>
                                                 </td>
                                                 <td>
                                                     <div class="text-dark mb-1 text-truncate" style="max-width: 400px;"><?php echo htmlspecialchars($question['pertanyaan']); ?></div>
@@ -568,7 +568,7 @@ $total_questions = $total_questions_query->fetch_assoc()['total'];
                                 <nav>
                                     <ul class="pagination pagination-sm mb-0">
                                         <?php
-                                        $query_base = $part_filter ? "part=$part_filter&" : '';
+                                        $query_base = $sub_type_filter ? "sub_type=$sub_type_filter&" : '';
                                         ?>
                                         <li class="page-item <?php echo $page <= 1 ? 'disabled' : ''; ?>">
                                             <a class="page-link" href="?<?php echo $query_base; ?>page=<?php echo $page - 1; ?>">
