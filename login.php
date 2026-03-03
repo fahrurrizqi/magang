@@ -33,6 +33,43 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if ($result->num_rows === 1) {
         $user = $result->fetch_assoc();
         if (password_verify($password, $user['password'])) {
+
+            // ===== DEVICE LIMIT CHECK (Max 2 Devices) =====
+            // Ensure user_sessions table exists
+            $conn->query("CREATE TABLE IF NOT EXISTS user_sessions (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                user_id INT NOT NULL,
+                session_id VARCHAR(128) NOT NULL,
+                device_info VARCHAR(255) DEFAULT NULL,
+                ip_address VARCHAR(45) DEFAULT NULL,
+                login_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                last_active_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                INDEX idx_user_id (user_id),
+                UNIQUE KEY unique_session (session_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+            // Clean up stale sessions (older than 24 hours of inactivity)
+            $conn->query("DELETE FROM user_sessions WHERE last_active_at < DATE_SUB(NOW(), INTERVAL 24 HOUR)");
+
+            // Count active sessions for this user
+            $maxDevices = 2;
+            $sessStmt = $conn->prepare("SELECT COUNT(*) as cnt FROM user_sessions WHERE user_id = ?");
+            $sessStmt->bind_param("i", $user['id']);
+            $sessStmt->execute();
+            $sessCount = (int)$sessStmt->get_result()->fetch_assoc()['cnt'];
+
+            if ($sessCount >= $maxDevices) {
+                $error = "Akun ini sudah digunakan di $maxDevices perangkat. Silakan logout dari salah satu perangkat terlebih dahulu untuk login di perangkat baru.";
+            } else {
+                // Register this session
+                $sessionId = session_id();
+                $deviceInfo = substr($_SERVER['HTTP_USER_AGENT'] ?? 'Unknown', 0, 255);
+                $ipAddress = $_SERVER['REMOTE_ADDR'] ?? '';
+
+                $regStmt = $conn->prepare("INSERT INTO user_sessions (user_id, session_id, device_info, ip_address) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE last_active_at = NOW()");
+                $regStmt->bind_param("isss", $user['id'], $sessionId, $deviceInfo, $ipAddress);
+                $regStmt->execute();
+
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['username'] = $user['username'];
             $_SESSION['full_name'] = $user['full_name'];
@@ -63,6 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 }
             }
             exit();
+            } // end device limit else
         } else {
             $error = "Invalid credentials.";
         }

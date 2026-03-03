@@ -16,15 +16,28 @@ $website_logo = getWebsiteLogo();
 $error = '';
 $success = '';
 
+// Show warning if redirected from checkout
+if (isset($_SESSION['checkout_warning'])) {
+    $error = $_SESSION['checkout_warning'];
+    unset($_SESSION['checkout_warning']);
+}
+
 // Handle profile update
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if (isset($_POST['action'])) {
         if ($_POST['action'] == 'update_profile') {
             $full_name = trim($_POST['full_name']);
             $username = trim($_POST['username']);
+            $email = trim($_POST['email'] ?? '');
+            $phone = trim($_POST['phone'] ?? '');
 
-            if (empty($full_name) || empty($username)) {
-                $error = "Full name and username are required.";
+            // Ensure phone column exists
+            @$conn->query("ALTER TABLE users ADD COLUMN phone VARCHAR(20) DEFAULT NULL");
+
+            if (empty($full_name) || empty($username) || empty($email)) {
+                $error = "Nama, username, dan email wajib diisi.";
+            } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $error = "Format email tidak valid.";
             } else {
                 // Check if username is already taken by another user
                 $check_stmt = $conn->prepare("SELECT id_user FROM users WHERE username = ? AND id_user != ?");
@@ -32,18 +45,28 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 $check_stmt->execute();
 
                 if ($check_stmt->get_result()->num_rows > 0) {
-                    $error = "Username is already taken by another user.";
+                    $error = "Username sudah digunakan oleh user lain.";
                 } else {
-                    // Update profile
-                    $stmt = $conn->prepare("UPDATE users SET full_name = ?, username = ? WHERE id_user = ?");
-                    $stmt->bind_param("ssi", $full_name, $username, $_SESSION['user_id']);
+                    // Check if email is already taken by another user
+                    $check_email = $conn->prepare("SELECT id_user FROM users WHERE email = ? AND id_user != ?");
+                    $check_email->bind_param("si", $email, $_SESSION['user_id']);
+                    $check_email->execute();
 
-                    if ($stmt->execute()) {
-                        $_SESSION['full_name'] = $full_name;
-                        $_SESSION['username'] = $username;
-                        $success = "Profile updated successfully!";
+                    if ($check_email->get_result()->num_rows > 0) {
+                        $error = "Email sudah digunakan oleh user lain.";
                     } else {
-                        $error = "Failed to update profile: " . $conn->error;
+                        // Update profile
+                        $phoneVal = !empty($phone) ? $phone : null;
+                        $stmt = $conn->prepare("UPDATE users SET full_name = ?, username = ?, email = ?, phone = ? WHERE id_user = ?");
+                        $stmt->bind_param("ssssi", $full_name, $username, $email, $phoneVal, $_SESSION['user_id']);
+
+                        if ($stmt->execute()) {
+                            $_SESSION['full_name'] = $full_name;
+                            $_SESSION['username'] = $username;
+                            $success = "Profil berhasil diperbarui!";
+                        } else {
+                            $error = "Gagal memperbarui profil: " . $conn->error;
+                        }
                     }
                 }
             }
@@ -90,8 +113,22 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     }
 }
 
-// Get current user data
-$stmt = $conn->prepare("SELECT username, full_name, created_at FROM users WHERE id_user = ?");
+// Get current user data — ensure email & phone columns exist
+$existingCols = [];
+$colResult = $conn->query("SHOW COLUMNS FROM users");
+if ($colResult) {
+    while ($col = $colResult->fetch_assoc()) {
+        $existingCols[] = $col['Field'];
+    }
+}
+if (!in_array('email', $existingCols)) {
+    $conn->query("ALTER TABLE users ADD COLUMN email VARCHAR(100) DEFAULT NULL");
+}
+if (!in_array('phone', $existingCols)) {
+    $conn->query("ALTER TABLE users ADD COLUMN phone VARCHAR(20) DEFAULT NULL");
+}
+
+$stmt = $conn->prepare("SELECT username, full_name, email, phone, created_at FROM users WHERE id_user = ?");
 $stmt->bind_param("i", $_SESSION['user_id']);
 $stmt->execute();
 $user_data = $stmt->get_result()->fetch_assoc();
@@ -230,14 +267,24 @@ $user_stats = $stats_stmt->get_result()->fetch_assoc();
                             <input type="hidden" name="action" value="update_profile">
 
                             <div class="form-group">
-                                <label class="tg-form-label">User ID</label>
-                                <input type="text" class="tg-form-control" value="<?php echo $_SESSION['user_id']; ?>" readonly>
+                                <label class="tg-form-label">Nama Lengkap <span style="color:#dc2626">*</span></label>
+                                <input type="text" name="full_name" class="tg-form-control"
+                                    value="<?php echo htmlspecialchars($user_data['full_name']); ?>" required>
                             </div>
 
                             <div class="form-group">
-                                <label class="tg-form-label">Full Name <span style="color:#dc2626">*</span></label>
-                                <input type="text" name="full_name" class="tg-form-control"
-                                    value="<?php echo htmlspecialchars($user_data['full_name']); ?>" required>
+                                <label class="tg-form-label">Email <span style="color:#dc2626">*</span></label>
+                                <input type="email" name="email" class="tg-form-control"
+                                    value="<?php echo htmlspecialchars($user_data['email'] ?? ''); ?>" required
+                                    placeholder="contoh@email.com">
+                            </div>
+
+                            <div class="form-group">
+                                <label class="tg-form-label">No. HP</label>
+                                <input type="tel" name="phone" class="tg-form-control"
+                                    value="<?php echo htmlspecialchars($user_data['phone'] ?? ''); ?>"
+                                    placeholder="08xxxxxxxxxx">
+                                <small style="color:#94a3b8; font-size:0.75rem;">Digunakan untuk notifikasi pembayaran</small>
                             </div>
 
                             <div class="form-group">
@@ -247,13 +294,13 @@ $user_stats = $stats_stmt->get_result()->fetch_assoc();
                             </div>
 
                             <div class="form-group">
-                                <label class="tg-form-label">Account Created</label>
+                                <label class="tg-form-label">Akun Dibuat</label>
                                 <input type="text" class="tg-form-control"
-                                    value="<?php echo date('F j, Y', strtotime($user_data['created_at'])); ?>" readonly>
+                                    value="<?php echo date('d F Y', strtotime($user_data['created_at'])); ?>" readonly>
                             </div>
 
                             <button type="submit" class="btn-tg-primary">
-                                <i class="fas fa-save" style="margin-right:0.4rem"></i> Save Changes
+                                <i class="fas fa-save" style="margin-right:0.4rem"></i> Simpan Perubahan
                             </button>
                         </form>
                     </div>

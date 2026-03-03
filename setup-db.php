@@ -89,7 +89,8 @@ $create_queries = [
         `opsi_d` VARCHAR(500),
         `jawaban_benar` CHAR(1),
         `penjelasan` TEXT,
-        `difficulty` ENUM('easy', 'medium', 'hard') DEFAULT 'medium'
+        `difficulty` ENUM('easy', 'medium', 'hard') DEFAULT 'medium',
+        `sub_type` ENUM('structure','written_expression') DEFAULT NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
 
     // Teks bacaan

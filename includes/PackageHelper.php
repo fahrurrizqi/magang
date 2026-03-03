@@ -36,10 +36,10 @@ function getAvailablePackages($limit = 12) {
         }
     }
     return [
-        ['id' => 'sim-1', 'name' => 'Full Simulation A', 'description' => 'Paket lengkap 3 seksi berbasis bank soal acak', 'difficulty' => 'standard', 'tags' => 'full,length,simulation', 'price' => 0],
-        ['id' => 'focus-listening', 'name' => 'Focus Listening', 'description' => 'Penekanan pada micro-skill Listening', 'difficulty' => 'standard', 'tags' => 'listening,practice', 'price' => 0],
-        ['id' => 'focus-structure', 'name' => 'Focus Structure', 'description' => 'Penguatan grammar dan written expression', 'difficulty' => 'standard', 'tags' => 'structure,practice', 'price' => 0],
-        ['id' => 'focus-reading', 'name' => 'Focus Reading', 'description' => 'Pemahaman bacaan akademik dan inference', 'difficulty' => 'standard', 'tags' => 'reading,practice', 'price' => 0]
+        ['id' => 'sim-1', 'name' => 'Full Simulation', 'description' => 'Simulasi lengkap 3 seksi (Listening, Structure & Written Expression, Reading Comprehension) — 140 soal dengan timer per seksi sesuai format TOEFL ITP resmi, skor prediktif, dan analisis kelemahan berbasis AI untuk evaluasi menyeluruh.', 'difficulty' => 'standard', 'tags' => 'full,simulation,lengkap', 'price' => 200000],
+        ['id' => 'focus-listening', 'name' => 'Focus Listening', 'description' => 'Fokus penguatan Listening Comprehension — latihan intensif 50 soal mencakup Short Conversation (Part A), Long Conversation (Part B), dan Long Talk (Part C) dengan audio berkualitas tinggi untuk melatih pemahaman dialog dan monolog akademik.', 'difficulty' => 'standard', 'tags' => 'listening,practice,fokus', 'price' => 175000],
+        ['id' => 'focus-structure', 'name' => 'Focus Structure', 'description' => 'Fokus penguatan Structure & Written Expression — latihan intensif 40 soal mencakup Sentence Completion (grammar) dan Error Recognition (written expression) untuk meningkatkan akurasi tata bahasa Inggris akademik.', 'difficulty' => 'standard', 'tags' => 'structure,practice,fokus', 'price' => 150000],
+        ['id' => 'focus-reading', 'name' => 'Focus Reading', 'description' => 'Fokus penguatan Reading Comprehension — latihan intensif 50 soal pemahaman bacaan akademik mencakup main idea, detail, inference, vocabulary in context, dan reference questions untuk melatih strategi membaca efektif.', 'difficulty' => 'standard', 'tags' => 'reading,practice,fokus', 'price' => 150000]
     ];
 }
 

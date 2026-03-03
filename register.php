@@ -31,18 +31,25 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $password = $_POST['password'];
         $confirm_password = $_POST['confirm_password'];
         $full_name = trim($_POST['full_name']);
+        $email = trim($_POST['email'] ?? '');
+        $phone = trim($_POST['phone'] ?? '');
+
+        // Ensure phone column exists
+        @$conn->query("ALTER TABLE users ADD COLUMN phone VARCHAR(20) DEFAULT NULL");
 
         // Validation
-        if (empty($username) || empty($password) || empty($confirm_password) || empty($full_name)) {
-            $error = "All fields are required.";
+        if (empty($username) || empty($password) || empty($confirm_password) || empty($full_name) || empty($email)) {
+            $error = "Semua field wajib diisi.";
         } elseif (strlen($username) < 3) {
-            $error = "Username must be at least 3 characters long.";
+            $error = "Username minimal 3 karakter.";
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $error = "Format email tidak valid.";
         } elseif (strlen($password) < 6) {
-            $error = "Password must be at least 6 characters long.";
+            $error = "Password minimal 6 karakter.";
         } elseif ($password !== $confirm_password) {
-            $error = "Passwords do not match.";
+            $error = "Password tidak cocok.";
         } elseif (!preg_match('/^[a-zA-Z0-9_]+$/', $username)) {
-            $error = "Username can only contain letters, numbers, and underscores.";
+            $error = "Username hanya boleh huruf, angka, dan underscore.";
         } else {
             // Check if username already exists
             $stmt = $conn->prepare("SELECT id_user FROM users WHERE username = ?");
@@ -54,27 +61,39 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $stmt->execute();
 
             if ($stmt->get_result()->num_rows > 0) {
-                $error = "Username already exists. Please choose a different username.";
+                $error = "Username sudah digunakan. Silakan pilih username lain.";
                 $stmt->close();
             } else {
                 $stmt->close();
 
-                // Create new user
-                $hashed_password = password_hash($password, PASSWORD_DEFAULT);
-                $stmt = $conn->prepare("INSERT INTO users (username, password, full_name, role) VALUES (?, ?, ?, 'student')");
-
-                if (!$stmt) {
-                    throw new Exception("Database prepare error: " . $conn->error);
-                }
-
-                $stmt->bind_param("sss", $username, $hashed_password, $full_name);
-
-                if ($stmt->execute()) {
-                    $success = "Account created successfully! You can now login with your credentials.";
+                // Check if email already exists
+                $stmtEmail = $conn->prepare("SELECT id_user FROM users WHERE email = ?");
+                $stmtEmail->bind_param("s", $email);
+                $stmtEmail->execute();
+                if ($stmtEmail->get_result()->num_rows > 0) {
+                    $error = "Email sudah terdaftar. Silakan gunakan email lain.";
+                    $stmtEmail->close();
                 } else {
-                    throw new Exception("Failed to insert user: " . $stmt->error);
+                    $stmtEmail->close();
+
+                    // Create new user
+                    $hashed_password = password_hash($password, PASSWORD_DEFAULT);
+                    $stmt = $conn->prepare("INSERT INTO users (username, password, full_name, email, phone, role) VALUES (?, ?, ?, ?, ?, 'student')");
+
+                    if (!$stmt) {
+                        throw new Exception("Database prepare error: " . $conn->error);
+                    }
+
+                    $phoneVal = !empty($phone) ? $phone : null;
+                    $stmt->bind_param("sssss", $username, $hashed_password, $full_name, $email, $phoneVal);
+
+                    if ($stmt->execute()) {
+                        $success = "Akun berhasil dibuat! Silakan login dengan akun Anda.";
+                    } else {
+                        throw new Exception("Failed to insert user: " . $stmt->error);
+                    }
+                    $stmt->close();
                 }
-                $stmt->close();
             }
         }
     } catch (Exception $e) {
@@ -228,8 +247,20 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         <form action="register.php" method="POST" id="registerForm">
             <div class="form-group">
                 <i class="fas fa-user form-icon"></i>
-                <input type="text" class="tg-form-control" name="full_name" id="full_name" placeholder="Full Name" required
+                <input type="text" class="tg-form-control" name="full_name" id="full_name" placeholder="Nama Lengkap" required
                     value="<?php echo htmlspecialchars($_POST['full_name'] ?? ''); ?>">
+            </div>
+
+            <div class="form-group">
+                <i class="fas fa-envelope form-icon"></i>
+                <input type="email" class="tg-form-control" name="email" id="email" placeholder="Email" required
+                    value="<?php echo htmlspecialchars($_POST['email'] ?? ''); ?>">
+            </div>
+
+            <div class="form-group">
+                <i class="fas fa-phone form-icon"></i>
+                <input type="tel" class="tg-form-control" name="phone" id="phone" placeholder="No. HP (opsional)"
+                    value="<?php echo htmlspecialchars($_POST['phone'] ?? ''); ?>">
             </div>
 
             <div class="form-group">
@@ -246,7 +277,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
             <div class="form-group">
                 <i class="fas fa-check form-icon"></i>
-                <input type="password" class="tg-form-control" name="confirm_password" id="confirm_password" placeholder="Confirm Password" required minlength="6">
+                <input type="password" class="tg-form-control" name="confirm_password" id="confirm_password" placeholder="Konfirmasi Password" required minlength="6">
             </div>
 
             <div class="terms-check">
