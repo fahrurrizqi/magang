@@ -495,6 +495,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             box-shadow: 0 10px 20px -5px rgba(37, 99, 235, 0.4);
             position: sticky;
             top: 0;
+            z-index: 10;
         }
 
         .timer-display {
