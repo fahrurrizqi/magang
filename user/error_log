@@ -1,0 +1,10 @@
+[03-Mar-2026 22:32:00 Asia/Jakarta] PHP Fatal error:  Uncaught mysqli_sql_exception: Duplicate column name 'phone' in /home/oseecoid/test.osee.co.id/user/checkout.php:59
+Stack trace:
+#0 /home/oseecoid/test.osee.co.id/user/checkout.php(59): mysqli->query()
+#1 {main}
+  thrown in /home/oseecoid/test.osee.co.id/user/checkout.php on line 59
+[03-Mar-2026 22:37:31 Asia/Jakarta] PHP Fatal error:  Uncaught mysqli_sql_exception: Duplicate column name 'phone' in /home/oseecoid/test.osee.co.id/user/profile.php:35
+Stack trace:
+#0 /home/oseecoid/test.osee.co.id/user/profile.php(35): mysqli->query()
+#1 {main}
+  thrown in /home/oseecoid/test.osee.co.id/user/profile.php on line 35

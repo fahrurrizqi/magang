@@ -31,8 +31,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $email = trim($_POST['email'] ?? '');
             $phone = trim($_POST['phone'] ?? '');
 
-            // Ensure phone column exists
-            @$conn->query("ALTER TABLE users ADD COLUMN phone VARCHAR(20) DEFAULT NULL");
 
             if (empty($full_name) || empty($username) || empty($email)) {
                 $error = "Nama, username, dan email wajib diisi.";

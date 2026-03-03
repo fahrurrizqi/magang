@@ -55,8 +55,6 @@ if (!$package || (int)($package['price'] ?? 0) <= 0) {
     exit();
 }
 
-// Check if user has email — required for payment
-@$conn->query("ALTER TABLE users ADD COLUMN phone VARCHAR(20) DEFAULT NULL");
 $profileStmt = $conn->prepare("SELECT email, phone FROM users WHERE id_user = ?");
 $profileStmt->bind_param("i", $_SESSION['user_id']);
 $profileStmt->execute();
@@ -129,7 +127,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($error)) {
         $userEmail = '';
         $userPhone = '';
         try {
-            @$conn->query("ALTER TABLE users ADD COLUMN phone VARCHAR(20) DEFAULT NULL");
             $uStmt = $conn->prepare("SELECT email, phone FROM users WHERE id_user = ?");
             if ($uStmt) {
                 $uStmt->bind_param("i", $_SESSION['user_id']);
