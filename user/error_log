@@ -1,0 +1,16 @@
+[03-Mar-2026 22:32:00 Asia/Jakarta] PHP Fatal error:  Uncaught mysqli_sql_exception: Duplicate column name 'phone' in /home/oseecoid/test.osee.co.id/user/checkout.php:59
+Stack trace:
+#0 /home/oseecoid/test.osee.co.id/user/checkout.php(59): mysqli->query()
+#1 {main}
+  thrown in /home/oseecoid/test.osee.co.id/user/checkout.php on line 59
+[03-Mar-2026 22:37:31 Asia/Jakarta] PHP Fatal error:  Uncaught mysqli_sql_exception: Duplicate column name 'phone' in /home/oseecoid/test.osee.co.id/user/profile.php:35
+Stack trace:
+#0 /home/oseecoid/test.osee.co.id/user/profile.php(35): mysqli->query()
+#1 {main}
+  thrown in /home/oseecoid/test.osee.co.id/user/profile.php on line 35
+[03-Mar-2026 22:43:35 Asia/Jakarta] PHP Fatal error:  Uncaught ArgumentCountError: The number of elements in the type definition string must match the number of bind variables in /home/oseecoid/test.osee.co.id/includes/TripayHelper.php:322
+Stack trace:
+#0 /home/oseecoid/test.osee.co.id/includes/TripayHelper.php(322): mysqli_stmt->bind_param()
+#1 /home/oseecoid/test.osee.co.id/user/checkout.php(184): TripayHelper::savePayment()
+#2 {main}
+  thrown in /home/oseecoid/test.osee.co.id/includes/TripayHelper.php on line 322
