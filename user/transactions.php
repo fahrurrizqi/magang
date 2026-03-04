@@ -181,16 +181,45 @@ $transactions->data_seek(0);
                 $status = $tx['status'];
                 
                 // Real-time Check for UNPAID Tripay Transactions
-                if ($status === 'UNPAID' && !empty($tx['reference'])) {
-                    $liveDetail = $tripayHelper->getTransactionDetail($tx['reference']);
+                if ($status === 'UNPAID' && !empty($tx['tripay_reference'])) {
+                    $shouldExpire = false;
+                    
+                    // Method 1: Check live status via Tripay API
+                    $liveDetail = $tripayHelper->getTransactionDetail($tx['tripay_reference']);
                     
                     if (isset($liveDetail['success']) && $liveDetail['success'] && isset($liveDetail['data']['status'])) {
-                        $liveStatus = $liveDetail['data']['status']; // Tripay statuses: PAID, UNPAID, EXPIRED, FAILED, REFUND
+                        $liveStatus = $liveDetail['data']['status'];
                         
-                        // If status evolved on Tripay but missed callback, update our DB
-                        if ($liveStatus !== $status && in_array($liveStatus, ['PAID', 'EXPIRED', 'FAILED'])) {
-                            TripayHelper::updatePaymentStatus($conn, $tx['reference'], $liveStatus, json_encode($liveDetail));
+                        // If Tripay says it's expired/failed/paid, update our DB
+                        if ($liveStatus !== 'UNPAID' && in_array($liveStatus, ['PAID', 'EXPIRED', 'FAILED'])) {
+                            TripayHelper::updatePaymentStatus($conn, $tx['tripay_reference'], $liveStatus, json_encode($liveDetail));
                             $status = $liveStatus;
+                        }
+                        
+                        // Check expired_time from API response
+                        if ($status === 'UNPAID' && isset($liveDetail['data']['expired_time'])) {
+                            if (time() > (int)$liveDetail['data']['expired_time']) {
+                                $shouldExpire = true;
+                            }
+                        }
+                    } else {
+                        // API failed (e.g. prod reference on sandbox key) — fall back to local check
+                        $shouldExpire = true;
+                    }
+                    
+                    // Method 2: Fallback — check local expired_time column
+                    if ($status === 'UNPAID' && $shouldExpire) {
+                        // Also check local DB expired_time
+                        if (!empty($tx['expired_time'])) {
+                            $expTs = is_numeric($tx['expired_time']) ? (int)$tx['expired_time'] : strtotime($tx['expired_time']);
+                            if ($expTs > 0 && time() > $expTs) {
+                                TripayHelper::updatePaymentStatus($conn, $tx['tripay_reference'], 'EXPIRED', null);
+                                $status = 'EXPIRED';
+                            }
+                        } else {
+                            // No expired_time stored, but API also failed — mark expired
+                            TripayHelper::updatePaymentStatus($conn, $tx['tripay_reference'], 'EXPIRED', null);
+                            $status = 'EXPIRED';
                         }
                     }
                 }
