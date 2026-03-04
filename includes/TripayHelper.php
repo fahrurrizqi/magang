@@ -308,8 +308,7 @@ class TripayHelper
      */
     public static function savePayment($conn, $data)
     {
-        // Ensure voucher_code column exists
-        @$conn->query("ALTER TABLE payments ADD COLUMN voucher_code VARCHAR(20) DEFAULT NULL");
+
 
         $sql = "INSERT INTO payments (user_id, package_id, reference, tripay_reference, method, method_name, amount, fee, total_amount, status, pay_url, checkout_url, pay_code, qr_url, instructions, expired_time, voucher_code) 
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
@@ -320,7 +319,7 @@ class TripayHelper
         $voucherCode = $data['voucher_code'] ?? null;
 
         $stmt->bind_param(
-            "isssssiiiissssssss",
+            "isssssiiissssssss",
             $data['user_id'],
             $data['package_id'],
             $data['reference'],
