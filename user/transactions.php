@@ -175,8 +175,26 @@ $transactions->data_seek(0);
         </div>
 
         <?php if ($transactions->num_rows > 0): ?>
-            <?php while ($tx = $transactions->fetch_assoc()):
+            <?php 
+            $tripayHelper = new TripayHelper();
+            while ($tx = $transactions->fetch_assoc()):
                 $status = $tx['status'];
+                
+                // Real-time Check for UNPAID Tripay Transactions
+                if ($status === 'UNPAID' && !empty($tx['reference'])) {
+                    $liveDetail = $tripayHelper->getTransactionDetail($tx['reference']);
+                    
+                    if (isset($liveDetail['success']) && $liveDetail['success'] && isset($liveDetail['data']['status'])) {
+                        $liveStatus = $liveDetail['data']['status']; // Tripay statuses: PAID, UNPAID, EXPIRED, FAILED, REFUND
+                        
+                        // If status evolved on Tripay but missed callback, update our DB
+                        if ($liveStatus !== $status && in_array($liveStatus, ['PAID', 'EXPIRED', 'FAILED'])) {
+                            TripayHelper::updatePaymentStatus($conn, $tx['reference'], $liveStatus, json_encode($liveDetail));
+                            $status = $liveStatus;
+                        }
+                    }
+                }
+                
                 $badge_class = match($status) { 'PAID'=>'tx-paid','UNPAID'=>'tx-unpaid','FAILED'=>'tx-failed', default=>'tx-expired' };
                 $accent_class = match($status) { 'PAID'=>'tx-accent-paid','UNPAID'=>'tx-accent-unpaid','FAILED'=>'tx-accent-failed', default=>'tx-accent-other' };
                 $status_icon = match($status) { 'PAID'=>'check-circle','UNPAID'=>'clock','FAILED'=>'times-circle', default=>'minus-circle' };

@@ -70,7 +70,7 @@ if (!function_exists('getTimerSettings')) {
     function getTimerSettings()
     {
         return [
-            'listening' => 35 * 60,
+            'listening' => 14 * 60,  // 14 min for 20 questions (was 35 min for 50)
             'structure' => 25 * 60,
             'reading' => 55 * 60
         ];
@@ -303,39 +303,42 @@ if (!function_exists('generateRandomizedQuestions')) {
         global $conn;
 
         // ============================================================
-        // 1. LISTENING (50 questions) — TOEFL ITP Distribution
-        //    Part A: 30 short conversations (1 audio = 1 question)
-        //    Part B: ~8 long conversations (1 audio = ~3-4 questions)
-        //    Part C: ~12 talks/lectures (1 audio = ~3-4 questions)
+        // 1. LISTENING (20 questions) — Simplified Format
+        //    Each question has its own audio (1 audio = 1 question).
+        //    No multi-question audio blocks (no Part B/C ITP format).
         // ============================================================
         $listening = [];
+        $listeningTarget = 20;
 
-        // Check if part_type/tipe_part exists in audio_listening
+        // Try to pick one random question per audio (1:1 mapping)
+        // First try Part A audios if part_type column exists
         $hasPartType = false;
+        $partCol = null;
         $ptCol = $conn->query("SHOW COLUMNS FROM audio_listening LIKE 'tipe_part'");
-        if ($ptCol && $ptCol->num_rows > 0) $hasPartType = true;
+        if ($ptCol && $ptCol->num_rows > 0) {
+            $partCol = 'tipe_part';
+            $hasPartType = true;
+        }
         if (!$hasPartType) {
             $ptCol2 = $conn->query("SHOW COLUMNS FROM audio_listening LIKE 'part_type'");
-            if ($ptCol2 && $ptCol2->num_rows > 0) $hasPartType = true;
-        }
-        $partCol = $hasPartType ? 'tipe_part' : null;
-        // Also check part_type column
-        if ($partCol) {
-            $testQ = $conn->query("SELECT COUNT(*) as c FROM audio_listening WHERE $partCol IS NOT NULL AND $partCol != ''");
-            $testR = $testQ ? $testQ->fetch_assoc() : null;
-            if (!$testR || $testR['c'] == 0) {
-                // Try part_type instead
-                $ptCol3 = $conn->query("SHOW COLUMNS FROM audio_listening LIKE 'part_type'");
-                if ($ptCol3 && $ptCol3->num_rows > 0) {
-                    $partCol = 'part_type';
-                } else {
-                    $partCol = null;
-                }
+            if ($ptCol2 && $ptCol2->num_rows > 0) {
+                $partCol = 'part_type';
+                $hasPartType = true;
             }
         }
 
-        if ($partCol) {
-            // === Part A: 30 audios × 1 question each ===
+        if ($hasPartType && $partCol) {
+            // Verify column has data
+            $testQ = $conn->query("SELECT COUNT(*) as c FROM audio_listening WHERE $partCol IS NOT NULL AND $partCol != ''");
+            $testR = $testQ ? $testQ->fetch_assoc() : null;
+            if (!$testR || $testR['c'] == 0) {
+                $hasPartType = false;
+                $partCol = null;
+            }
+        }
+
+        if ($hasPartType && $partCol) {
+            // Pick random Part A audios, 1 question per audio
             $stmtA = $conn->prepare("
                 SELECT sl.id_soal, sl.id_audio, 'listening' as section
                 FROM audio_listening al
@@ -343,87 +346,61 @@ if (!function_exists('generateRandomizedQuestions')) {
                 WHERE al.$partCol = 'A'
                 GROUP BY al.id_audio
                 ORDER BY RAND()
-                LIMIT 30
+                LIMIT $listeningTarget
             ");
             if ($stmtA) {
                 $stmtA->execute();
-                $partA = $stmtA->get_result()->fetch_all(MYSQLI_ASSOC);
-                $listening = array_merge($listening, $partA);
+                $listening = $stmtA->get_result()->fetch_all(MYSQLI_ASSOC);
             }
-
-            // === Part B: select audios, get all their questions (~8 total) ===
-            $stmtB = $conn->prepare("SELECT id_audio FROM audio_listening WHERE $partCol = 'B' ORDER BY RAND()");
-            if ($stmtB) {
-                $stmtB->execute();
-                $partB_audios = $stmtB->get_result()->fetch_all(MYSQLI_ASSOC);
-                $partB_count = 0;
-                $partB_target = 8;
-                foreach ($partB_audios as $audio) {
-                    if ($partB_count >= $partB_target) break;
-                    $sq = $conn->prepare("SELECT id_soal, id_audio, 'listening' as section FROM soal_listening WHERE id_audio = ? ORDER BY id_soal");
-                    $sq->bind_param("i", $audio['id_audio']);
-                    $sq->execute();
-                    $qs = $sq->get_result()->fetch_all(MYSQLI_ASSOC);
-                    foreach ($qs as $q) {
-                        if ($partB_count >= $partB_target) break;
-                        $listening[] = $q;
-                        $partB_count++;
-                    }
-                }
-            }
-
-            // === Part C: select audios, get all their questions (~12 total) ===
-            $stmtC = $conn->prepare("SELECT id_audio FROM audio_listening WHERE $partCol = 'C' ORDER BY RAND()");
-            if ($stmtC) {
-                $stmtC->execute();
-                $partC_audios = $stmtC->get_result()->fetch_all(MYSQLI_ASSOC);
-                $partC_count = 0;
-                $partC_target = 12;
-                foreach ($partC_audios as $audio) {
-                    if ($partC_count >= $partC_target) break;
-                    $sq = $conn->prepare("SELECT id_soal, id_audio, 'listening' as section FROM soal_listening WHERE id_audio = ? ORDER BY id_soal");
-                    $sq->bind_param("i", $audio['id_audio']);
-                    $sq->execute();
-                    $qs = $sq->get_result()->fetch_all(MYSQLI_ASSOC);
-                    foreach ($qs as $q) {
-                        if ($partC_count >= $partC_target) break;
-                        $listening[] = $q;
-                        $partC_count++;
-                    }
-                }
-            }
-
-            // If we got fewer than 50, pad with random listening questions not already selected
-            if (count($listening) < 50) {
-                $existingIds = array_column($listening, 'id_soal');
-                $placeholders = !empty($existingIds) ? implode(',', array_map('intval', $existingIds)) : '0';
-                $deficit = 50 - count($listening);
-                $padResult = $conn->query("SELECT id_soal, id_audio, 'listening' as section FROM soal_listening WHERE id_soal NOT IN ($placeholders) ORDER BY RAND() LIMIT $deficit");
-                if ($padResult) {
-                    while ($row = $padResult->fetch_assoc()) {
-                        $listening[] = $row;
-                    }
-                }
-            }
-        } else {
-            // Fallback: no part_type data → random 50
-            $stmt = $conn->prepare("SELECT id_soal, id_audio, 'listening' as section FROM soal_listening ORDER BY RAND() LIMIT 50");
-            $stmt->execute();
-            $listening = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
         }
 
-        // Sort listening: Part A first (single audio_id groups), then B/C — all grouped by audio
-        usort($listening, function ($a, $b) {
-            return $a['id_audio'] - $b['id_audio'];
-        });
+        // If not enough from Part A, pick random listening questions (1 per audio)
+        if (count($listening) < $listeningTarget) {
+            $existingIds = array_column($listening, 'id_soal');
+            $existingAudios = array_column($listening, 'id_audio');
+            $placeholderIds = !empty($existingIds) ? implode(',', array_map('intval', $existingIds)) : '0';
+            $placeholderAudios = !empty($existingAudios) ? implode(',', array_map('intval', $existingAudios)) : '0';
+            $deficit = $listeningTarget - count($listening);
+            // Pick 1 random question per audio that we haven't selected yet
+            $padResult = $conn->query("
+                SELECT sl.id_soal, sl.id_audio, 'listening' as section
+                FROM soal_listening sl
+                WHERE sl.id_soal NOT IN ($placeholderIds)
+                  AND sl.id_audio NOT IN ($placeholderAudios)
+                GROUP BY sl.id_audio
+                ORDER BY RAND()
+                LIMIT $deficit
+            ");
+            if ($padResult) {
+                while ($row = $padResult->fetch_assoc()) {
+                    $listening[] = $row;
+                }
+            }
+        }
 
-        // Limit to exactly 50
-        $listening = array_slice($listening, 0, 50);
+        // Final fallback: if still not enough, pick any remaining
+        if (count($listening) < $listeningTarget) {
+            $existingIds = array_column($listening, 'id_soal');
+            $placeholderIds = !empty($existingIds) ? implode(',', array_map('intval', $existingIds)) : '0';
+            $deficit = $listeningTarget - count($listening);
+            $padResult = $conn->query("SELECT id_soal, id_audio, 'listening' as section FROM soal_listening WHERE id_soal NOT IN ($placeholderIds) ORDER BY RAND() LIMIT $deficit");
+            if ($padResult) {
+                while ($row = $padResult->fetch_assoc()) {
+                    $listening[] = $row;
+                }
+            }
+        }
+
+        // Shuffle and limit
+        shuffle($listening);
+        $listening = array_slice($listening, 0, $listeningTarget);
 
         // ============================================================
         // 2. STRUCTURE (40 questions) — TOEFL ITP Distribution
         //    Part A: 15 sentence completion (sub_type = 'structure')
         //    Part B: 25 error identification (sub_type = 'written_expression')
+        //    Part A questions come FIRST, then Part B.
+        //    Randomization occurs WITHIN each part only.
         // ============================================================
         $structure = [];
 
@@ -438,16 +415,17 @@ if (!function_exists('generateRandomizedQuestions')) {
         }
 
         if ($hasSubType) {
-            // Part A: 15 sentence completion
-            $stA = $conn->prepare("SELECT id_soal, 'structure' as section FROM soal_structure WHERE sub_type = 'structure' ORDER BY RAND() LIMIT 15");
+            // Part A: 15 sentence completion (ORDER BY RAND shuffles within part)
+            $stA = $conn->prepare("SELECT id_soal, 'structure' as section, sub_type FROM soal_structure WHERE sub_type = 'structure' ORDER BY RAND() LIMIT 15");
             $stA->execute();
             $structA = $stA->get_result()->fetch_all(MYSQLI_ASSOC);
 
-            // Part B: 25 written expression
-            $stB = $conn->prepare("SELECT id_soal, 'structure' as section FROM soal_structure WHERE sub_type = 'written_expression' ORDER BY RAND() LIMIT 25");
+            // Part B: 25 written expression (ORDER BY RAND shuffles within part)
+            $stB = $conn->prepare("SELECT id_soal, 'structure' as section, sub_type FROM soal_structure WHERE sub_type = 'written_expression' ORDER BY RAND() LIMIT 25");
             $stB->execute();
             $structB = $stB->get_result()->fetch_all(MYSQLI_ASSOC);
 
+            // Part A first, then Part B — never mixed
             $structure = array_merge($structA, $structB);
 
             // Pad if not enough
@@ -455,7 +433,7 @@ if (!function_exists('generateRandomizedQuestions')) {
                 $existingIds = array_column($structure, 'id_soal');
                 $placeholders = !empty($existingIds) ? implode(',', array_map('intval', $existingIds)) : '0';
                 $deficit = 40 - count($structure);
-                $padR = $conn->query("SELECT id_soal, 'structure' as section FROM soal_structure WHERE id_soal NOT IN ($placeholders) ORDER BY RAND() LIMIT $deficit");
+                $padR = $conn->query("SELECT id_soal, 'structure' as section, COALESCE(sub_type, 'structure') as sub_type FROM soal_structure WHERE id_soal NOT IN ($placeholders) ORDER BY RAND() LIMIT $deficit");
                 if ($padR) {
                     while ($row = $padR->fetch_assoc()) {
                         $structure[] = $row;

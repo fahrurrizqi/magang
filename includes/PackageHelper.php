@@ -70,7 +70,7 @@ function seedTestFromPackage($test_session, $user_id, $package_id) {
     $values = [];
     $types = '';
     $params = [];
-    foreach (['listening' => 50, 'structure' => 40, 'reading' => 50] as $sec => $max) {
+    foreach (['listening' => 20, 'structure' => 40, 'reading' => 50] as $sec => $max) {
         $list = $pkg[$sec] ?? [];
         if (empty($list)) continue;
         $order = 1;

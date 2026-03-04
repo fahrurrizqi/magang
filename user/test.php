@@ -770,7 +770,34 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             // User can only access questions up to (highest_answered + 1)
             $max_accessible = max($highest_answered + 1, 1);
             
+            // For structure section: detect Part A/B boundary
+            $structPartACount = 0;
+            if ($section == 'structure') {
+                $stBoundary = $conn->prepare("
+                    SELECT COUNT(*) as cnt FROM test_questions tq 
+                    JOIN soal_structure ss ON tq.question_id = ss.id_soal 
+                    WHERE tq.test_session = ? AND tq.section = 'structure' AND ss.sub_type = 'structure'
+                ");
+                if ($stBoundary) {
+                    $stBoundary->bind_param("s", $_SESSION['test_session']);
+                    $stBoundary->execute();
+                    $stBResult = $stBoundary->get_result()->fetch_assoc();
+                    $structPartACount = (int)($stBResult['cnt'] ?? 0);
+                }
+            }
+            
             for ($i = 1; $i <= $total_questions; $i++):
+                // Insert Part A/B separator for structure section
+                if ($section == 'structure' && $structPartACount > 0 && $i == $structPartACount + 1): ?>
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 0.5rem 0; margin: 0.25rem 0;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <div style="flex: 1; height: 1px; background: #cbd5e1;"></div>
+                            <span style="font-size: 0.7rem; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;">Part B</span>
+                            <div style="flex: 1; height: 1px; background: #cbd5e1;"></div>
+                        </div>
+                    </div>
+                <?php endif;
+                
                 $status_class = '';
                 $is_disabled = false;
                 
@@ -811,7 +838,16 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                         <?php echo $section_titles[$section]; ?>
                     </h2>
                     <span class="text-muted">Part
-                        <?php echo $section == 'listening' && $audio ? $audio['tipe_part'] : ($section == 'structure' ? ($question_num <= 15 ? 'A' : 'B') : 'Reading'); ?></span>
+                        <?php 
+                        if ($section == 'listening') {
+                            echo 'A'; // All listening questions are now Part A format
+                        } elseif ($section == 'structure') {
+                            $structSubType = $question['sub_type'] ?? 'structure';
+                            echo $structSubType == 'written_expression' ? 'B - Written Expression' : 'A - Sentence Completion';
+                        } else {
+                            echo 'Reading';
+                        }
+                        ?></span>
                 </div>
                 <span class="section-badge">
                     <i class="fas fa-layer-group me-1"></i>
@@ -834,11 +870,6 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                                 <div>
                                     <div class="text-sm text-gray-900"><?php echo htmlspecialchars($audio['judul']); ?>
                                     </div>
-                                    <?php if (count($audio_questions) > 1): ?>
-                                        <div class="text-xs text-gray-500 font-normal mt-1">
-                                            <?php echo count($audio_questions); ?> questions for this audio
-                                        </div>
-                                    <?php endif; ?>
                                 </div>
                             </div>
                         </div>
@@ -847,7 +878,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                             <?php if (str_contains($audio['file_path'], 'soundcloud.com')): ?>
                                 <iframe width="100%" height="166" scrolling="no" frameborder="no" allow="autoplay; encrypted-media" src="https://w.soundcloud.com/player/?url=<?php echo urlencode($audio['file_path']); ?>&color=%232563eb&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false&sharing=false&like=false&show_playcount=false&visual=false"></iframe>
                             <?php else: ?>
-                                <audio controls class="w-100" style="width: 100%; border-radius: 8px;">
+                                <audio controls preload="metadata" class="w-100" style="width: 100%; border-radius: 8px;">
                                     <source src="../uploads/audio/<?php echo htmlspecialchars($audio['file_path']); ?>"
                                         type="audio/mpeg">
                                     Your browser does not support the audio element.
