@@ -70,7 +70,7 @@ if (!function_exists('getTimerSettings')) {
     function getTimerSettings()
     {
         return [
-            'listening' => 14 * 60,  // 14 min for 20 questions (was 35 min for 50)
+            'listening' => 35 * 60,  // 35 min for 50 questions (TOEFL ITP standard)
             'structure' => 25 * 60,
             'reading' => 55 * 60
         ];
@@ -303,15 +303,16 @@ if (!function_exists('generateRandomizedQuestions')) {
         global $conn;
 
         // ============================================================
-        // 1. LISTENING (20 questions) — Simplified Format
-        //    Each question has its own audio (1 audio = 1 question).
-        //    No multi-question audio blocks (no Part B/C ITP format).
+        // 1. LISTENING (50 questions) — TOEFL ITP Format
+        //    Part A: Short dialogues (1 audio = 1 question)
+        //    Part B: Longer conversations (1 audio = multiple questions)
+        //    Part C: Talks/lectures (1 audio = multiple questions)
+        //    Part A questions come FIRST, then Part B, then Part C.
         // ============================================================
         $listening = [];
-        $listeningTarget = 20;
+        $listeningTarget = 50;
 
-        // Try to pick one random question per audio (1:1 mapping)
-        // First try Part A audios if part_type column exists
+        // Detect part_type column
         $hasPartType = false;
         $partCol = null;
         $ptCol = $conn->query("SHOW COLUMNS FROM audio_listening LIKE 'tipe_part'");
@@ -328,7 +329,6 @@ if (!function_exists('generateRandomizedQuestions')) {
         }
 
         if ($hasPartType && $partCol) {
-            // Verify column has data
             $testQ = $conn->query("SELECT COUNT(*) as c FROM audio_listening WHERE $partCol IS NOT NULL AND $partCol != ''");
             $testR = $testQ ? $testQ->fetch_assoc() : null;
             if (!$testR || $testR['c'] == 0) {
@@ -337,39 +337,85 @@ if (!function_exists('generateRandomizedQuestions')) {
             }
         }
 
+        $partA = [];
+        $partB = [];
+        $partC = [];
+
         if ($hasPartType && $partCol) {
-            // Pick random Part A audios, 1 question per audio
-            $stmtA = $conn->prepare("
+            // --- Part A: 1 audio = 1 question (pick random questions, one per audio) ---
+            $stmtA = $conn->query("
                 SELECT sl.id_soal, sl.id_audio, 'listening' as section
                 FROM audio_listening al
                 JOIN soal_listening sl ON al.id_audio = sl.id_audio
                 WHERE al.$partCol = 'A'
                 GROUP BY al.id_audio
                 ORDER BY RAND()
-                LIMIT $listeningTarget
             ");
             if ($stmtA) {
-                $stmtA->execute();
-                $listening = $stmtA->get_result()->fetch_all(MYSQLI_ASSOC);
+                while ($row = $stmtA->fetch_assoc()) {
+                    $partA[] = $row;
+                }
             }
+            shuffle($partA);
+
+            // --- Part B: 1 audio = multiple questions (include ALL questions from selected audios) ---
+            $stmtB = $conn->query("
+                SELECT al.id_audio
+                FROM audio_listening al
+                WHERE al.$partCol = 'B'
+                ORDER BY RAND()
+            ");
+            if ($stmtB) {
+                while ($audioRow = $stmtB->fetch_assoc()) {
+                    $qResult = $conn->query("
+                        SELECT id_soal, id_audio, 'listening' as section
+                        FROM soal_listening
+                        WHERE id_audio = {$audioRow['id_audio']}
+                        ORDER BY id_soal
+                    ");
+                    if ($qResult) {
+                        while ($q = $qResult->fetch_assoc()) {
+                            $partB[] = $q;
+                        }
+                    }
+                }
+            }
+
+            // --- Part C: 1 audio = multiple questions (include ALL questions from selected audios) ---
+            $stmtC = $conn->query("
+                SELECT al.id_audio
+                FROM audio_listening al
+                WHERE al.$partCol = 'C'
+                ORDER BY RAND()
+            ");
+            if ($stmtC) {
+                while ($audioRow = $stmtC->fetch_assoc()) {
+                    $qResult = $conn->query("
+                        SELECT id_soal, id_audio, 'listening' as section
+                        FROM soal_listening
+                        WHERE id_audio = {$audioRow['id_audio']}
+                        ORDER BY id_soal
+                    ");
+                    if ($qResult) {
+                        while ($q = $qResult->fetch_assoc()) {
+                            $partC[] = $q;
+                        }
+                    }
+                }
+            }
+
+            // Combine: Part A first, then Part B, then Part C (no cross-part shuffling)
+            $listening = array_merge($partA, $partB, $partC);
         }
 
-        // If not enough from Part A, pick random listening questions (1 per audio)
-        if (count($listening) < $listeningTarget) {
-            $existingIds = array_column($listening, 'id_soal');
-            $existingAudios = array_column($listening, 'id_audio');
-            $placeholderIds = !empty($existingIds) ? implode(',', array_map('intval', $existingIds)) : '0';
-            $placeholderAudios = !empty($existingAudios) ? implode(',', array_map('intval', $existingAudios)) : '0';
-            $deficit = $listeningTarget - count($listening);
-            // Pick 1 random question per audio that we haven't selected yet
+        // Fallback: if Part types not available, use old 1-per-audio logic
+        if (empty($listening)) {
             $padResult = $conn->query("
                 SELECT sl.id_soal, sl.id_audio, 'listening' as section
                 FROM soal_listening sl
-                WHERE sl.id_soal NOT IN ($placeholderIds)
-                  AND sl.id_audio NOT IN ($placeholderAudios)
                 GROUP BY sl.id_audio
                 ORDER BY RAND()
-                LIMIT $deficit
+                LIMIT $listeningTarget
             ");
             if ($padResult) {
                 while ($row = $padResult->fetch_assoc()) {
@@ -391,8 +437,7 @@ if (!function_exists('generateRandomizedQuestions')) {
             }
         }
 
-        // Shuffle and limit
-        shuffle($listening);
+        // Limit to target (do NOT shuffle — order is Part A → Part B → Part C)
         $listening = array_slice($listening, 0, $listeningTarget);
 
         // ============================================================
