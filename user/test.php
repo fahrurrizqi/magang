@@ -915,6 +915,11 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                         <?php echo html_entity_decode($question['pertanyaan']); ?>
                     </p>
 
+                    <?php
+                    // Detect if this is a Written Expression (Part B) question in Structure section
+                    $is_written_expression = ($section == 'structure' && 
+                        (($question['sub_type'] ?? '') == 'written_expression' || ($question['part'] ?? '') == 'B'));
+                    ?>
                     <div class="options-list">
                         <?php foreach (['A', 'B', 'C', 'D'] as $opt):
                             $opt_val = $question['opsi_' . strtolower($opt)];
@@ -922,8 +927,12 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                             ?>
                             <div class="option-item <?php echo $is_selected ? 'selected' : ''; ?>"
                                 onclick="selectOption('<?php echo $opt; ?>')">
-                                <div class="option-marker"><?php echo $opt; ?></div>
-                                <span class="flex-grow-1"><?php echo htmlspecialchars($opt_val); ?></span>
+                                <div class="option-marker">(<?php echo $opt; ?>)</div>
+                                <?php if ($is_written_expression): ?>
+                                    <span class="flex-grow-1"><u><?php echo htmlspecialchars($opt_val); ?></u></span>
+                                <?php else: ?>
+                                    <span class="flex-grow-1"><?php echo htmlspecialchars($opt_val); ?></span>
+                                <?php endif; ?>
                                 <input type="radio" name="answer" value="<?php echo $opt; ?>" style="position: absolute; opacity: 0; pointer-events: none;" <?php echo $is_selected ? 'checked' : ''; ?>>
                             </div>
                         <?php endforeach; ?>
