@@ -454,6 +454,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="../includes/modern-theme.css" rel="stylesheet">
+    <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
         /* Test Interface Specific Overrides */
         body {

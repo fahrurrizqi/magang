@@ -179,6 +179,33 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             } else {
                 $error = "No file selected for upload.";
             }
+        } elseif ($_POST['action'] == 'update_theme') {
+            $theme_keys = [
+                'theme_primary', 'theme_primary_hover', 'theme_primary_light',
+                'theme_primary_dark', 'theme_accent', 'theme_body_bg',
+                'theme_hero_start', 'theme_hero_end', 'theme_navbar_bg', 'theme_footer_bg'
+            ];
+            $all_ok = true;
+            foreach ($theme_keys as $key) {
+                if (isset($_POST[$key]) && !empty(trim($_POST[$key]))) {
+                    if (!saveSetting($key, trim($_POST[$key]))) {
+                        $all_ok = false;
+                    }
+                }
+            }
+            $success = $all_ok ? 'Theme colors updated successfully!' : 'Some theme settings failed to save.';
+        } elseif ($_POST['action'] == 'reset_theme') {
+            $defaults = [
+                'theme_primary' => '#1e40af', 'theme_primary_hover' => '#1d4ed8',
+                'theme_primary_light' => '#3b82f6', 'theme_primary_dark' => '#0f172a',
+                'theme_accent' => '#ffac00', 'theme_body_bg' => '#f0f4ff',
+                'theme_hero_start' => '#0f172a', 'theme_hero_end' => '#1e40af',
+                'theme_navbar_bg' => 'rgba(255,255,255,0.97)', 'theme_footer_bg' => '#0f172a',
+            ];
+            foreach ($defaults as $key => $val) {
+                saveSetting($key, $val);
+            }
+            $success = 'Theme colors reset to defaults!';
         }
     }
 }
@@ -187,6 +214,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 $current_title = getSetting('website_title', 'TOEFL ITP System');
 $current_logo = getSetting('website_logo');
 $current_favicon = getSetting('website_favicon');
+
+// Get theme colors
+$theme = getThemeColors();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -199,6 +229,7 @@ $current_favicon = getSetting('website_favicon');
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="../includes/tg-theme.css" rel="stylesheet">
+    <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
         body {
             background-color: #f1f5f9;
@@ -538,6 +569,142 @@ $current_favicon = getSetting('website_favicon');
                                 </div>
                             </form>
                         </div>
+
+                        <!-- Theme Colors -->
+                        <div class="content-card">
+                            <div class="section-title">
+                                <span class="icon-box" style="background: #fce7f3; color: #db2777;">
+                                    <i class="fas fa-palette"></i>
+                                </span>
+                                Theme Colors
+                            </div>
+                            <p class="text-muted small mb-3">Customize the color scheme of your website. Changes apply to all pages instantly.</p>
+
+                            <form method="POST" id="themeForm">
+                                <input type="hidden" name="action" value="update_theme">
+
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold" style="font-size:0.82rem;">Primary Color</label>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <input type="color" class="form-control form-control-color" name="theme_primary" id="tc_primary" value="<?php echo htmlspecialchars($theme['theme_primary']); ?>" style="width:48px;height:38px;padding:2px;border-radius:10px;">
+                                            <input type="text" class="form-control" value="<?php echo htmlspecialchars($theme['theme_primary']); ?>" id="tc_primary_hex" style="font-size:0.82rem;border-radius:10px;" readonly>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold" style="font-size:0.82rem;">Primary Hover</label>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <input type="color" class="form-control form-control-color" name="theme_primary_hover" id="tc_hover" value="<?php echo htmlspecialchars($theme['theme_primary_hover']); ?>" style="width:48px;height:38px;padding:2px;border-radius:10px;">
+                                            <input type="text" class="form-control" value="<?php echo htmlspecialchars($theme['theme_primary_hover']); ?>" id="tc_hover_hex" style="font-size:0.82rem;border-radius:10px;" readonly>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold" style="font-size:0.82rem;">Primary Light</label>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <input type="color" class="form-control form-control-color" name="theme_primary_light" id="tc_light" value="<?php echo htmlspecialchars($theme['theme_primary_light']); ?>" style="width:48px;height:38px;padding:2px;border-radius:10px;">
+                                            <input type="text" class="form-control" value="<?php echo htmlspecialchars($theme['theme_primary_light']); ?>" id="tc_light_hex" style="font-size:0.82rem;border-radius:10px;" readonly>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold" style="font-size:0.82rem;">Primary Dark</label>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <input type="color" class="form-control form-control-color" name="theme_primary_dark" id="tc_dark" value="<?php echo htmlspecialchars($theme['theme_primary_dark']); ?>" style="width:48px;height:38px;padding:2px;border-radius:10px;">
+                                            <input type="text" class="form-control" value="<?php echo htmlspecialchars($theme['theme_primary_dark']); ?>" id="tc_dark_hex" style="font-size:0.82rem;border-radius:10px;" readonly>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold" style="font-size:0.82rem;">Accent Color</label>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <input type="color" class="form-control form-control-color" name="theme_accent" id="tc_accent" value="<?php echo htmlspecialchars($theme['theme_accent']); ?>" style="width:48px;height:38px;padding:2px;border-radius:10px;">
+                                            <input type="text" class="form-control" value="<?php echo htmlspecialchars($theme['theme_accent']); ?>" id="tc_accent_hex" style="font-size:0.82rem;border-radius:10px;" readonly>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold" style="font-size:0.82rem;">Body Background</label>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <input type="color" class="form-control form-control-color" name="theme_body_bg" id="tc_body_bg" value="<?php echo htmlspecialchars($theme['theme_body_bg']); ?>" style="width:48px;height:38px;padding:2px;border-radius:10px;">
+                                            <input type="text" class="form-control" value="<?php echo htmlspecialchars($theme['theme_body_bg']); ?>" id="tc_body_bg_hex" style="font-size:0.82rem;border-radius:10px;" readonly>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold" style="font-size:0.82rem;">Hero Gradient Start</label>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <input type="color" class="form-control form-control-color" name="theme_hero_start" id="tc_hero_start" value="<?php echo htmlspecialchars($theme['theme_hero_start']); ?>" style="width:48px;height:38px;padding:2px;border-radius:10px;">
+                                            <input type="text" class="form-control" value="<?php echo htmlspecialchars($theme['theme_hero_start']); ?>" id="tc_hero_start_hex" style="font-size:0.82rem;border-radius:10px;" readonly>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold" style="font-size:0.82rem;">Hero Gradient End</label>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <input type="color" class="form-control form-control-color" name="theme_hero_end" id="tc_hero_end" value="<?php echo htmlspecialchars($theme['theme_hero_end']); ?>" style="width:48px;height:38px;padding:2px;border-radius:10px;">
+                                            <input type="text" class="form-control" value="<?php echo htmlspecialchars($theme['theme_hero_end']); ?>" id="tc_hero_end_hex" style="font-size:0.82rem;border-radius:10px;" readonly>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold" style="font-size:0.82rem;">Footer Background</label>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <input type="color" class="form-control form-control-color" name="theme_footer_bg" id="tc_footer_bg" value="<?php echo htmlspecialchars($theme['theme_footer_bg']); ?>" style="width:48px;height:38px;padding:2px;border-radius:10px;">
+                                            <input type="text" class="form-control" value="<?php echo htmlspecialchars($theme['theme_footer_bg']); ?>" id="tc_footer_bg_hex" style="font-size:0.82rem;border-radius:10px;" readonly>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Live Preview -->
+                                <div class="mt-4 mb-3">
+                                    <label class="form-label fw-bold" style="font-size:0.88rem;"><i class="fas fa-eye me-1"></i>Live Preview</label>
+                                    <div id="themePreviewBox" style="border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;">
+                                        <!-- Navbar preview -->
+                                        <div id="prevNavbar" style="background:<?php echo htmlspecialchars($theme['theme_primary']); ?>;padding:0.75rem 1.25rem;display:flex;align-items:center;justify-content:space-between;">
+                                            <span style="color:#fff;font-weight:700;font-size:0.95rem;"><i class="fas fa-graduation-cap me-1"></i>Brand Name</span>
+                                            <div style="display:flex;gap:0.5rem;">
+                                                <span id="prevBtnPrimary" style="background:#fff;color:<?php echo htmlspecialchars($theme['theme_primary']); ?>;padding:0.3rem 0.9rem;border-radius:999px;font-size:0.78rem;font-weight:600;">Button</span>
+                                                <span id="prevBtnAccent" style="background:<?php echo htmlspecialchars($theme['theme_accent']); ?>;color:#fff;padding:0.3rem 0.9rem;border-radius:999px;font-size:0.78rem;font-weight:600;">Accent</span>
+                                            </div>
+                                        </div>
+                                        <!-- Hero preview -->
+                                        <div id="prevHero" style="background:linear-gradient(135deg,<?php echo htmlspecialchars($theme['theme_hero_start']); ?>,<?php echo htmlspecialchars($theme['theme_hero_end']); ?>);padding:1.5rem 1.25rem;color:#fff;">
+                                            <div style="font-weight:800;font-size:1.1rem;margin-bottom:0.25rem;">Hero Section Preview</div>
+                                            <div style="font-size:0.82rem;opacity:0.85;">This shows how the hero gradient looks.</div>
+                                        </div>
+                                        <!-- Body preview -->
+                                        <div id="prevBody" style="background:<?php echo htmlspecialchars($theme['theme_body_bg']); ?>;padding:1rem 1.25rem;">
+                                            <div style="display:flex;gap:0.75rem;">
+                                                <div style="flex:1;background:#fff;border-radius:12px;padding:0.85rem;border:1px solid #e2e8f0;">
+                                                    <div style="font-weight:600;font-size:0.82rem;margin-bottom:0.5rem;">Card Element</div>
+                                                    <div id="prevCardBtn" style="display:inline-block;background:<?php echo htmlspecialchars($theme['theme_primary']); ?>;color:#fff;padding:0.25rem 0.75rem;border-radius:999px;font-size:0.72rem;font-weight:600;">Primary Button</div>
+                                                </div>
+                                                <div style="flex:1;background:#fff;border-radius:12px;padding:0.85rem;border:1px solid #e2e8f0;">
+                                                    <div style="font-weight:600;font-size:0.82rem;margin-bottom:0.5rem;">Another Card</div>
+                                                    <div id="prevCardLink" style="color:<?php echo htmlspecialchars($theme['theme_primary']); ?>;font-size:0.78rem;font-weight:600;">Link Text →</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <!-- Footer preview -->
+                                        <div id="prevFooter" style="background:<?php echo htmlspecialchars($theme['theme_footer_bg']); ?>;padding:0.6rem 1.25rem;color:#94a3b8;font-size:0.72rem;">
+                                            Footer Area • © 2025
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-primary rounded-pill px-4">
+                                        <i class="fas fa-save me-1"></i>Save Theme Colors
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary rounded-pill px-3" onclick="if(confirm('Reset all colors to default?')){document.getElementById('resetThemeForm').submit();}">
+                                        <i class="fas fa-undo me-1"></i>Reset to Default
+                                    </button>
+                                </div>
+                            </form>
+                            <form method="POST" id="resetThemeForm" style="display:none;">
+                                <input type="hidden" name="action" value="reset_theme">
+                            </form>
+                        </div>
                     </div>
 
                     <!-- Right Column -->
@@ -597,6 +764,20 @@ $current_favicon = getSetting('website_favicon');
                                             <i class="fas fa-<?php echo !empty($current_favicon) ? 'check-circle' : 'minus-circle'; ?>"></i>
                                             <?php echo !empty($current_favicon) ? 'Uploaded' : 'Not set'; ?>
                                         </span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="label-col">Primary Color</td>
+                                    <td>
+                                        <span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:<?php echo htmlspecialchars($theme['theme_primary']); ?>;vertical-align:middle;margin-right:6px;border:1px solid #e2e8f0;"></span>
+                                        <code style="font-size:0.78rem;"><?php echo htmlspecialchars($theme['theme_primary']); ?></code>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="label-col">Accent Color</td>
+                                    <td>
+                                        <span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:<?php echo htmlspecialchars($theme['theme_accent']); ?>;vertical-align:middle;margin-right:6px;border:1px solid #e2e8f0;"></span>
+                                        <code style="font-size:0.78rem;"><?php echo htmlspecialchars($theme['theme_accent']); ?></code>
                                     </td>
                                 </tr>
                             </table>
@@ -690,6 +871,57 @@ $current_favicon = getSetting('website_favicon');
                 }
             });
         }, 5000);
+
+        // ===== Theme Color Live Preview =====
+        const colorInputs = [
+            { id: 'tc_primary',    hex: 'tc_primary_hex' },
+            { id: 'tc_hover',      hex: 'tc_hover_hex' },
+            { id: 'tc_light',      hex: 'tc_light_hex' },
+            { id: 'tc_dark',       hex: 'tc_dark_hex' },
+            { id: 'tc_accent',     hex: 'tc_accent_hex' },
+            { id: 'tc_body_bg',    hex: 'tc_body_bg_hex' },
+            { id: 'tc_hero_start', hex: 'tc_hero_start_hex' },
+            { id: 'tc_hero_end',   hex: 'tc_hero_end_hex' },
+            { id: 'tc_footer_bg',  hex: 'tc_footer_bg_hex' },
+        ];
+
+        colorInputs.forEach(ci => {
+            const inp = document.getElementById(ci.id);
+            const hexInp = document.getElementById(ci.hex);
+            if (inp && hexInp) {
+                inp.addEventListener('input', function() {
+                    hexInp.value = this.value;
+                    updateThemePreview();
+                });
+            }
+        });
+
+        function updateThemePreview() {
+            const primary   = document.getElementById('tc_primary')?.value || '#1e40af';
+            const accent    = document.getElementById('tc_accent')?.value || '#ffac00';
+            const bodyBg    = document.getElementById('tc_body_bg')?.value || '#f0f4ff';
+            const heroStart = document.getElementById('tc_hero_start')?.value || '#0f172a';
+            const heroEnd   = document.getElementById('tc_hero_end')?.value || '#1e40af';
+            const footerBg  = document.getElementById('tc_footer_bg')?.value || '#0f172a';
+
+            const navbar = document.getElementById('prevNavbar');
+            const hero   = document.getElementById('prevHero');
+            const body   = document.getElementById('prevBody');
+            const footer = document.getElementById('prevFooter');
+            const btnP   = document.getElementById('prevBtnPrimary');
+            const btnA   = document.getElementById('prevBtnAccent');
+            const cardBtn  = document.getElementById('prevCardBtn');
+            const cardLink = document.getElementById('prevCardLink');
+
+            if (navbar) navbar.style.background = primary;
+            if (hero) hero.style.background = `linear-gradient(135deg, ${heroStart}, ${heroEnd})`;
+            if (body) body.style.background = bodyBg;
+            if (footer) footer.style.background = footerBg;
+            if (btnP) { btnP.style.color = primary; }
+            if (btnA) { btnA.style.background = accent; }
+            if (cardBtn) { cardBtn.style.background = primary; }
+            if (cardLink) { cardLink.style.color = primary; }
+        }
     </script>
 </body>
 </html>

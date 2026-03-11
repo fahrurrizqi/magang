@@ -31,6 +31,7 @@ $test_history = $stmt->get_result();
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="../includes/maroon-theme.css" rel="stylesheet">
+    <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     
     <style>
         body {
