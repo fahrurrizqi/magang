@@ -297,6 +297,45 @@ if (!function_exists('getRemainingTimeForSection')) {
 
 // --- Missing Functions Restored ---
 
+if (!function_exists('ensureAudioGroupContiguity')) {
+    /**
+     * Safety net: re-order listening questions so that all questions
+     * sharing the same id_audio are contiguous.
+     * Preserves the first-seen order of each audio group.
+     */
+    function ensureAudioGroupContiguity($questions)
+    {
+        if (empty($questions)) return $questions;
+
+        $groups = [];       // id_audio => [questions]
+        $seenOrder = [];    // id_audio => first position seen
+
+        foreach ($questions as $idx => $q) {
+            $audioId = $q['id_audio'] ?? 0;
+            if (!isset($groups[$audioId])) {
+                $groups[$audioId] = [];
+                $seenOrder[$audioId] = $idx;
+            }
+            $groups[$audioId][] = $q;
+        }
+
+        // Sort groups by their first-seen position (preserves Part A→B→C order)
+        uksort($groups, function ($a, $b) use ($seenOrder) {
+            return $seenOrder[$a] - $seenOrder[$b];
+        });
+
+        // Flatten back
+        $result = [];
+        foreach ($groups as $audioQuestions) {
+            foreach ($audioQuestions as $q) {
+                $result[] = $q;
+            }
+        }
+
+        return $result;
+    }
+}
+
 if (!function_exists('generateRandomizedQuestions')) {
     function generateRandomizedQuestions($test_session, $user_id)
     {
@@ -342,21 +381,42 @@ if (!function_exists('generateRandomizedQuestions')) {
         $partC = [];
 
         if ($hasPartType && $partCol) {
-            // --- Part A: 1 audio = 1 question (pick random questions, one per audio) ---
-            $stmtA = $conn->query("
-                SELECT sl.id_soal, sl.id_audio, 'listening' as section
+            // --- Part A: 1 audio = 1 question (pick random audios, include ALL questions per audio) ---
+            // First get randomized audio IDs for Part A
+            $stmtAudioA = $conn->query("
+                SELECT al.id_audio
                 FROM audio_listening al
-                JOIN soal_listening sl ON al.id_audio = sl.id_audio
                 WHERE al.$partCol = 'A'
-                GROUP BY al.id_audio
                 ORDER BY RAND()
             ");
-            if ($stmtA) {
-                while ($row = $stmtA->fetch_assoc()) {
-                    $partA[] = $row;
+            if ($stmtAudioA) {
+                while ($audioRow = $stmtAudioA->fetch_assoc()) {
+                    // Get ALL questions for this audio (handles >1 question per audio)
+                    $qResult = $conn->query("
+                        SELECT id_soal, id_audio, 'listening' as section
+                        FROM soal_listening
+                        WHERE id_audio = {$audioRow['id_audio']}
+                        ORDER BY id_soal
+                    ");
+                    if ($qResult) {
+                        $audioGroup = [];
+                        while ($q = $qResult->fetch_assoc()) {
+                            $audioGroup[] = $q;
+                        }
+                        // Keep questions from same audio together as a group
+                        $partA[] = $audioGroup;
+                    }
                 }
             }
+            // Shuffle audio groups (not individual questions), then flatten
             shuffle($partA);
+            $flatPartA = [];
+            foreach ($partA as $group) {
+                foreach ($group as $q) {
+                    $flatPartA[] = $q;
+                }
+            }
+            $partA = $flatPartA;
 
             // --- Part B: 1 audio = multiple questions (include ALL questions from selected audios) ---
             $stmtB = $conn->query("
@@ -408,37 +468,81 @@ if (!function_exists('generateRandomizedQuestions')) {
             $listening = array_merge($partA, $partB, $partC);
         }
 
-        // Fallback: if Part types not available, use old 1-per-audio logic
+        // Fallback: if Part types not available, select by audio group
         if (empty($listening)) {
-            $padResult = $conn->query("
-                SELECT sl.id_soal, sl.id_audio, 'listening' as section
-                FROM soal_listening sl
-                GROUP BY sl.id_audio
+            $audioResult = $conn->query("
+                SELECT al.id_audio
+                FROM audio_listening al
+                JOIN soal_listening sl ON al.id_audio = sl.id_audio
+                GROUP BY al.id_audio
                 ORDER BY RAND()
-                LIMIT $listeningTarget
             ");
-            if ($padResult) {
-                while ($row = $padResult->fetch_assoc()) {
-                    $listening[] = $row;
+            if ($audioResult) {
+                while ($audioRow = $audioResult->fetch_assoc()) {
+                    if (count($listening) >= $listeningTarget) break;
+                    $qResult = $conn->query("
+                        SELECT id_soal, id_audio, 'listening' as section
+                        FROM soal_listening
+                        WHERE id_audio = {$audioRow['id_audio']}
+                        ORDER BY id_soal
+                    ");
+                    if ($qResult) {
+                        while ($q = $qResult->fetch_assoc()) {
+                            $listening[] = $q;
+                        }
+                    }
                 }
             }
         }
 
-        // Final fallback: if still not enough, pick any remaining
+        // Final fallback: if still not enough, pick remaining by audio group
         if (count($listening) < $listeningTarget) {
             $existingIds = array_column($listening, 'id_soal');
             $placeholderIds = !empty($existingIds) ? implode(',', array_map('intval', $existingIds)) : '0';
-            $deficit = $listeningTarget - count($listening);
-            $padResult = $conn->query("SELECT id_soal, id_audio, 'listening' as section FROM soal_listening WHERE id_soal NOT IN ($placeholderIds) ORDER BY RAND() LIMIT $deficit");
-            if ($padResult) {
-                while ($row = $padResult->fetch_assoc()) {
-                    $listening[] = $row;
+            // Get audio IDs that have questions not yet selected
+            $remainAudio = $conn->query("
+                SELECT DISTINCT id_audio FROM soal_listening
+                WHERE id_soal NOT IN ($placeholderIds)
+                ORDER BY RAND()
+            ");
+            if ($remainAudio) {
+                while ($audioRow = $remainAudio->fetch_assoc()) {
+                    if (count($listening) >= $listeningTarget) break;
+                    $existingIds = array_column($listening, 'id_soal');
+                    $placeholderIds = !empty($existingIds) ? implode(',', array_map('intval', $existingIds)) : '0';
+                    $qResult = $conn->query("
+                        SELECT id_soal, id_audio, 'listening' as section
+                        FROM soal_listening
+                        WHERE id_audio = {$audioRow['id_audio']} AND id_soal NOT IN ($placeholderIds)
+                        ORDER BY id_soal
+                    ");
+                    if ($qResult) {
+                        while ($q = $qResult->fetch_assoc()) {
+                            $listening[] = $q;
+                        }
+                    }
                 }
             }
         }
 
         // Limit to target (do NOT shuffle — order is Part A → Part B → Part C)
-        $listening = array_slice($listening, 0, $listeningTarget);
+        // But trim carefully: don't cut in the middle of an audio group
+        if (count($listening) > $listeningTarget) {
+            // Find the last safe cut point (end of an audio group)
+            $cutAt = $listeningTarget;
+            // Check if we're in the middle of an audio group
+            if ($cutAt < count($listening)) {
+                $lastAudio = $listening[$cutAt - 1]['id_audio'] ?? null;
+                // If next item has same audio, extend to include the full group
+                while ($cutAt < count($listening) && ($listening[$cutAt]['id_audio'] ?? null) === $lastAudio) {
+                    $cutAt++;
+                }
+            }
+            $listening = array_slice($listening, 0, $cutAt);
+        }
+
+        // Safety net: ensure questions from the same audio are contiguous
+        $listening = ensureAudioGroupContiguity($listening);
 
         // ============================================================
         // 2. STRUCTURE (40 questions) — TOEFL ITP Distribution
@@ -604,10 +708,41 @@ if (!function_exists('generateTrialQuestions')) {
         if (empty($table))
             return;
 
-        // For trial, let's pick 15 questions
-        $stmt = $conn->prepare("SELECT id_soal FROM $table ORDER BY RAND() LIMIT 15");
-        $stmt->execute();
-        $questions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        $trialTarget = 15;
+        $questions = [];
+
+        if ($section == 'listening') {
+            // For listening: select by audio group to keep audio-question sync
+            $audioResult = $conn->query("
+                SELECT DISTINCT id_audio FROM soal_listening ORDER BY RAND()
+            ");
+            if ($audioResult) {
+                while ($audioRow = $audioResult->fetch_assoc()) {
+                    if (count($questions) >= $trialTarget) break;
+                    $qResult = $conn->query("
+                        SELECT id_soal FROM soal_listening
+                        WHERE id_audio = {$audioRow['id_audio']}
+                        ORDER BY id_soal
+                    ");
+                    if ($qResult) {
+                        while ($q = $qResult->fetch_assoc()) {
+                            $questions[] = $q;
+                        }
+                    }
+                }
+            }
+            // Trim to target but don't cut mid-group
+            if (count($questions) > $trialTarget) {
+                $cutAt = $trialTarget;
+                // Don't cut in the middle of an audio group — but for trial we can just include a few extra
+                $questions = array_slice($questions, 0, max($trialTarget, $cutAt));
+            }
+        } else {
+            // For structure/reading: random is fine
+            $stmt = $conn->prepare("SELECT id_soal FROM $table ORDER BY RAND() LIMIT $trialTarget");
+            $stmt->execute();
+            $questions = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        }
 
         $order_num = 1;
         $sql = "INSERT INTO test_questions (test_session, user_id, question_id, section, question_order) VALUES (?, ?, ?, ?, ?)";

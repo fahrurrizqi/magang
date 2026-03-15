@@ -67,11 +67,58 @@ function seedTestFromPackage($test_session, $user_id, $package_id) {
     global $conn;
     $pkg = getPackageQuestions($package_id);
     if (!$pkg) return false;
+
+    // For listening: re-sort questions by id_audio to ensure audio grouping
+    $listeningList = $pkg['listening'] ?? [];
+    if (!empty($listeningList)) {
+        // Fetch id_audio for each question
+        $qidPlaceholders = implode(',', array_map('intval', $listeningList));
+        $audioMap = [];
+        $result = $conn->query("SELECT id_soal, id_audio FROM soal_listening WHERE id_soal IN ($qidPlaceholders)");
+        if ($result) {
+            while ($row = $result->fetch_assoc()) {
+                $audioMap[(int)$row['id_soal']] = (int)$row['id_audio'];
+            }
+        }
+
+        // Group questions by audio, preserving order of first appearance
+        $audioGroups = [];
+        $audioOrder = [];
+        foreach ($listeningList as $idx => $qid) {
+            $audioId = $audioMap[$qid] ?? 0;
+            if (!isset($audioGroups[$audioId])) {
+                $audioGroups[$audioId] = [];
+                $audioOrder[$audioId] = $idx; // track first appearance
+            }
+            $audioGroups[$audioId][] = $qid;
+        }
+
+        // Sort by first appearance order
+        uksort($audioGroups, function($a, $b) use ($audioOrder) {
+            return $audioOrder[$a] - $audioOrder[$b];
+        });
+
+        // Flatten back into sorted list
+        $listeningList = [];
+        foreach ($audioGroups as $groupQuestions) {
+            foreach ($groupQuestions as $qid) {
+                $listeningList[] = $qid;
+            }
+        }
+    }
+
     $values = [];
     $types = '';
     $params = [];
-    foreach (['listening' => 20, 'structure' => 40, 'reading' => 50] as $sec => $max) {
-        $list = $pkg[$sec] ?? [];
+    // Use re-sorted listening list, original order for structure/reading
+    $sectionLists = [
+        'listening' => ['list' => $listeningList, 'max' => 20],
+        'structure' => ['list' => $pkg['structure'] ?? [], 'max' => 40],
+        'reading'   => ['list' => $pkg['reading'] ?? [], 'max' => 50],
+    ];
+    foreach ($sectionLists as $sec => $info) {
+        $list = $info['list'];
+        $max = $info['max'];
         if (empty($list)) continue;
         $order = 1;
         foreach ($list as $qid) {

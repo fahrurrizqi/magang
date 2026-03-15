@@ -51,6 +51,7 @@ try {
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="../includes/tg-theme.css" rel="stylesheet">
+    <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
         body{background:#f0f4f8;}
         .pkg-hero{background:linear-gradient(135deg,#1e3a5f 0%,#2563eb 50%,#7c3aed 100%);padding:7rem 0 3rem;position:relative;overflow:hidden;}

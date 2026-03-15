@@ -172,6 +172,7 @@ if ($skill) {
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="../includes/tg-theme.css" rel="stylesheet">
+    <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
         body { background: #f8fafc; min-height: 100vh; }
         .learn-container { max-width: 800px; margin: 0 auto; padding: 2rem 1.5rem; }

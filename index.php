@@ -28,6 +28,7 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
     <link href="includes/maroon-theme.css" rel="stylesheet">
+    <?php include "includes/theme_loader.php"; ?>
 
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
