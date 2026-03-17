@@ -731,10 +731,25 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
             transform: translateY(0);
         }
 
-        /* ===== RESPONSIVE ===== */
+        /* ===== RESPONSIVE — MOBILE ===== */
         @media (max-width: 768px) {
+            /* --- Navbar --- */
+            .tg-navbar .container { padding: 0 1rem; }
+            .tg-brand { font-size: 1.15rem; }
+            .tg-brand img { height: 30px; }
             .tg-nav-links { display: none; }
-            .tg-menu-toggle { display: block; }
+            .tg-menu-toggle {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 40px;
+                height: 40px;
+                border-radius: 10px;
+                transition: background 0.2s;
+            }
+            .tg-menu-toggle:hover { background: #f3f4f6; }
+
+            /* --- Mobile Nav Dropdown (Polished) --- */
             .tg-nav-links.mobile-open {
                 display: flex;
                 flex-direction: column;
@@ -744,17 +759,200 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
                 right: 0;
                 background: #fff;
                 border-bottom: 1px solid #e5e7eb;
-                padding: 1rem;
-                box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+                padding: 0.5rem 1rem 1rem;
+                box-shadow: 0 12px 40px rgba(0,0,0,0.12);
+                animation: mobileNavSlide 0.3s cubic-bezier(0.4,0,0.2,1);
+                gap: 0;
+                z-index: 999;
+            }
+            @keyframes mobileNavSlide {
+                from { opacity: 0; transform: translateY(-8px); }
+                to   { opacity: 1; transform: translateY(0); }
             }
             .tg-nav-links.mobile-open .divider { display: none; }
+            .tg-nav-links.mobile-open li { width: 100%; }
+            .tg-nav-links.mobile-open a {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                width: 100%;
+                padding: 0.85rem 1rem;
+                border-radius: 12px;
+                font-size: 0.95rem;
+                font-weight: 500;
+                color: #374151;
+                transition: background 0.15s, color 0.15s;
+            }
+            .tg-nav-links.mobile-open a:hover,
+            .tg-nav-links.mobile-open a:active {
+                background: #f0f4ff;
+                color: #1e40af !important;
+            }
+            .tg-nav-links.mobile-open .btn-purchase {
+                background: #1e40af;
+                color: #fff !important;
+                border-radius: 12px;
+                padding: 0.85rem 1rem;
+                text-align: center;
+                justify-content: center;
+                margin-top: 0.25rem;
+                font-weight: 600;
+            }
+            .tg-nav-links.mobile-open .btn-purchase:hover { background: #1d4ed8; }
+            .tg-nav-links.mobile-open .btn-login-nav {
+                border-radius: 12px;
+                padding: 0.85rem 1rem;
+                text-align: center;
+                justify-content: center;
+                border: 1.5px solid #d1d5db;
+                margin-top: 0.25rem;
+                font-weight: 600;
+            }
+
+            /* --- Main Wrapper --- */
+            .tg-main { padding: 70px 1rem 0; }
+
+            /* --- Notification Bar --- */
+            .tg-notif-bar {
+                border-radius: 12px;
+                padding: 0.6rem 1rem;
+                font-size: 0.82rem;
+                margin: 0.75rem 0;
+            }
+
+            /* --- Hero Carousel --- */
+            .tg-hero-carousel { border-radius: 16px; margin-bottom: 1.25rem; }
+            .tg-hero-slide { padding: 1.75rem 1.25rem; min-height: 220px; }
             .tg-hero-text { max-width: 100%; }
             .tg-hero-visual { display: none; }
-            .tg-hero-title { font-size: 1.5rem; }
-            .tg-hero-slide { padding: 2rem 1.5rem; min-height: 240px; }
-            .tg-category-row { gap: 1rem; }
-            .tg-practice-links { grid-template-columns: 1fr; }
-            .tg-lesson-cards { gap: 0.75rem; }
+            .tg-hero-kicker { font-size: 0.72rem; letter-spacing: 0.5px; }
+            .tg-hero-title { font-size: 1.35rem; margin-bottom: 0.4rem; }
+            .tg-hero-title .emoji { font-size: 1.3rem; }
+            .tg-hero-subtitle { font-size: 0.92rem; line-height: 1.5; }
+            .swiper-button-next, .swiper-button-prev {
+                width: 30px; height: 30px;
+            }
+            .swiper-button-next::after, .swiper-button-prev::after { font-size: 11px; }
+            .swiper-pagination-fraction { font-size: 0.7rem; padding: 0.15rem 0.5rem; }
+
+            /* --- Category Row --- */
+            .tg-category-row {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 0.75rem;
+                padding: 1rem 0;
+            }
+            .tg-cat-icon { width: 46px; height: 46px; border-radius: 14px; font-size: 1.1rem; }
+            .tg-cat-label { font-size: 0.72rem; }
+
+            /* --- Study Section --- */
+            .tg-study-section { padding: 1.5rem 1rem; border-radius: 16px; margin-bottom: 1.25rem; }
+            .tg-study-title { font-size: 1.05rem; }
+            .tg-study-subtitle { font-size: 0.8rem; margin-bottom: 0.75rem; }
+            .tg-study-see-more { font-size: 0.8rem; margin-top: -1.5rem; }
+
+            /* Lesson Cards – snap scroll */
+            .tg-lesson-cards {
+                gap: 0.65rem;
+                scroll-snap-type: x mandatory;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+                padding-bottom: 0.25rem;
+            }
+            .tg-lesson-cards::-webkit-scrollbar { display: none; }
+            .tg-lesson-card {
+                min-width: 150px;
+                scroll-snap-align: start;
+            }
+            .tg-lesson-thumb { height: 85px; font-size: 2rem; }
+            .tg-lesson-card-body { padding: 0.6rem; font-size: 0.75rem; }
+
+            /* Practice Links */
+            .tg-practice-links { grid-template-columns: 1fr; gap: 0.6rem; }
+            .tg-practice-link {
+                padding: 0.75rem 0.9rem;
+                border-radius: 12px;
+                font-size: 0.85rem;
+            }
+
+            /* --- Reviews Section --- */
+            .tg-reviews-section { padding: 1.5rem 1rem; border-radius: 16px; margin-bottom: 1.25rem; }
+            .tg-reviews-title { font-size: 1rem; }
+            .tg-review-card { padding: 1rem; border-radius: 12px; margin-bottom: 0.75rem; }
+            .tg-review-text { font-size: 0.82rem; }
+            .tg-write-review { padding: 0.85rem 1rem; border-radius: 12px; flex-wrap: wrap; gap: 0.75rem; }
+            .tg-write-review span { font-size: 0.82rem; }
+
+            /* --- Features Section --- */
+            .tg-features-section { padding: 1.5rem 1rem; border-radius: 16px; margin-bottom: 1.25rem; }
+            .tg-features-title { font-size: 1rem; margin-bottom: 1rem; }
+            .tg-feature-item { padding: 0.9rem 1rem; border-radius: 12px; gap: 0.75rem; margin-bottom: 0.6rem; }
+            .tg-feature-icon { width: 42px; height: 42px; border-radius: 12px; font-size: 1.25rem; }
+            .tg-feature-info h6 { font-size: 0.88rem; }
+            .tg-feature-info p { font-size: 0.78rem; }
+
+            /* --- FAQ Section --- */
+            .tg-faq-section { padding: 1.5rem 1rem; border-radius: 16px; margin-bottom: 1.25rem; }
+            .tg-faq-title { font-size: 1rem; margin-bottom: 1rem; }
+            .tg-faq-question { font-size: 0.85rem; }
+            .tg-faq-question .q-icon { width: 24px; height: 24px; font-size: 0.7rem; border-radius: 6px; }
+            .tg-faq-answer { font-size: 0.82rem; padding-left: 2.4rem; }
+
+            /* --- Packages Section --- */
+            .tg-packages-section { padding: 1.5rem 1rem; border-radius: 16px; margin-bottom: 1.25rem; }
+            .tg-section-header h2 { font-size: 1.2rem; }
+            .tg-section-header p { font-size: 0.82rem; }
+            .tg-package-card { padding: 1.5rem 1.25rem; border-radius: 14px; }
+            .tg-package-icon { width: 52px; height: 52px; border-radius: 14px; font-size: 1.3rem; }
+            .tg-package-card h5 { font-size: 0.95rem; }
+            .tg-package-card p { font-size: 0.82rem; }
+
+            /* --- Footer --- */
+            .tg-footer { padding: 2rem 0 0.5rem; margin-top: 1.5rem; }
+            .tg-footer-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 1.5rem;
+                padding: 0 1rem 1.5rem;
+            }
+            .tg-footer-col h6 { font-size: 0.8rem; margin-bottom: 0.5rem; }
+            .tg-footer-col a { font-size: 0.78rem; }
+            .tg-footer-bottom {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+                padding: 1rem 1rem 0;
+            }
+            .tg-footer-brand { font-size: 1rem; }
+            .tg-footer-links { margin-top: 0.25rem; }
+            .tg-footer-links a { margin-left: 0.75rem; font-size: 0.75rem; }
+            .tg-footer-disclaimer { padding: 0.75rem 1rem; font-size: 0.68rem; }
+            .tg-footer-copyright {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+                padding: 0.75rem 1rem;
+                font-size: 0.72rem;
+                gap: 0.5rem;
+            }
+
+            /* --- Touch-friendly tap targets --- */
+            .tg-cat-item,
+            .tg-practice-link,
+            .tg-faq-question,
+            .tg-feature-item { min-height: 44px; }
+
+            /* --- Smooth scroll offset for fixed navbar --- */
+            html { scroll-padding-top: 70px; }
+        }
+
+        /* Extra small screens */
+        @media (max-width: 380px) {
+            .tg-hero-title { font-size: 1.2rem; }
+            .tg-hero-subtitle { font-size: 0.85rem; }
+            .tg-category-row { gap: 0.5rem; }
+            .tg-cat-icon { width: 40px; height: 40px; font-size: 1rem; border-radius: 12px; }
+            .tg-cat-label { font-size: 0.68rem; }
+            .tg-footer-grid { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -772,8 +970,8 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
                 <?php echo htmlspecialchars($website_title); ?>
             </a>
 
-            <button class="tg-menu-toggle" onclick="document.getElementById('tgNavLinks').classList.toggle('mobile-open')">
-                <i class="fas fa-bars"></i>
+            <button class="tg-menu-toggle" id="tgMenuToggle" onclick="toggleMobileNav()">
+                <i class="fas fa-bars" id="tgMenuIcon"></i>
             </button>
 
             <ul class="tg-nav-links" id="tgNavLinks">
@@ -1214,6 +1412,29 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
             // Open clicked
             if (!isOpen) { answer.classList.add('open'); btn.classList.add('active'); }
         }
+
+        // Mobile nav toggle with icon animation
+        function toggleMobileNav() {
+            const nav = document.getElementById('tgNavLinks');
+            const icon = document.getElementById('tgMenuIcon');
+            nav.classList.toggle('mobile-open');
+            if (nav.classList.contains('mobile-open')) {
+                icon.className = 'fas fa-times';
+            } else {
+                icon.className = 'fas fa-bars';
+            }
+        }
+        // Close mobile nav when a link is clicked
+        document.querySelectorAll('#tgNavLinks a').forEach(link => {
+            link.addEventListener('click', () => {
+                const nav = document.getElementById('tgNavLinks');
+                const icon = document.getElementById('tgMenuIcon');
+                if (nav.classList.contains('mobile-open')) {
+                    nav.classList.remove('mobile-open');
+                    icon.className = 'fas fa-bars';
+                }
+            });
+        });
 
         // Intersection Observer for animations
         const obs = new IntersectionObserver((entries) => {

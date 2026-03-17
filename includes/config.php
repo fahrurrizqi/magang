@@ -20,21 +20,24 @@ if (getenv('MYSQLHOST')) {
     $db_user = getenv('MYSQLUSER');
     $db_pass = getenv('MYSQLPASSWORD');
     $db_name = getenv('MYSQLDATABASE');
-} elseif (getenv('RAILWAY_ENVIRONMENT')) {
+}
+elseif (getenv('RAILWAY_ENVIRONMENT')) {
     // Railway detected but env vars missing - use hardcoded (TEMPORARY)
     $db_host = 'mysql.railway.internal';
     $db_port = '3306';
     $db_user = 'root';
     $db_pass = 'FnQmNJprfeToXqeOjRSpZxngfpPfHdDb';
     $db_name = 'railway';
-} elseif (getenv('DB_HOST')) {
+}
+elseif (getenv('DB_HOST')) {
     // Docker Environment
     $db_host = getenv('DB_HOST');
     $db_user = getenv('DB_USERNAME');
     $db_pass = getenv('DB_PASSWORD');
     $db_name = getenv('DB_NAME');
     $db_port = '3306'; // Default MySQL port
-} else {
+}
+else {
     // branch production (osee/develop)
     $db_host = 'localhost';
     $db_port = '3306';
@@ -42,18 +45,18 @@ if (getenv('MYSQLHOST')) {
     $db_pass = 'vG_M6ANKnZF^`]+9))';
     $db_name = 'oseecoid_itp';
 
-    // branch halokak
-    // $db_host = 'localhost';
-    // $db_port = '3306';
-    // $db_user = 'halokakc_toeflItp';
-    // $db_pass = 'p3]7[iLS`L%LhgfV&<';
-    // $db_name = 'halokakc_toeflItp';
+// branch halokak
+// $db_host = 'localhost';
+// $db_port = '3306';
+// $db_user = 'halokakc_toeflItp';
+// $db_pass = 'p3]7[iLS`L%LhgfV&<';
+// $db_name = 'halokakc_toeflItp';
 
-    // $db_host = 'localhost';
-    // $db_port = '3306';
-    // $db_user = 'root';
-    // $db_pass = '';
-    // $db_name = 'halokak_itp';
+// $db_host = 'localhost';
+// $db_port = '3306';
+// $db_user = 'root';
+// $db_pass = '';
+// $db_name = 'halokak_itp';
 }
 
 // Create connection with explicit parameters
@@ -68,7 +71,7 @@ try {
     $conn->options(MYSQLI_OPT_CONNECT_TIMEOUT, 10);
 
     // Connect with explicit port
-    @$conn->real_connect($db_host, $db_user, $db_pass, $db_name, (int) $db_port);
+    @$conn->real_connect($db_host, $db_user, $db_pass, $db_name, (int)$db_port);
 
     if ($conn->connect_error) {
         // Show which environment for debugging
@@ -81,13 +84,15 @@ try {
         // Try fallback to 'railway' (common default)
         if ($conn->select_db('railway')) {
             $db_name = 'railway';
-        } else {
+        }
+        else {
             die("No database selected and MYSQLDATABASE env var is empty. Available databases: " . implode(', ', array_column($conn->query('SHOW DATABASES')->fetch_all(), 0)));
         }
     }
 
     $conn->set_charset("utf8mb4");
-} catch (Exception $e) {
+}
+catch (Exception $e) {
     die("Database connection error: " . $e->getMessage());
 }
 

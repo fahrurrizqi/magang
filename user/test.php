@@ -240,7 +240,7 @@ if (!$session_row) {
     $session_row = getTestSessionRow($_SESSION['test_session'], $_SESSION['user_id']);
 }
 
-if ($session_row && (int)$session_row['violation_count'] >= 3) {
+if ($session_row && (int)$session_row['violation_count'] >= 5) {
     markTestSessionCompleted($_SESSION['test_session'], $_SESSION['user_id']);
     if ($test_type == 'trial') {
         header("Location: result.php?type=trial&section=$section");
@@ -735,13 +735,421 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             padding: 1rem 2.5rem;
             font-size: 1.1rem;
         }
+
+        /* Section Directions */
+        .section-directions {
+            background: #f0f5ff;
+            border: 1px solid #c7d8f5;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .section-directions-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.85rem 1.25rem;
+            cursor: pointer;
+            user-select: none;
+            background: #e8f0fe;
+            border-bottom: 1px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .section-directions-header:hover {
+            background: #dce6f9;
+        }
+
+        .section-directions-header .directions-title {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #1e40af;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-directions-header .toggle-icon {
+            color: #3b82f6;
+            font-size: 0.75rem;
+            transition: transform 0.3s;
+        }
+
+        .section-directions.collapsed .toggle-icon {
+            transform: rotate(-90deg);
+        }
+
+        .section-directions-body {
+            padding: 1.25rem;
+            font-size: 0.9rem;
+            line-height: 1.7;
+            color: #334155;
+            max-height: 500px;
+            transition: max-height 0.3s ease, padding 0.3s ease, opacity 0.3s ease;
+            opacity: 1;
+        }
+
+        .section-directions.collapsed .section-directions-body {
+            max-height: 0;
+            padding: 0 1.25rem;
+            opacity: 0;
+            overflow: hidden;
+        }
+
+        .section-directions.collapsed .section-directions-header {
+            border-bottom-color: transparent;
+        }
+
+        .section-directions:not(.collapsed) .section-directions-header {
+            border-bottom-color: #c7d8f5;
+        }
+
+        /* ===== MOBILE TOGGLE BUTTON ===== */
+        .mobile-sidebar-toggle {
+            display: none;
+            position: fixed;
+            bottom: 1.25rem;
+            right: 1.25rem;
+            z-index: 100;
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff;
+            border: none;
+            font-size: 1.15rem;
+            cursor: pointer;
+            box-shadow: 0 6px 24px rgba(37,99,235,0.45), 0 0 0 4px rgba(37,99,235,0.12);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .mobile-sidebar-toggle:active { transform: scale(0.9); }
+        .mobile-sidebar-toggle .toggle-badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            background: #ef4444;
+            color: #fff;
+            font-size: 0.6rem;
+            font-weight: 700;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #fff;
+        }
+
+        /* ===== MOBILE FLOATING TIMER ===== */
+        .mobile-timer-bar {
+            display: none;
+        }
+
+        /* ===== RESPONSIVE — MOBILE TEST ===== */
+        @media (max-width: 768px) {
+            body {
+                flex-direction: column;
+                height: auto;
+                overflow: auto;
+            }
+
+            /* --- Mobile Timer Bar (sticky top) --- */
+            .mobile-timer-bar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                position: sticky;
+                top: 0;
+                z-index: 50;
+                background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+                color: #fff;
+                padding: 0.65rem 1rem;
+                box-shadow: 0 4px 12px rgba(37,99,235,0.25);
+            }
+            .mobile-timer-bar .mtb-section {
+                font-size: 0.75rem;
+                font-weight: 600;
+                opacity: 0.9;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+            }
+            .mobile-timer-bar .mtb-time {
+                font-family: 'Poppins', sans-serif;
+                font-size: 1.25rem;
+                font-weight: 700;
+                font-variant-numeric: tabular-nums;
+            }
+            .mobile-timer-bar .mtb-progress {
+                font-size: 0.72rem;
+                opacity: 0.85;
+                font-weight: 500;
+            }
+
+            /* --- Mobile Sidebar → Bottom Sheet Overlay --- */
+            .sidebar {
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                width: 100%;
+                z-index: 200;
+                background: rgba(15,23,42,0.6);
+                backdrop-filter: blur(4px);
+                -webkit-backdrop-filter: blur(4px);
+                padding: 0;
+                border-right: none;
+                box-shadow: none;
+                align-items: flex-end;
+                justify-content: flex-end;
+            }
+            .sidebar.mobile-open {
+                display: flex;
+                flex-direction: column;
+                justify-content: flex-end;
+                animation: sheetBackdropIn 0.25s ease;
+            }
+            @keyframes sheetBackdropIn {
+                from { opacity: 0; }
+                to   { opacity: 1; }
+            }
+
+            /* --- Bottom Sheet Panel Container --- */
+            .sidebar .mobile-sheet-panel {
+                display: block !important;
+                background: #fff;
+                border-radius: 20px 20px 0 0;
+                max-height: 80vh;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+                box-shadow: 0 -8px 40px rgba(0,0,0,0.15);
+                animation: sheetSlideUp 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+                padding: 0;
+            }
+            @keyframes sheetSlideUp {
+                from { transform: translateY(100%); }
+                to   { transform: translateY(0); }
+            }
+
+            /* --- Sheet Handle Bar --- */
+            .mobile-sheet-handle {
+                display: flex !important;
+                justify-content: center;
+                padding: 0.6rem 0 0.25rem;
+            }
+            .mobile-sheet-handle span {
+                width: 36px;
+                height: 4px;
+                border-radius: 999px;
+                background: #d1d5db;
+            }
+
+            /* --- Sheet Header --- */
+            .mobile-sheet-header {
+                display: flex !important;
+                align-items: center;
+                justify-content: space-between;
+                padding: 0.5rem 1.25rem 0.75rem;
+                border-bottom: 1px solid #f1f5f9;
+            }
+            .mobile-sheet-header .sheet-title {
+                font-size: 1rem;
+                font-weight: 700;
+                color: #1e293b;
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+            }
+            .mobile-sheet-header .sheet-title i {
+                color: var(--primary);
+                font-size: 0.9rem;
+            }
+            .mobile-sheet-header .sheet-close {
+                width: 34px;
+                height: 34px;
+                border-radius: 50%;
+                border: none;
+                background: #f1f5f9;
+                color: #64748b;
+                font-size: 0.85rem;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                transition: all 0.15s;
+            }
+            .mobile-sheet-header .sheet-close:active { background: #e2e8f0; }
+
+            /* --- Sheet Body (wraps existing content) --- */
+            .mobile-sheet-body {
+                display: block !important;
+                padding: 1rem 1.25rem 1.5rem;
+            }
+
+            /* --- Legend --- */
+            .mobile-sheet-legend {
+                display: flex !important;
+                gap: 1rem;
+                padding: 0 1.25rem 0.75rem;
+                flex-wrap: wrap;
+            }
+            .mobile-sheet-legend .legend-item {
+                display: flex;
+                align-items: center;
+                gap: 0.35rem;
+                font-size: 0.68rem;
+                color: #64748b;
+                font-weight: 500;
+            }
+            .mobile-sheet-legend .legend-dot {
+                width: 12px;
+                height: 12px;
+                border-radius: 4px;
+                flex-shrink: 0;
+            }
+            .mobile-sheet-legend .legend-dot.current { background: var(--primary); }
+            .mobile-sheet-legend .legend-dot.answered { background: #dbeafe; border: 1px solid #bfdbfe; }
+            .mobile-sheet-legend .legend-dot.unanswered { background: #f8fafc; border: 1px solid #e2e8f0; }
+            .mobile-sheet-legend .legend-dot.locked { background: #e5e7eb; }
+
+            /* --- Hide raw sidebar children, show only the panel --- */
+            .sidebar.mobile-open > *:not(.mobile-sheet-panel) {
+                display: none !important;
+            }
+
+            /* --- Timer card inside sheet --- */
+            .mobile-sheet-body .timer-card {
+                border-radius: 14px;
+                padding: 0.85rem;
+                margin-bottom: 1rem;
+                box-shadow: 0 4px 12px rgba(37,99,235,0.2);
+            }
+            .mobile-sheet-body .timer-label { font-size: 0.65rem; letter-spacing: 1.5px; }
+            .mobile-sheet-body .timer-display { font-size: 1.5rem; margin-bottom: 4px !important; }
+            .mobile-sheet-body .timer-card a { font-size: 11px; }
+
+            /* --- Question Map Grid mobile --- */
+            .question-grid {
+                grid-template-columns: repeat(6, 1fr);
+                gap: 0.4rem;
+            }
+            .q-node {
+                font-size: 0.78rem;
+                border-radius: 8px;
+            }
+            .map-header { font-size: 0.8rem; margin-bottom: 0.75rem; }
+
+            /* --- Show mobile toggle --- */
+            .mobile-sidebar-toggle { display: flex; align-items: center; justify-content: center; }
+
+            /* --- Main Content --- */
+            .main-content {
+                padding: 1rem;
+                min-height: 100vh;
+            }
+
+            .section-header { margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.5rem; }
+            .section-header h2 { font-size: 1.1rem; }
+            .section-badge { font-size: 0.75rem; padding: 0.35rem 0.75rem; }
+
+            /* --- Section Directions --- */
+            .section-directions { margin-bottom: 1rem; }
+            .section-directions-header { padding: 0.7rem 1rem; }
+            .section-directions-header .directions-title { font-size: 0.78rem; }
+            .section-directions-body { padding: 1rem; font-size: 0.82rem; }
+
+            /* --- Audio Player --- */
+            .audio-player-container {
+                padding: 1rem;
+                border-radius: 14px;
+                margin-bottom: 1.25rem;
+            }
+            .audio-info { font-size: 0.85rem; }
+
+            /* --- Passage Container --- */
+            .passage-container {
+                padding: 1.25rem;
+                border-radius: 14px;
+                margin-bottom: 1.25rem;
+                max-height: 300px;
+                font-size: 0.95rem;
+                line-height: 1.7;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            /* --- Question Card --- */
+            .question-card {
+                padding: 1.25rem;
+                border-radius: 16px;
+            }
+            .question-text {
+                font-size: 1.05rem;
+                margin-bottom: 1.25rem;
+                line-height: 1.55;
+            }
+
+            /* --- Options --- */
+            .options-list { gap: 0.65rem; }
+            .option-item {
+                padding: 0.9rem 1rem;
+                border-radius: 10px;
+                border-width: 1.5px;
+                min-height: 48px;
+            }
+            .option-item:hover { transform: none; } /* disable hover shift on touch */
+            .option-marker {
+                width: 26px;
+                height: 26px;
+                margin-right: 0.85rem;
+                font-size: 0.8rem;
+            }
+            .option-item span { font-size: 0.92rem; }
+
+            /* --- Actions --- */
+            .actions {
+                margin-top: 1.5rem;
+                gap: 0.75rem;
+            }
+            .btn-prev {
+                padding: 0.65rem 1rem;
+                font-size: 0.85rem;
+                border-radius: 10px;
+            }
+            .btn-next {
+                padding: 0.75rem 1.5rem;
+                font-size: 0.95rem;
+                border-radius: 10px;
+                flex: 1;
+                text-align: center;
+            }
+        }
+
+        /* Extra small mobile */
+        @media (max-width: 380px) {
+            .question-text { font-size: 0.95rem; }
+            .option-item { padding: 0.8rem 0.85rem; }
+            .question-grid { grid-template-columns: repeat(5, 1fr); }
+            .mobile-timer-bar .mtb-time { font-size: 1.1rem; }
+        }
     </style>
 </head>
 
 <body>
 
+    <!-- Mobile Timer Bar (visible only on mobile) -->
+    <div class="mobile-timer-bar" id="mobileTimerBar">
+        <div>
+            <div class="mtb-section"><?php echo $section_titles[$section]; ?></div>
+            <div class="mtb-progress">Q<?php echo $question_num; ?>/<?php echo $total_questions; ?> · <?php echo ucfirst($test_type); ?></div>
+        </div>
+        <div class="mtb-time" id="mobileTimerDisplay"><?php echo gmdate('i:s', $remaining_time); ?></div>
+    </div>
+
     <!-- Sidebar -->
-    <aside class="sidebar">
+    <aside class="sidebar" id="testSidebar">
         <!-- Timer -->
         <div class="timer-card" id="timerCard">
             <div class="timer-label">Time Remaining</div>
@@ -826,8 +1234,79 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
         <!-- Skip Section Button Removed -->
 
 
+        <!-- Mobile Bottom Sheet Panel (hidden on desktop, shown on mobile via CSS) -->
+        <div class="mobile-sheet-panel" style="display:none;">
+            <div class="mobile-sheet-handle" style="display:none;"><span></span></div>
+            <div class="mobile-sheet-header" style="display:none;">
+                <div class="sheet-title"><i class="fas fa-th-large"></i> Question Map</div>
+                <button class="sheet-close" onclick="toggleMobileSidebar()" aria-label="Close"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="mobile-sheet-legend" style="display:none;">
+                <div class="legend-item"><span class="legend-dot current"></span> Current</div>
+                <div class="legend-item"><span class="legend-dot answered"></span> Answered</div>
+                <div class="legend-item"><span class="legend-dot unanswered"></span> Unanswered</div>
+                <div class="legend-item"><span class="legend-dot locked"></span> Locked</div>
+            </div>
+            <div class="mobile-sheet-body" style="display:none;">
+                <!-- Timer (compact) -->
+                <div class="timer-card" id="timerCardMobile">
+                    <div class="timer-label">Time Remaining</div>
+                    <div class="timer-display" id="timerDisplayMobile">
+                        <?php echo gmdate('i:s', $remaining_time); ?>
+                    </div>
+                    <a href="index.php" style="border-radius:8px; background: rgba(255,255,255,0.15); color: white; border: none; text-align: center; text-decoration: none; padding: 0.4rem; display: block; margin-top: 0.5rem;">
+                        <i class="fas fa-compress-alt me-1"></i> Minimize Test
+                    </a>
+                </div>
+
+                <!-- Question Map -->
+                <div class="map-header">
+                    <span>Progress</span>
+                    <span class="badge bg-light text-dark" style="font-size: 0.7rem; padding: 4px 8px;">
+                        <?php echo count(array_filter($progress_map)); ?> / <?php echo $total_questions; ?>
+                    </span>
+                </div>
+                <div class="question-grid">
+                    <?php
+                    for ($mi = 1; $mi <= $total_questions; $mi++):
+                        if ($section == 'structure' && $structPartACount > 0 && $mi == $structPartACount + 1): ?>
+                            <div style="grid-column: 1 / -1; text-align: center; padding: 0.35rem 0;">
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <div style="flex: 1; height: 1px; background: #cbd5e1;"></div>
+                                    <span style="font-size: 0.65rem; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;">Part B</span>
+                                    <div style="flex: 1; height: 1px; background: #cbd5e1;"></div>
+                                </div>
+                            </div>
+                        <?php endif;
+                        $m_status = '';
+                        $m_disabled = false;
+                        if ($mi == $question_num) {
+                            $m_status = 'active';
+                        } elseif (isset($progress_map[$mi]) && $progress_map[$mi]) {
+                            $m_status = 'answered';
+                        } elseif ($mi > $max_accessible) {
+                            $m_status = 'disabled';
+                            $m_disabled = true;
+                        }
+                        $m_link = $m_disabled ? 'javascript:void(0)' : "test.php?section=$section&q=$mi&type=$test_type$pkg_url";
+                    ?>
+                        <a href="<?php echo $m_link; ?>"
+                           class="q-node <?php echo $m_status; ?>"
+                           <?php if($m_disabled): ?>onclick="return false;" title="Selesaikan soal sebelumnya"<?php endif; ?>>
+                            <?php echo $mi; ?>
+                        </a>
+                    <?php endfor; ?>
+                </div>
+            </div>
+        </div>
 
     </aside>
+
+    <!-- Mobile Floating Toggle Button -->
+    <button class="mobile-sidebar-toggle" id="mobileSidebarToggle" onclick="toggleMobileSidebar()" aria-label="Toggle Question Map">
+        <i class="fas fa-th" id="mobileSidebarIcon"></i>
+        <span class="toggle-badge"><?php echo $question_num; ?></span>
+    </button>
 
     <!-- Main Content -->
     <main class="main-content">
@@ -854,6 +1333,33 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
                     <i class="fas fa-layer-group me-1"></i>
                     <?php echo ucfirst($test_type); ?> Mode
                 </span>
+            </div>
+
+            <?php
+            // Section Directions — TOEFL ITP style
+            $structSubType = $question['sub_type'] ?? 'structure';
+            $directions_collapsed = ($question_num > 1) ? 'collapsed' : '';
+            ?>
+            <div class="section-directions <?php echo $directions_collapsed; ?>" id="sectionDirections">
+                <div class="section-directions-header" onclick="toggleDirections()">
+                    <span class="directions-title">
+                        <i class="fas fa-book-open"></i> Directions
+                    </span>
+                    <i class="fas fa-chevron-down toggle-icon"></i>
+                </div>
+                <div class="section-directions-body">
+                    <?php if ($section == 'listening'): ?>
+                        In this section of the test, you will have an opportunity to demonstrate your ability to understand conversations and talks in English. There are three parts to this section. Answer all the questions on the basis of what is stated or implied by the speakers you hear.
+                    <?php elseif ($section == 'structure' && $structSubType == 'written_expression'): ?>
+                        <strong>Part B — Written Expression</strong><br>
+                        In these questions, each sentence has four underlined words or phrases. The four underlined parts of the sentence are marked (A), (B), (C), and (D). Identify the one underlined word or phrase that must be changed in order for the sentence to be correct.
+                    <?php elseif ($section == 'structure'): ?>
+                        <strong>Part A — Sentence Completion</strong><br>
+                        These questions are incomplete sentences. Beneath each sentence you will see four words or phrases, marked (A), (B), (C), and (D). Choose the one word or phrase that best completes the sentence.
+                    <?php elseif ($section == 'reading'): ?>
+                        In this section you will read several passages. Each one is followed by a number of questions about it. For each question, choose the one best answer — (A), (B), (C), or (D) — based on what is stated or implied in the passage.
+                    <?php endif; ?>
+                </div>
             </div>
 
             <form method="POST" id="questionForm">
@@ -1002,12 +1508,19 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
         const timerInterval = setInterval(updateTimer, 1000);
         updateTimer(); // Init
 
+        // Directions toggle
+        function toggleDirections() {
+            const box = document.getElementById('sectionDirections');
+            if (box) box.classList.toggle('collapsed');
+        }
+
         let violationCount = 0;
         let lastViolationAt = 0;
+        const MAX_VIOLATIONS = 5;
 
         function reportViolation(type) {
             const now = Date.now();
-            if (now - lastViolationAt < 3000) {
+            if (now - lastViolationAt < 5000) {
                 return;
             }
             lastViolationAt = now;
@@ -1023,10 +1536,10 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             .then(data => {
                 if (data.success && typeof data.violation_count !== 'undefined') {
                     violationCount = data.violation_count;
-                    if (violationCount === 1 || violationCount === 2) {
-                        alert(`PERINGATAN KECURANGAN (${violationCount}/3)\n\nAnda terdeteksi meninggalkan halaman ujian, berpindah tab, atau melakukan klik kanan. Jika mencapai 3 kali, ujian akan dihentikan otomatis!`);
-                    } else if (violationCount >= 3) {
-                        alert("PELANGGARAN MAKSIMAL (3/3)\n\nAnda telah melanggar aturan ujian sebanyak 3 kali. Ujian Anda ditarik secara paksa dan diakhiri sekarang juga.");
+                    if (violationCount >= 1 && violationCount < MAX_VIOLATIONS) {
+                        alert(`PERINGATAN KECURANGAN (${violationCount}/${MAX_VIOLATIONS})\n\nAnda terdeteksi meninggalkan halaman ujian, berpindah tab, atau melakukan klik kanan. Jika mencapai ${MAX_VIOLATIONS} kali, ujian akan dihentikan otomatis!`);
+                    } else if (violationCount >= MAX_VIOLATIONS) {
+                        alert(`PELANGGARAN MAKSIMAL (${MAX_VIOLATIONS}/${MAX_VIOLATIONS})\n\nAnda telah melanggar aturan ujian sebanyak ${MAX_VIOLATIONS} kali. Ujian Anda ditarik secara paksa dan diakhiri sekarang juga.`);
                         document.getElementById('questionForm').submit();
                     }
                 }
@@ -1040,13 +1553,9 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             }
         });
 
-        window.addEventListener('blur', () => {
-            // Ignore blur if the user clicked into an iframe (like the SoundCloud player)
-            if (document.activeElement && document.activeElement.tagName === 'IFRAME') {
-                return;
-            }
-            reportViolation('window_blur');
-        });
+        // window.blur removed — it fires too aggressively on mobile
+        // (notifications, system dialogs, URL bar tap) causing false positives.
+        // visibilitychange alone is sufficient to detect genuine tab-switches.
 
         document.addEventListener('copy', (e) => {
             e.preventDefault();
@@ -1121,6 +1630,48 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
         window.onpopstate = function () {
             history.go(1);
         };
+
+        // ===== MOBILE SIDEBAR TOGGLE =====
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('testSidebar');
+            const icon = document.getElementById('mobileSidebarIcon');
+            sidebar.classList.toggle('mobile-open');
+            if (sidebar.classList.contains('mobile-open')) {
+                icon.className = 'fas fa-times';
+            } else {
+                icon.className = 'fas fa-th';
+            }
+        }
+        // Close sidebar on backdrop click (the sidebar itself is the backdrop on mobile)
+        document.getElementById('testSidebar').addEventListener('click', function(e) {
+            if (e.target === this) {
+                toggleMobileSidebar();
+            }
+        });
+
+        // ===== SYNC MOBILE TIMER =====
+        const mobileTimerDisplay = document.getElementById('mobileTimerDisplay');
+        const mobileTimerBar = document.getElementById('mobileTimerBar');
+        const sheetTimerDisplay = document.getElementById('timerDisplayMobile');
+        const sheetTimerCard = document.getElementById('timerCardMobile');
+        // Sync all mobile timers with the main timer every second
+        const _timerObserver = setInterval(() => {
+            if (timerDisplay) {
+                const txt = timerDisplay.textContent;
+                if (mobileTimerDisplay) mobileTimerDisplay.textContent = txt;
+                if (sheetTimerDisplay) sheetTimerDisplay.textContent = txt;
+                // Color warnings
+                if (remainingTime < 300) {
+                    const warn = 'linear-gradient(135deg, #ef4444, #dc2626)';
+                    if (mobileTimerBar) mobileTimerBar.style.background = warn;
+                    if (sheetTimerCard) sheetTimerCard.style.background = warn;
+                } else if (remainingTime < 600) {
+                    const warn = 'linear-gradient(135deg, #f59e0b, #d97706)';
+                    if (mobileTimerBar) mobileTimerBar.style.background = warn;
+                    if (sheetTimerCard) sheetTimerCard.style.background = warn;
+                }
+            }
+        }, 1000);
     </script>
 </body>
 
