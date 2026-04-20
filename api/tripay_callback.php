@@ -31,6 +31,34 @@ if (empty($jsonBody)) {
     exit;
 }
 
+// === FORWARD EDUBOT TRANSACTIONS TO CLOUDFLARE WORKER ===
+// EduBot merchant_ref format: EDU-{userId}-{days}-{timestamp}
+$callbackData = json_decode($jsonBody, true);
+if (isset($callbackData['merchant_ref']) && str_starts_with($callbackData['merchant_ref'], 'EDU-')) {
+    $workerUrl = 'https://edubot-api.edubot-leonardus.workers.dev/api/payment/tripay/callback';
+
+    $ch = curl_init($workerUrl);
+    curl_setopt($ch, CURLOPT_POST, true);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, $jsonBody);
+    curl_setopt($ch, CURLOPT_HTTPHEADER, [
+        'Content-Type: application/json',
+        'X-Callback-Signature: ' . ($_SERVER['HTTP_X_CALLBACK_SIGNATURE'] ?? ''),
+        'X-Callback-Event: ' . ($_SERVER['HTTP_X_CALLBACK_EVENT'] ?? ''),
+    ]);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+    $workerResponse = curl_exec($ch);
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    error_log("EduBot callback forwarded: ref={$callbackData['merchant_ref']}, worker_status=$httpCode");
+
+    http_response_code(200);
+    echo json_encode(['success' => true, 'message' => 'Forwarded to EduBot worker']);
+    exit;
+}
+// === END EDUBOT FORWARD ===
+
 // Initialize Tripay helper
 $tripay = new TripayHelper();
 
