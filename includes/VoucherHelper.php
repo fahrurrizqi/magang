@@ -20,6 +20,7 @@ class VoucherHelper
     /**
      * Get actual package prices from database by package type
      * Returns price in Rupiah as stored in DB (e.g., 200000 = Rp 200.000)
+     * @deprecated Use getAvailablePackagesForVoucher() for per-package vouchers
      */
     public static function getPackagePriceByType($conn, $packageType)
     {
@@ -52,8 +53,27 @@ class VoucherHelper
     }
 
     /**
+     * Get all active packages suitable for voucher generation
+     * Returns array of packages with id, name, price
+     */
+    public static function getAvailablePackagesForVoucher($conn)
+    {
+        $packages = [];
+        try {
+            $result = $conn->query("SELECT id, name, price, tags FROM test_packages WHERE status = 'active' AND price > 0 ORDER BY priority ASC, name ASC");
+            if ($result) {
+                while ($row = $result->fetch_assoc()) {
+                    $packages[] = $row;
+                }
+            }
+        } catch (Exception $e) {}
+        return $packages;
+    }
+
+    /**
      * Get all package prices from database
      * Returns ['full' => price, 'listening' => price, 'structure_reading' => price]
+     * @deprecated Kept for backward compatibility with old batches
      */
     public static function getAllPackagePrices($conn)
     {
@@ -73,6 +93,7 @@ class VoucherHelper
         if ($normalPrice <= 0) return 0;
 
         return match($tier) {
+            'retail' => $normalPrice,                          // 100% of normal (no auto discount)
             'min10' => (int)round($normalPrice * 0.75),       // ~75% of normal
             'bundling50' => (int)round($normalPrice * 0.625),  // ~62.5% of normal
             'bundling75' => (int)round($normalPrice * 0.50),   // 50% of normal (fixed rule)
@@ -88,8 +109,9 @@ class VoucherHelper
         $conn->query("CREATE TABLE IF NOT EXISTS voucher_batches (
             id INT AUTO_INCREMENT PRIMARY KEY,
             batch_name VARCHAR(100) NOT NULL,
-            tier ENUM('min10','bundling50','bundling75') NOT NULL,
-            package_type ENUM('full','listening','structure_reading') NOT NULL,
+            tier ENUM('min10','bundling50','bundling75','retail') NOT NULL,
+            package_type ENUM('full','listening','structure_reading') NOT NULL DEFAULT 'full',
+            package_id VARCHAR(100) DEFAULT NULL,
             discount_price INT NOT NULL DEFAULT 0,
             total_vouchers INT NOT NULL DEFAULT 0,
             used_vouchers INT NOT NULL DEFAULT 0,
@@ -100,7 +122,8 @@ class VoucherHelper
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
             INDEX idx_tier (tier),
-            INDEX idx_status (status)
+            INDEX idx_status (status),
+            INDEX idx_package_id (package_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
         $conn->query("CREATE TABLE IF NOT EXISTS vouchers (
@@ -133,9 +156,9 @@ class VoucherHelper
             return ['valid' => false, 'message' => 'Kode voucher tidak boleh kosong.', 'voucher' => null, 'discount_price' => 0];
         }
 
-        // Find voucher
+        // Find voucher (including package_id for per-package vouchers)
         $stmt = $conn->prepare("
-            SELECT v.*, vb.tier, vb.package_type, vb.discount_price, vb.expires_at, vb.status as batch_status
+            SELECT v.*, vb.tier, vb.package_type, vb.package_id as batch_package_id, vb.discount_price, vb.expires_at, vb.status as batch_status
             FROM vouchers v
             JOIN voucher_batches vb ON v.batch_id = vb.id
             WHERE v.code = ?
@@ -157,21 +180,42 @@ class VoucherHelper
             return ['valid' => false, 'message' => 'Batch voucher ini sudah tidak aktif.', 'voucher' => null, 'discount_price' => 0];
         }
 
-        if (!empty($voucher['expires_at']) && strtotime($voucher['expires_at']) < time()) {
+        if (!empty($voucher['expires_at']) && strtotime($voucher['expires_at']) !== false && strtotime($voucher['expires_at']) < time()) {
             return ['valid' => false, 'message' => 'Voucher ini sudah kedaluwarsa.', 'voucher' => null, 'discount_price' => 0];
         }
 
-        // Check package type compatibility if package_id provided
+        // Check package compatibility
         if ($packageId) {
-            $packageType = self::detectPackageType($conn, $packageId);
-            if ($packageType && $packageType !== $voucher['package_type']) {
-                $expectedLabel = self::getPackageTypeLabel($voucher['package_type']);
-                return [
-                    'valid' => false,
-                    'message' => "Voucher ini hanya berlaku untuk paket $expectedLabel.",
-                    'voucher' => null,
-                    'discount_price' => 0
-                ];
+            // NEW: per-package voucher (exact match)
+            if (!empty($voucher['batch_package_id'])) {
+                if ($packageId !== $voucher['batch_package_id']) {
+                    $pkgName = $voucher['batch_package_id'];
+                    try {
+                        $pStmt = $conn->prepare("SELECT name FROM test_packages WHERE id = ?");
+                        $pStmt->bind_param("s", $voucher['batch_package_id']);
+                        $pStmt->execute();
+                        $pRow = $pStmt->get_result()->fetch_assoc();
+                        if ($pRow) $pkgName = $pRow['name'];
+                    } catch (Exception $e) {}
+                    return [
+                        'valid' => false,
+                        'message' => "Voucher ini hanya berlaku untuk paket \"$pkgName\".",
+                        'voucher' => null,
+                        'discount_price' => 0
+                    ];
+                }
+            } else {
+                // OLD: category-based voucher (backward compatibility)
+                $packageType = self::detectPackageType($conn, $packageId);
+                if ($packageType && $packageType !== $voucher['package_type']) {
+                    $expectedLabel = self::getPackageTypeLabel($voucher['package_type']);
+                    return [
+                        'valid' => false,
+                        'message' => "Voucher ini hanya berlaku untuk paket $expectedLabel.",
+                        'voucher' => null,
+                        'discount_price' => 0
+                    ];
+                }
             }
         }
 
@@ -278,14 +322,19 @@ class VoucherHelper
 
         $batchName = $params['batch_name'] ?? 'Batch ' . date('Y-m-d H:i');
         $tier = $params['tier'] ?? 'min10';
+        $packageId = $params['package_id'] ?? null;
         $packageType = $params['package_type'] ?? 'full';
         $quantity = (int)($params['quantity'] ?? 10);
         $validityDays = (int)($params['validity_days'] ?? 30);
         $createdBy = (int)($params['created_by'] ?? 0);
-        $discountPrice = (int)($params['discount_price'] ?? 0);
+
+        // Distinguish "not set" (auto-calculate) from "explicitly 0" (free)
+        $discountPriceRaw = $params['discount_price'] ?? null;
+        $discountPrice = is_numeric($discountPriceRaw) ? (int)$discountPriceRaw : null;
 
         // Validate minimum quantity per tier
         $minQty = match($tier) {
+            'retail' => 1,
             'min10' => 10,
             'bundling50' => 50,
             'bundling75' => 75,
@@ -296,20 +345,31 @@ class VoucherHelper
             return ['success' => false, 'message' => "Minimum pembuatan voucher tier " . self::getTierLabel($tier) . " adalah $minQty buah."];
         }
 
-        // If no discount price given, auto-calculate from DB
-        if ($discountPrice <= 0) {
-            $normalPrice = self::getPackagePriceByType($conn, $packageType);
+        // If discount price not provided (null/empty), auto-calculate from DB
+        if ($discountPrice === null) {
+            if ($packageId) {
+                // Per-package: get exact price
+                $pStmt = $conn->prepare("SELECT price FROM test_packages WHERE id = ? AND status = 'active'");
+                $pStmt->bind_param("s", $packageId);
+                $pStmt->execute();
+                $pRow = $pStmt->get_result()->fetch_assoc();
+                $normalPrice = $pRow ? (int)$pRow['price'] : 0;
+            } else {
+                // Legacy: use category-based price
+                $normalPrice = self::getPackagePriceByType($conn, $packageType);
+            }
             $discountPrice = self::getSuggestedPrice($normalPrice, $tier);
         }
 
-        if ($discountPrice <= 0) {
-            return ['success' => false, 'message' => 'Harga voucher tidak valid. Pastikan paket sudah memiliki harga di database.'];
+        if ($discountPrice < 0) {
+            return ['success' => false, 'message' => 'Harga voucher tidak valid. Harga tidak boleh negatif.'];
         }
 
         $expiresAt = date('Y-m-d H:i:s', strtotime("+{$validityDays} days"));
 
-        $stmt = $conn->prepare("INSERT INTO voucher_batches (batch_name, tier, package_type, discount_price, total_vouchers, validity_days, expires_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-        $stmt->bind_param("sssiiisi", $batchName, $tier, $packageType, $discountPrice, $quantity, $validityDays, $expiresAt, $createdBy);
+        // NEW: insert with package_id
+        $stmt = $conn->prepare("INSERT INTO voucher_batches (batch_name, tier, package_type, package_id, discount_price, total_vouchers, validity_days, expires_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        $stmt->bind_param("ssssiiisi", $batchName, $tier, $packageType, $packageId, $discountPrice, $quantity, $validityDays, $expiresAt, $createdBy);
 
         if (!$stmt->execute()) {
             return ['success' => false, 'message' => 'Gagal membuat batch: ' . $conn->error];
@@ -318,9 +378,10 @@ class VoucherHelper
         $batchId = $conn->insert_id;
 
         $codes = [];
-        $insertValues = [];
         $attempts = 0;
         $maxAttempts = $quantity * 3;
+
+        $insertStmt = $conn->prepare("INSERT INTO vouchers (batch_id, code) VALUES (?, ?)");
 
         while (count($codes) < $quantity && $attempts < $maxAttempts) {
             $code = self::generateCode();
@@ -329,7 +390,10 @@ class VoucherHelper
             $checkStmt->execute();
             if ($checkStmt->get_result()->num_rows === 0) {
                 $codes[] = $code;
-                $insertValues[] = "($batchId, '$code')";
+                $insertStmt->bind_param("is", $batchId, $code);
+                if (!$insertStmt->execute()) {
+                    return ['success' => false, 'message' => 'Gagal menyimpan kode voucher: ' . $conn->error];
+                }
             }
             $attempts++;
         }
@@ -338,18 +402,13 @@ class VoucherHelper
             return ['success' => false, 'message' => 'Gagal menghasilkan kode voucher unik.'];
         }
 
-        $sql = "INSERT INTO vouchers (batch_id, code) VALUES " . implode(', ', $insertValues);
-        if ($conn->query($sql)) {
-            return [
-                'success' => true,
-                'message' => "Berhasil membuat " . count($codes) . " voucher.",
-                'batch_id' => $batchId,
-                'codes' => $codes,
-                'discount_price' => $discountPrice
-            ];
-        } else {
-            return ['success' => false, 'message' => 'Gagal menyimpan kode voucher: ' . $conn->error];
-        }
+        return [
+            'success' => true,
+            'message' => "Berhasil membuat " . count($codes) . " voucher.",
+            'batch_id' => $batchId,
+            'codes' => $codes,
+            'discount_price' => $discountPrice
+        ];
     }
 
     /**
@@ -419,6 +478,7 @@ class VoucherHelper
     public static function getTierLabel($tier)
     {
         return match($tier) {
+            'retail' => 'Retail (per biji)',
             'min10' => 'Mitra (min 10)',
             'bundling50' => 'Bundling 50',
             'bundling75' => 'Bundling 75+ (Diskon 50%)',

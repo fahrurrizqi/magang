@@ -229,7 +229,13 @@ try {
                                             <td>
                                                 <span class="badge bg-light text-dark border"><?php echo htmlspecialchars($p['method']); ?></span>
                                             </td>
-                                            <td class="fw-semibold small">Rp <?php echo number_format($p['total_amount'], 0, ',', '.'); ?></td>
+                                            <td class="fw-semibold small">
+                                                <?php if ((int)$p['total_amount'] === 0): ?>
+                                                    <span class="text-success"><i class="fas fa-gift me-1"></i>GRATIS</span>
+                                                <?php else: ?>
+                                                    Rp <?php echo number_format($p['total_amount'], 0, ',', '.'); ?>
+                                                <?php endif; ?>
+                                            </td>
                                             <td>
                                                 <?php
                                                 $statusClass = [

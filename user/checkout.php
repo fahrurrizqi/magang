@@ -1,5 +1,11 @@
 <?php
 session_start();
+// Prevent browser caching of checkout page
+header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+header("Cache-Control: post-check=0, pre-check=0", false);
+header("Pragma: no-cache");
+header("Expires: Sat, 26 Jul 1997 05:00:00 GMT");
+
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
 require_once '../includes/TripayHelper.php';
@@ -80,17 +86,34 @@ if ($existingPayment && $existingPayment['status'] === 'UNPAID' && strtotime($ex
 }
 
 $tripay = new TripayHelper();
-if (!$tripay->isConfigured()) {
-    $error = 'Payment system is not configured. Please contact admin.';
-}
+$tripayConfigError = !$tripay->isConfigured();
 
 // Get channels
 $channels = [];
-if (empty($error)) {
+$tripayChannelsLoaded = false;
+if (!$tripayConfigError) {
     $channels = $tripay->getPaymentChannels();
-    if (empty($channels)) {
-        $error = 'Unable to load payment methods. Please try again.';
+    if (!empty($channels)) {
+        $tripayChannelsLoaded = true;
     }
+}
+
+// Always add manual GoPay as permanent alternative
+$channels[] = [
+    'group'       => 'Transfer Manual',
+    'code'        => 'GOPAY_MANUAL',
+    'name'        => 'GoPay (Transfer Manual)',
+    'type'        => 'manual',
+    'fee_merchant'=> ['flat' => 0, 'percent' => '0.00'],
+    'fee_customer'=> ['flat' => 0, 'percent' => '0.00'],
+    'total_fee'   => ['flat' => 0, 'percent' => '0.00'],
+    'active'      => true,
+    'icon_url'    => ''
+];
+
+// Show error only if absolutely no channels at all
+if (empty($channels)) {
+    $error = 'Unable to load payment methods. Please try again.';
 }
 
 // Handle form submit
@@ -117,8 +140,81 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($error)) {
 
         if (!empty($error)) {
             // Voucher invalid, don't proceed
-        } else {
+        } elseif ($amount <= 0) {
+            // ===== FREE CHECKOUT (100% voucher discount) =====
+            $paymentData = [
+                'user_id'          => $_SESSION['user_id'],
+                'package_id'       => $packageId,
+                'reference'        => $merchantRef,
+                'tripay_reference' => '',
+                'method'           => 'FREE_VOUCHER',
+                'method_name'      => 'Gratis (Voucher 100%)',
+                'amount'           => 0,
+                'fee'              => 0,
+                'total_amount'     => 0,
+                'status'           => 'PAID',
+                'pay_url'          => '',
+                'checkout_url'     => '',
+                'pay_code'         => '',
+                'qr_url'           => '',
+                'instructions'     => '',
+                'expired_time'     => date('Y-m-d H:i:s', time() + 86400),
+                'voucher_code'     => $voucherCode ?: null,
+            ];
 
+            $saveError = '';
+            if (TripayHelper::savePayment($conn, $paymentData, $saveError)) {
+                header("Location: payment_status.php?ref=" . urlencode($merchantRef));
+                exit();
+            } else {
+                $error = 'Failed to save free payment: ' . htmlspecialchars($saveError ?: 'Unknown DB error');
+            }
+        } elseif ($method === 'GOPAY_MANUAL') {
+            // ===== MANUAL GOPAY PAYMENT (skip Tripay API) =====
+            $instructions = json_encode([
+                [
+                    'title' => 'Panduan Transfer GoPay Manual',
+                    'steps' => [
+                        'Buka aplikasi GoPay / Gojek di ponsel Anda.',
+                        'Pilih menu "Kirim" atau "Transfer".',
+                        'Masukkan nomor tujuan: +62 856-4359-7072',
+                        'Pastikan atas nama: Leonardus Bayu',
+                        'Masukkan nominal transfer: Rp ' . number_format($amount, 0, ',', '.'),
+                        'Selesaikan transfer dan simpan bukti screenshot.',
+                        'Kirimkan bukti screenshot ke admin untuk verifikasi manual.'
+                    ]
+                ]
+            ]);
+
+            $paymentData = [
+                'user_id'          => $_SESSION['user_id'],
+                'package_id'       => $packageId,
+                'reference'        => $merchantRef,
+                'tripay_reference' => '',
+                'method'           => 'GOPAY_MANUAL',
+                'method_name'      => 'GoPay (Transfer Manual)',
+                'amount'           => $amount,
+                'fee'              => 0,
+                'total_amount'     => $amount,
+                'status'           => 'UNPAID',
+                'pay_url'          => '',
+                'checkout_url'     => '',
+                'pay_code'         => '+62 856-4359-7072',
+                'qr_url'           => '',
+                'instructions'     => $instructions,
+                'expired_time'     => date('Y-m-d H:i:s', time() + 86400),
+                'voucher_code'     => $voucherCode ?: null,
+            ];
+
+            $saveError = '';
+            if (TripayHelper::savePayment($conn, $paymentData, $saveError)) {
+                header("Location: payment_status.php?ref=" . urlencode($merchantRef));
+                exit();
+            } else {
+                $error = 'Failed to save manual payment: ' . htmlspecialchars($saveError ?: 'Unknown DB error');
+            }
+        } else {
+            // ===== TRIPAY PAYMENT GATEWAY FLOW =====
         $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
         $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
         $basePath = dirname($_SERVER['SCRIPT_NAME']);
@@ -181,11 +277,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($error)) {
                 'voucher_code' => $voucherCode ?: null,
             ];
 
-            if (TripayHelper::savePayment($conn, $paymentData)) {
+            $saveError = '';
+            if (TripayHelper::savePayment($conn, $paymentData, $saveError)) {
                 header("Location: payment_status.php?ref=" . urlencode($merchantRef));
                 exit();
             } else {
-                $error = 'Failed to save payment. Please try again.';
+                $error = 'Failed to save payment: ' . htmlspecialchars($saveError ?: 'Unknown DB error');
             }
         } else {
             $error = 'Failed to create transaction: ' . ($result['message'] ?? 'Unknown error');
@@ -273,7 +370,14 @@ foreach ($channels as $ch) {
                 <div class="col-lg-7">
                     <div class="checkout-card">
                         <h6 class="fw-bold mb-3"><i class="fas fa-wallet me-2 text-primary"></i>Pilih Metode Pembayaran</h6>
-                        
+
+                        <div class="alert alert-info border-0 rounded-3 d-flex align-items-start gap-2 mb-3" style="background: #f0f9ff; border: 1px solid #bae6fd !important;">
+                            <i class="fas fa-info-circle mt-1" style="color: #0284c7;"></i>
+                            <div class="small" style="color: #0c4a6e;">
+                                Jika pembayaran via Tripay gagal, silakan gunakan <strong>GoPay Transfer Manual</strong> sebagai alternatif. Admin akan verifikasi dalam waktu 1x24 jam.
+                            </div>
+                        </div>
+
                         <?php foreach ($groupedChannels as $groupName => $chs): ?>
                             <div class="group-title"><?php echo htmlspecialchars($groupName); ?></div>
                             <div class="d-flex flex-column gap-2">
@@ -291,7 +395,11 @@ foreach ($channels as $ch) {
                                     ?>
                                     <label class="channel-option" onclick="selectChannel(this, '<?php echo htmlspecialchars($ch['code']); ?>')">
                                         <input type="radio" name="method" value="<?php echo htmlspecialchars($ch['code']); ?>" class="d-none">
-                                        <?php if (!empty($ch['icon_url'])): ?>
+                                        <?php if ($ch['code'] === 'GOPAY_MANUAL'): ?>
+                                            <div style="width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#00aed6,#0089a8);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                                                <i class="fas fa-wallet" style="color:#fff;font-size:1.1rem;"></i>
+                                            </div>
+                                        <?php elseif (!empty($ch['icon_url'])): ?>
                                             <img src="<?php echo htmlspecialchars($ch['icon_url']); ?>" alt="<?php echo htmlspecialchars($ch['name']); ?>">
                                         <?php endif; ?>
                                         <div class="flex-grow-1">
@@ -471,7 +579,13 @@ foreach ($channels as $ch) {
                         const discount = originalPrice - data.discount_price;
                         discountRow.style.display = 'flex';
                         discountAmount.textContent = '-Rp ' + discount.toLocaleString('id-ID');
-                        totalPrice.textContent = 'Rp ' + data.discount_price.toLocaleString('id-ID');
+                        if (data.discount_price === 0) {
+                            totalPrice.innerHTML = '<span style="color:#16a34a;"><i class="fas fa-gift me-1"></i>GRATIS</span>';
+                            document.getElementById('payBtn').innerHTML = '<i class="fas fa-gift me-2"></i>Klaim Akses Gratis';
+                        } else {
+                            totalPrice.textContent = 'Rp ' + data.discount_price.toLocaleString('id-ID');
+                            document.getElementById('payBtn').innerHTML = '<i class="fas fa-lock me-2"></i>Bayar Sekarang';
+                        }
                         // Show savings badge
                         savingsBadge.style.display = 'block';
                         savingsAmount.textContent = 'Rp ' + discount.toLocaleString('id-ID');
@@ -482,6 +596,7 @@ foreach ($channels as $ch) {
                         discountRow.style.display = 'none';
                         totalPrice.textContent = 'Rp ' + originalPrice.toLocaleString('id-ID');
                         savingsBadge.style.display = 'none';
+                        document.getElementById('payBtn').innerHTML = '<i class="fas fa-lock me-2"></i>Bayar Sekarang';
                     }
                 })
                 .catch(() => {

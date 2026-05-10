@@ -112,7 +112,11 @@ $instructions = !empty($payment['instructions']) ? json_decode($payment['instruc
                     <i class="fas fa-check-circle fa-3x" style="color: #16a34a;"></i>
                 </div>
                 <h4 class="fw-bold text-success">Pembayaran Berhasil!</h4>
-                <p class="text-muted">Terima kasih, pembayaran Anda telah dikonfirmasi.</p>
+                <?php if ((int)$payment['total_amount'] === 0): ?>
+                    <p class="text-muted">Selamat! Anda mendapatkan akses gratis dengan voucher.</p>
+                <?php else: ?>
+                    <p class="text-muted">Terima kasih, pembayaran Anda telah dikonfirmasi.</p>
+                <?php endif; ?>
             </div>
             <div class="status-card">
                 <div class="detail-row">
@@ -121,7 +125,11 @@ $instructions = !empty($payment['instructions']) ? json_decode($payment['instruc
                 </div>
                 <div class="detail-row">
                     <span class="text-muted">Total Bayar</span>
-                    <span class="fw-bold text-primary">Rp <?php echo number_format($payment['total_amount'], 0, ',', '.'); ?></span>
+                    <?php if ((int)$payment['total_amount'] === 0): ?>
+                        <span class="fw-bold" style="color: #16a34a;"><i class="fas fa-gift me-1"></i>GRATIS</span>
+                    <?php else: ?>
+                        <span class="fw-bold text-primary">Rp <?php echo number_format($payment['total_amount'], 0, ',', '.'); ?></span>
+                    <?php endif; ?>
                 </div>
                 <div class="detail-row">
                     <span class="text-muted">Metode</span>
@@ -165,8 +173,34 @@ $instructions = !empty($payment['instructions']) ? json_decode($payment['instruc
                 <div class="countdown" id="countdown"></div>
             </div>
 
+            <!-- Manual GoPay Transfer -->
+            <?php if ($payment['method'] === 'GOPAY_MANUAL'): ?>
+                <div class="status-card text-center">
+                    <h6 class="fw-bold mb-3"><i class="fas fa-wallet me-2" style="color: #00aed6;"></i>Transfer GoPay Manual</h6>
+                    <div class="pay-code-box" style="background: linear-gradient(135deg, #ecfeff, #cffafe); border-color: #22d3ee;">
+                        <small class="text-muted d-block mb-1">Kirim ke Nomor GoPay</small>
+                        <div class="pay-code" id="payCode" style="color: #0e7490; font-size: 1.5rem;"><?php echo htmlspecialchars($payment['pay_code']); ?></div>
+                        <div class="fw-bold mt-2" style="color: #155e75; font-size: 1rem;">a.n. Leonardus Bayu</div>
+                        <button class="btn btn-sm btn-outline-info mt-2" onclick="copyCode()">
+                            <i class="fas fa-copy me-1"></i>Salin Nomor
+                        </button>
+                    </div>
+                    <div class="detail-row mt-3">
+                        <span class="text-muted">Nominal Transfer</span>
+                        <span class="fw-bold text-primary fs-5">Rp <?php echo number_format($payment['total_amount'], 0, ',', '.'); ?></span>
+                    </div>
+                </div>
+
+                <div class="alert alert-info rounded-3 d-flex align-items-start gap-2">
+                    <i class="fas fa-info-circle mt-1"></i>
+                    <div class="small">
+                        Setelah transfer, silakan kirimkan <strong>bukti screenshot</strong> ke admin untuk verifikasi pembayaran manual. Status akan diupdate oleh admin dalam waktu 1x24 jam.
+                    </div>
+                </div>
+            <?php endif; ?>
+
             <!-- Pay Code -->
-            <?php if (!empty($payment['pay_code'])): ?>
+            <?php if (!empty($payment['pay_code']) && $payment['method'] !== 'GOPAY_MANUAL'): ?>
                 <div class="status-card">
                     <h6 class="fw-bold text-center mb-3"><?php echo htmlspecialchars($payment['method_name'] ?? $payment['method']); ?></h6>
                     <div class="pay-code-box">

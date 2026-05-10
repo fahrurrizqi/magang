@@ -306,40 +306,65 @@ class TripayHelper
     /**
      * Save payment to database
      */
-    public static function savePayment($conn, $data)
+    public static function savePayment($conn, $data, &$errorOut = null)
     {
-
-
         $sql = "INSERT INTO payments (user_id, package_id, reference, tripay_reference, method, method_name, amount, fee, total_amount, status, pay_url, checkout_url, pay_code, qr_url, instructions, expired_time, voucher_code) 
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         $stmt = $conn->prepare($sql);
-        if (!$stmt) return false;
+        if (!$stmt) {
+            $errorOut = 'Prepare failed: ' . $conn->error;
+            error_log('savePayment prepare error: ' . $conn->error);
+            return false;
+        }
 
-        $voucherCode = $data['voucher_code'] ?? null;
+        $userId        = $data['user_id'];
+        $packageId     = $data['package_id'];
+        $reference     = $data['reference'];
+        $tripayRef     = $data['tripay_reference'];
+        $method        = $data['method'];
+        $methodName    = $data['method_name'];
+        $amount        = $data['amount'];
+        $fee           = $data['fee'];
+        $totalAmount   = $data['total_amount'];
+        $status        = $data['status'];
+        $payUrl        = $data['pay_url']        ?? '';
+        $checkoutUrl   = $data['checkout_url']   ?? '';
+        $payCode       = $data['pay_code']       ?? '';
+        $qrUrl         = $data['qr_url']         ?? '';
+        $instructions  = $data['instructions']   ?? '';
+        $expiredTime   = $data['expired_time'];
+        $voucherCode   = $data['voucher_code']   ?? '';
 
         $stmt->bind_param(
             "isssssiiissssssss",
-            $data['user_id'],
-            $data['package_id'],
-            $data['reference'],
-            $data['tripay_reference'],
-            $data['method'],
-            $data['method_name'],
-            $data['amount'],
-            $data['fee'],
-            $data['total_amount'],
-            $data['status'],
-            $data['pay_url'],
-            $data['checkout_url'],
-            $data['pay_code'],
-            $data['qr_url'],
-            $data['instructions'],
-            $data['expired_time'],
+            $userId,
+            $packageId,
+            $reference,
+            $tripayRef,
+            $method,
+            $methodName,
+            $amount,
+            $fee,
+            $totalAmount,
+            $status,
+            $payUrl,
+            $checkoutUrl,
+            $payCode,
+            $qrUrl,
+            $instructions,
+            $expiredTime,
             $voucherCode
         );
 
-        return $stmt->execute();
+        if (!$stmt->execute()) {
+            $errorOut = 'Execute failed: ' . $stmt->error;
+            error_log('savePayment execute error: ' . $stmt->error);
+            return false;
+        }
+
+        $errorOut = null;
+        return true;
     }
 
     /**
@@ -353,7 +378,25 @@ class TripayHelper
         $stmt = $conn->prepare($sql);
         if (!$stmt) return false;
 
+        $callbackData = $callbackData ?? '';
         $stmt->bind_param("ssss", $status, $paidAt, $callbackData, $tripayReference);
+
+        return $stmt->execute();
+    }
+
+    /**
+     * Manually verify a payment by reference (for manual transfers like GoPay)
+     */
+    public static function verifyPaymentByReference($conn, $reference, $status, $note = null)
+    {
+        $paidAt = ($status === 'PAID') ? date('Y-m-d H:i:s') : null;
+
+        $sql = "UPDATE payments SET status = ?, paid_at = ?, callback_data = ? WHERE reference = ?";
+        $stmt = $conn->prepare($sql);
+        if (!$stmt) return false;
+
+        $noteJson = $note ? json_encode(['manual_verification' => true, 'note' => $note, 'verified_at' => date('Y-m-d H:i:s')]) : '';
+        $stmt->bind_param("ssss", $status, $paidAt, $noteJson, $reference);
 
         return $stmt->execute();
     }

@@ -246,7 +246,13 @@ $transactions->data_seek(0);
                             </div>
                         </div>
                         <div class="tx-right">
-                            <div class="tx-amount">Rp <?php echo number_format($tx['amount'], 0, ',', '.'); ?></div>
+                            <div class="tx-amount">
+                                <?php if ((int)$tx['amount'] === 0): ?>
+                                    <span style="color: #16a34a;"><i class="fas fa-gift me-1"></i>GRATIS</span>
+                                <?php else: ?>
+                                    Rp <?php echo number_format($tx['amount'], 0, ',', '.'); ?>
+                                <?php endif; ?>
+                            </div>
                             <span class="tx-badge <?php echo $badge_class; ?>"><i class="fas fa-<?php echo $status_icon; ?>"></i> <?php echo $status_label; ?></span>
                             <?php if ($status === 'UNPAID'): ?>
                                 <a href="<?php echo htmlspecialchars($tx['checkout_url']); ?>" class="btn-tx btn-tx-pay" target="_blank"><i class="fas fa-credit-card"></i> Bayar Sekarang</a>

@@ -122,6 +122,12 @@ function getAdminNavigation()
             'description' => 'View payment transactions',
             'group' => 'payment'
         ],
+        'verify_payments.php' => [
+            'icon' => 'fa-clipboard-check',
+            'title' => 'Verify Payments',
+            'description' => 'Manually verify GoPay manual transfer payments',
+            'group' => 'payment'
+        ],
         'manage_vouchers.php' => [
             'icon' => 'fa-ticket-alt',
             'title' => 'Manage Vouchers',

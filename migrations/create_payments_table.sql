@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS payments (
     expired_time DATETIME DEFAULT NULL,
     paid_at DATETIME DEFAULT NULL,
     callback_data TEXT DEFAULT NULL COMMENT 'Raw callback JSON',
+    voucher_code VARCHAR(20) DEFAULT NULL COMMENT 'Applied voucher code',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_user_id (user_id),

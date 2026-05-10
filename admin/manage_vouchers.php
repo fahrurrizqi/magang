@@ -18,25 +18,12 @@ $messageType = '';
 // Ensure tables exist
 VoucherHelper::ensureTablesExist($conn);
 
-// Get actual package prices from database
-$packagePrices = VoucherHelper::getAllPackagePrices($conn);
+// Get all active packages for voucher generation (NEW per-package system)
+$allPackages = VoucherHelper::getAvailablePackagesForVoucher($conn);
+$hasAvailablePackages = !empty($allPackages);
 
-// Filter: only package types with price > 0
-$allTypeLabels = [
-    'full' => 'Full Section',
-    'listening' => 'Focus Listening',
-    'structure_reading' => 'Focus Structure/Reading',
-];
-$availableTypes = [];
-foreach ($packagePrices as $type => $price) {
-    if ((int)$price > 0) {
-        $availableTypes[$type] = [
-            'label' => $allTypeLabels[$type] ?? $type,
-            'price' => (int)$price,
-        ];
-    }
-}
-$hasAvailableTypes = !empty($availableTypes);
+// Fallback: legacy category-based prices (for old batches display only)
+$packagePrices = VoucherHelper::getAllPackagePrices($conn);
 
 // Handle POST actions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -46,6 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $result = VoucherHelper::generateBatch($conn, [
             'batch_name' => trim($_POST['batch_name'] ?? ''),
             'tier' => $_POST['tier'] ?? 'min10',
+            'package_id' => $_POST['package_id'] ?? null,
             'package_type' => $_POST['package_type'] ?? 'full',
             'quantity' => (int)($_POST['quantity'] ?? 10),
             'discount_price' => (int)($_POST['discount_price'] ?? 0),
@@ -179,7 +167,7 @@ if ($detailBatchId > 0) {
                 <!-- Pricing Reference (Dynamic from DB) -->
                 <div class="content-card mb-4">
                     <h6 class="fw-bold mb-3"><i class="fas fa-info-circle me-2 text-primary"></i>Referensi Harga (dari Database)</h6>
-                    <?php if (!$hasAvailableTypes): ?>
+                    <?php if (!$hasAvailablePackages): ?>
                         <div class="alert alert-warning small mb-0">
                             <i class="fas fa-exclamation-triangle me-2"></i>Belum ada paket dengan harga > 0 di database. Silakan atur harga paket di <a href="manage_packages.php"><strong>Manage Packages</strong></a> terlebih dahulu.
                         </div>
@@ -188,42 +176,25 @@ if ($detailBatchId > 0) {
                         <table class="table table-sm pricing-table mb-0">
                             <thead>
                                 <tr>
-                                    <th>Tier</th>
-                                    <th>Min. Qty</th>
-                                    <?php foreach ($availableTypes as $type => $info): ?>
-                                    <th><?php echo htmlspecialchars($info['label']); ?></th>
-                                    <?php endforeach; ?>
+                                    <th>Paket</th>
+                                    <th>Harga Normal</th>
+                                    <th class="text-secondary">Retail (1)</th>
+                                    <th class="text-success">Mitra (10)</th>
+                                    <th class="text-primary">Bundling 50</th>
+                                    <th class="text-warning">Bundling 75+</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr style="background:#f8fafc;">
-                                    <td class="fw-bold">Harga Normal (DB)</td>
-                                    <td>1</td>
-                                    <?php foreach ($availableTypes as $type => $info): ?>
-                                    <td>Rp <?php echo number_format($info['price'], 0, ',', '.'); ?></td>
-                                    <?php endforeach; ?>
-                                </tr>
+                                <?php foreach ($allPackages as $pkg): ?>
                                 <tr>
-                                    <td class="fw-bold text-success">Mitra (min 10) <small class="text-muted">~75%</small></td>
-                                    <td>10</td>
-                                    <?php foreach ($availableTypes as $type => $info): ?>
-                                    <td>Rp <?php echo number_format(VoucherHelper::getSuggestedPrice($info['price'], 'min10'), 0, ',', '.'); ?></td>
-                                    <?php endforeach; ?>
+                                    <td class="fw-bold"><?php echo htmlspecialchars($pkg['name']); ?></td>
+                                    <td>Rp <?php echo number_format($pkg['price'], 0, ',', '.'); ?></td>
+                                    <td>Rp <?php echo number_format(VoucherHelper::getSuggestedPrice((int)$pkg['price'], 'retail'), 0, ',', '.'); ?></td>
+                                    <td>Rp <?php echo number_format(VoucherHelper::getSuggestedPrice((int)$pkg['price'], 'min10'), 0, ',', '.'); ?></td>
+                                    <td>Rp <?php echo number_format(VoucherHelper::getSuggestedPrice((int)$pkg['price'], 'bundling50'), 0, ',', '.'); ?></td>
+                                    <td>Rp <?php echo number_format(VoucherHelper::getSuggestedPrice((int)$pkg['price'], 'bundling75'), 0, ',', '.'); ?></td>
                                 </tr>
-                                <tr>
-                                    <td class="fw-bold text-primary">Bundling 50 <small class="text-muted">~62.5%</small></td>
-                                    <td>50</td>
-                                    <?php foreach ($availableTypes as $type => $info): ?>
-                                    <td>Rp <?php echo number_format(VoucherHelper::getSuggestedPrice($info['price'], 'bundling50'), 0, ',', '.'); ?></td>
-                                    <?php endforeach; ?>
-                                </tr>
-                                <tr>
-                                    <td class="fw-bold text-warning">Bundling 75+ <small class="text-muted">50%</small></td>
-                                    <td>75</td>
-                                    <?php foreach ($availableTypes as $type => $info): ?>
-                                    <td>Rp <?php echo number_format(VoucherHelper::getSuggestedPrice($info['price'], 'bundling75'), 0, ',', '.'); ?></td>
-                                    <?php endforeach; ?>
-                                </tr>
+                                <?php endforeach; ?>
                             </tbody>
                         </table>
                     </div>
@@ -243,29 +214,44 @@ if ($detailBatchId > 0) {
                                 <?php echo strtoupper($detailBatch['status']); ?>
                             </span>
                             <span class="badge bg-secondary ms-1"><?php echo VoucherHelper::getTierLabel($detailBatch['tier']); ?></span>
+                            <?php if (!empty($detailBatch['package_id'])): ?>
+                            <span class="badge bg-primary ms-1"><?php echo htmlspecialchars($detailBatch['package_id']); ?></span>
+                            <?php else: ?>
                             <span class="badge bg-info ms-1"><?php echo VoucherHelper::getPackageTypeLabel($detailBatch['package_type']); ?></span>
+                            <?php endif; ?>
                             <span class="badge bg-success ms-1">Rp <?php echo number_format($detailBatch['discount_price'], 0, ',', '.'); ?> /voucher</span>
-                        </div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-success btn-sm rounded-pill" onclick="exportToCSV()">
+                            <i class="fas fa-file-csv me-1"></i>Export CSV
+                        </button>
+                        <button class="btn btn-info btn-sm rounded-pill" onclick="copyAllCodes(this)">
+                            <i class="fab fa-whatsapp me-1"></i>Copy untuk WA
+                        </button>
+                        <button class="btn btn-outline-secondary btn-sm rounded-pill" onclick="window.print()">
+                            <i class="fas fa-print me-1"></i>Print
+                        </button>
                         <a href="manage_vouchers.php" class="btn btn-outline-secondary btn-sm rounded-pill">
                             <i class="fas fa-arrow-left me-1"></i>Kembali
                         </a>
                     </div>
-                    <div class="table-responsive">
-                        <table class="table-custom">
-                            <thead><tr><th>Kode</th><th>Status</th><th>Digunakan Oleh</th><th>Tanggal Pakai</th></tr></thead>
-                            <tbody>
-                                <?php foreach ($detailVouchers as $v): ?>
-                                <tr>
-                                    <td><span class="voucher-code"><?php echo htmlspecialchars($v['code']); ?></span></td>
-                                    <td><span class="status-badge status-<?php echo $v['status']; ?>"><?php echo strtoupper($v['status']); ?></span></td>
-                                    <td><?php echo $v['used_by_name'] ? htmlspecialchars($v['used_by_name']) . ' (' . htmlspecialchars($v['used_by_username']) . ')' : '-'; ?></td>
-                                    <td><?php echo $v['used_at'] ? date('d M Y H:i', strtotime($v['used_at'])) : '-'; ?></td>
-                                </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
                 </div>
+                <div class="table-responsive">
+                    <table class="table-custom" id="voucherTable">
+                        <thead><tr><th>Kode</th><th>Status</th><th>Digunakan Oleh</th><th>Tanggal Pakai</th></tr></thead>
+                        <tbody>
+                            <?php foreach ($detailVouchers as $v): ?>
+                            <tr data-code="<?php echo htmlspecialchars($v['code']); ?>">
+                                <td><span class="voucher-code"><?php echo htmlspecialchars($v['code']); ?></span></td>
+                                <td><span class="status-badge status-<?php echo $v['status']; ?>"><?php echo strtoupper($v['status']); ?></span></td>
+                                <td><?php echo $v['used_by_name'] ? htmlspecialchars($v['used_by_name']) . ' (' . htmlspecialchars($v['used_by_username']) . ')' : '-'; ?></td>
+                                <td><?php echo $v['used_at'] ? date('d M Y H:i', strtotime($v['used_at'])) : '-'; ?></td>
+                            </tr>
+                            <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
                 <?php else: ?>
                 <!-- Batch List -->
                 <div class="content-card p-0 overflow-hidden">
@@ -291,7 +277,13 @@ if ($detailBatchId > 0) {
                                     <tr>
                                         <td class="fw-bold"><?php echo htmlspecialchars($b['batch_name']); ?></td>
                                         <td><span class="badge bg-secondary"><?php echo VoucherHelper::getTierLabel($b['tier']); ?></span></td>
-                                        <td><?php echo VoucherHelper::getPackageTypeLabel($b['package_type']); ?></td>
+                                        <td>
+                                    <?php if (!empty($b['package_id'])): ?>
+                                        <span class="badge bg-primary"><?php echo htmlspecialchars($b['package_id']); ?></span>
+                                    <?php else: ?>
+                                        <?php echo VoucherHelper::getPackageTypeLabel($b['package_type']); ?>
+                                    <?php endif; ?>
+                                </td>
                                         <td class="fw-bold text-primary">Rp <?php echo number_format($b['discount_price'], 0, ',', '.'); ?></td>
                                         <td>
                                             <span class="text-success fw-bold"><?php echo $b['available_count']; ?></span>
@@ -351,7 +343,7 @@ if ($detailBatchId > 0) {
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Tier Harga</label>
                             <div class="row g-3">
-                                <div class="col-md-4">
+                                <div class="col-md-3">
                                     <div class="tier-card selected" onclick="selectTier(this, 'min10')">
                                         <input type="radio" name="tier" value="min10" class="d-none" checked>
                                         <h6>Mitra</h6>
@@ -359,7 +351,7 @@ if ($detailBatchId > 0) {
                                         <div class="min-qty">~75% harga normal</div>
                                     </div>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-3">
                                     <div class="tier-card" onclick="selectTier(this, 'bundling50')">
                                         <input type="radio" name="tier" value="bundling50" class="d-none">
                                         <h6>Bundling 50</h6>
@@ -367,7 +359,7 @@ if ($detailBatchId > 0) {
                                         <div class="min-qty">~62.5% harga normal</div>
                                     </div>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-3">
                                     <div class="tier-card" onclick="selectTier(this, 'bundling75')">
                                         <input type="radio" name="tier" value="bundling75" class="d-none">
                                         <h6>Bundling 75+</h6>
@@ -375,24 +367,36 @@ if ($detailBatchId > 0) {
                                         <div class="min-qty">50% harga normal</div>
                                     </div>
                                 </div>
+                                <div class="col-md-3">
+                                    <div class="tier-card" onclick="selectTier(this, 'retail')">
+                                        <input type="radio" name="tier" value="retail" class="d-none">
+                                        <h6>Retail</h6>
+                                        <div class="price">Min. 1 voucher</div>
+                                        <div class="min-qty">Harga normal</div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
                         <div class="row g-3 mb-3">
                             <div class="col-md-4">
-                                <label class="form-label fw-semibold">Tipe Paket</label>
-                                <select class="form-select" name="package_type" id="packageType" onchange="updateSuggestedPrice()">
-                                    <?php foreach ($availableTypes as $type => $info): ?>
-                                    <option value="<?php echo $type; ?>"><?php echo htmlspecialchars($info['label']); ?></option>
+                                <label class="form-label fw-semibold">Paket Tujuan</label>
+                                <select class="form-select" name="package_id" id="packageId" onchange="updateSuggestedPrice()">
+                                    <?php foreach ($allPackages as $pkg): ?>
+                                    <option value="<?php echo htmlspecialchars($pkg['id']); ?>" data-price="<?php echo (int)$pkg['price']; ?>"><?php echo htmlspecialchars($pkg['name']); ?> (Rp <?php echo number_format($pkg['price'], 0, ',', '.'); ?>)</option>
                                     <?php endforeach; ?>
-                                    <?php if (empty($availableTypes)): ?>
+                                    <?php if (empty($allPackages)): ?>
                                     <option value="" disabled selected>Tidak ada paket dengan harga > 0</option>
                                     <?php endif; ?>
                                 </select>
+                                <input type="hidden" name="package_type" value="full">
+                                <?php if ($hasAvailablePackages): ?>
+                                <small class="text-muted mt-1 d-block"><i class="fas fa-info-circle me-1"></i>Voucher ini hanya berlaku untuk paket yang dipilih.</small>
+                                <?php endif; ?>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold">Jumlah Voucher</label>
-                                <input type="number" class="form-control" name="quantity" id="voucherQty" value="10" min="10" required>
+                                <input type="number" class="form-control" name="quantity" id="voucherQty" value="10" min="1" required>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold">Masa Berlaku (hari)</label>
@@ -402,11 +406,12 @@ if ($detailBatchId > 0) {
 
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Harga per Voucher (Rp)</label>
-                            <input type="number" class="form-control" name="discount_price" id="discountPriceInput" value="0" min="0" required>
+                            <input type="number" class="form-control" name="discount_price" id="discountPriceInput" value="" min="0" placeholder="Kosongkan untuk harga saran, isi 0 untuk gratis">
                             <small class="text-muted" id="suggestedPriceHint">
                                 <i class="fas fa-lightbulb me-1 text-warning"></i>Saran: <strong id="suggestedAmount">-</strong>
                                 <a href="#" onclick="applySuggestedPrice(); return false;" class="ms-2 text-primary"><i class="fas fa-check me-1"></i>Gunakan saran</a>
                             </small>
+                            <small class="text-muted d-block mt-1"><i class="fas fa-info-circle me-1 text-info"></i>Isi <strong>0</strong> untuk voucher gratis (100% diskon). Kosongkan untuk pakai harga saran otomatis.</small>
                         </div>
 
                         <div class="alert alert-info small mb-0">
@@ -427,16 +432,16 @@ if ($detailBatchId > 0) {
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        // Dynamic prices from DB (only types with price > 0)
+        // Dynamic prices from DB (per-package)
         const dbPrices = {
-            <?php foreach ($availableTypes as $type => $info): ?>
-            <?php echo $type; ?>: <?php echo (int)$info['price']; ?>,
+            <?php foreach ($allPackages as $pkg): ?>
+            '<?php echo addslashes($pkg['id']); ?>': <?php echo (int)$pkg['price']; ?>,
             <?php endforeach; ?>
         };
 
         // Discount ratios per tier
-        const tierRatios = { min10: 0.75, bundling50: 0.625, bundling75: 0.50 };
-        const minQty = { min10: 10, bundling50: 50, bundling75: 75 };
+        const tierRatios = { retail: 1.0, min10: 0.75, bundling50: 0.625, bundling75: 0.50 };
+        const minQty = { retail: 1, min10: 10, bundling50: 50, bundling75: 75 };
         let currentTier = 'min10';
         let currentSuggested = 0;
 
@@ -452,9 +457,14 @@ if ($detailBatchId > 0) {
             updateSuggestedPrice();
         }
 
+        function getNormalPrice() {
+            const sel = document.getElementById('packageId');
+            const opt = sel.options[sel.selectedIndex];
+            return parseInt(opt?.dataset?.price || dbPrices[sel.value] || 0);
+        }
+
         function updateSuggestedPrice() {
-            const pkgType = document.getElementById('packageType').value;
-            const normalPrice = dbPrices[pkgType] || 0;
+            const normalPrice = getNormalPrice();
             const suggested = Math.round(normalPrice * tierRatios[currentTier]);
             currentSuggested = suggested;
 
@@ -470,13 +480,26 @@ if ($detailBatchId > 0) {
         }
 
         function updateDiscountDisplay() {
-            const pkgType = document.getElementById('packageType').value;
-            const normalPrice = dbPrices[pkgType] || 0;
-            const voucherPrice = parseInt(document.getElementById('discountPriceInput').value) || 0;
-            
+            const normalPrice = getNormalPrice();
+            const inputVal = document.getElementById('discountPriceInput').value;
+
+            if (inputVal === '') {
+                // Empty = auto-calculate (show suggested as preview)
+                const suggested = Math.round(normalPrice * tierRatios[currentTier]);
+                document.getElementById('voucherPriceDisplay').innerHTML = '<span class="text-muted">Rp ' + suggested.toLocaleString('id-ID') + ' (saran)</span>';
+                if (normalPrice > 0) {
+                    const pct = Math.round((1 - suggested / normalPrice) * 100);
+                    document.getElementById('discountPercentDisplay').textContent = pct + '% (saran)';
+                } else {
+                    document.getElementById('discountPercentDisplay').textContent = '-';
+                }
+                return;
+            }
+
+            const voucherPrice = parseInt(inputVal) || 0;
             document.getElementById('voucherPriceDisplay').textContent = 'Rp ' + voucherPrice.toLocaleString('id-ID');
-            
-            if (normalPrice > 0 && voucherPrice > 0) {
+
+            if (normalPrice > 0 && voucherPrice >= 0) {
                 const pct = Math.round((1 - voucherPrice / normalPrice) * 100);
                 document.getElementById('discountPercentDisplay').textContent = pct + '%';
             } else {
@@ -488,6 +511,116 @@ if ($detailBatchId > 0) {
 
         // Initialize
         updateSuggestedPrice();
+
+        // ===== EXPORT & SHARE FUNCTIONS =====
+        function exportToCSV() {
+            const batchName = <?php echo json_encode($detailBatch['batch_name'] ?? 'vouchers'); ?>;
+            const rows = document.querySelectorAll('#voucherTable tbody tr');
+            let csv = '\uFEFF'; // BOM for Excel
+            csv += 'Kode,Status,Digunakan Oleh,Tanggal Pakai\n';
+
+            rows.forEach(row => {
+                const code = row.querySelector('td:nth-child(1)').textContent.trim();
+                const status = row.querySelector('td:nth-child(2)').textContent.trim();
+                const user = row.querySelector('td:nth-child(3)').textContent.trim();
+                const date = row.querySelector('td:nth-child(4)').textContent.trim();
+                csv += `"${code}","${status}","${user}","${date}"\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = batchName.replace(/\s+/g, '_') + '_vouchers.csv';
+            link.click();
+        }
+
+        function copyAllCodes(btn) {
+            const batchName = <?php echo json_encode($detailBatch['batch_name'] ?? 'Voucher'); ?>;
+            const packageName = <?php echo json_encode($detailBatch['package_id'] ?? $detailBatch['package_type'] ?? 'Paket'); ?>;
+            const price = <?php echo json_encode('Rp ' . number_format($detailBatch['discount_price'] ?? 0, 0, ',', '.')); ?>;
+            const rows = document.querySelectorAll('#voucherTable tbody tr');
+            let availableCodes = [];
+
+            rows.forEach(row => {
+                const code = row.querySelector('td:nth-child(1)').textContent.trim();
+                const status = row.querySelector('td:nth-child(2)').textContent.trim();
+                if (status === 'AVAILABLE') {
+                    availableCodes.push(code);
+                }
+            });
+
+            if (availableCodes.length === 0) {
+                alert('Tidak ada voucher yang tersedia (available) di batch ini.');
+                return;
+            }
+
+            const text = `*${batchName}*\n` +
+                        `Paket: ${packageName}\n` +
+                        `Harga: ${price}\n\n` +
+                        `*Kode Voucher:*\n` +
+                        availableCodes.map((c, i) => `${i + 1}. ${c}`).join('\n') + '\n\n' +
+                        `Cara pakai:\n` +
+                        `1. Buka website TOEFL ITP\n` +
+                        `2. Pilih paket "${packageName}"\n` +
+                        `3. Saat checkout, masukkan kode voucher di atas\n` +
+                        `4. Harga otomatis berubah jadi ${price}\n\n` +
+                        `*Note:* Setiap kode hanya bisa dipakai 1x.`;
+
+            // Robust copy with multiple fallbacks
+            function doCopy() {
+                const originalHTML = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-check me-1"></i>Tersalin!';
+                btn.classList.remove('btn-info');
+                btn.classList.add('btn-success');
+                setTimeout(() => {
+                    btn.innerHTML = originalHTML;
+                    btn.classList.remove('btn-success');
+                    btn.classList.add('btn-info');
+                }, 2000);
+            }
+
+            // Try navigator.clipboard first
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(doCopy).catch(() => {
+                    // Fallback: execCommand
+                    fallbackCopy(text);
+                });
+            } else {
+                fallbackCopy(text);
+            }
+
+            function fallbackCopy(textToCopy) {
+                const textarea = document.createElement('textarea');
+                textarea.value = textToCopy;
+                textarea.style.position = 'fixed';
+                textarea.style.left = '-9999px';
+                textarea.style.top = '0';
+                document.body.appendChild(textarea);
+                textarea.focus();
+                textarea.select();
+                try {
+                    const successful = document.execCommand('copy');
+                    document.body.removeChild(textarea);
+                    if (successful) {
+                        doCopy();
+                    } else {
+                        alert('Gagal menyalin. Coba copy manual.');
+                    }
+                } catch (err) {
+                    document.body.removeChild(textarea);
+                    alert('Gagal menyalin. Coba copy manual.');
+                }
+            }
+        }
     </script>
+
+    <style>
+        @media print {
+            .main-content { margin-left: 0 !important; padding: 1rem !important; }
+            .admin-sidebar, .mobile-menu-toggle, .btn { display: none !important; }
+            .content-card { box-shadow: none !important; border: 1px solid #e2e8f0 !important; }
+            body { background: white !important; }
+        }
+    </style>
 </body>
 </html>
