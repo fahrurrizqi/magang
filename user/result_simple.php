@@ -17,16 +17,18 @@ $website_logo = getWebsiteLogo();
 $test_type = $_GET['type'] ?? 'exam';
 $trial_section = $_GET['section'] ?? null;
 
+require_once __DIR__ . '/../includes/test_helper.php';
+
 // Demo scores
 $listening_correct = 35;
 $structure_correct = 28;
 $reading_correct = 42;
 
-// Calculate TOEFL scores
-$listening_score = round(31 + (($listening_correct / 48) * 37));
-$structure_score = round(31 + (($structure_correct / 40) * 37));
-$reading_score = round(31 + (($reading_correct / 50) * 37));
-$total_score = round(($listening_score + $structure_score + $reading_score) * 10 / 3);
+// Calculate TOEFL scores using standard lookup tables
+$listening_score = calculateListeningScore($listening_correct);
+$structure_score = calculateStructureScore($structure_correct);
+$reading_score = calculateReadingScore($reading_correct);
+$total_score = calculateTotalScore($listening_score, $structure_score, $reading_score);
 
 function getScoreLevel($score)
 {
@@ -311,13 +313,13 @@ $test_session = 'DEMO_' . $_SESSION['user_id'] . '_' . time();
                             <div>
                                 <h5><i class="fas fa-headphones me-2"></i>Listening</h5>
                                 <p class="mb-0">Score: <strong><?php echo $listening_score; ?></strong></p>
-                                <small class="text-muted">Correct: <?php echo $listening_correct; ?>/48</small>
+                                <small class="text-muted">Correct: <?php echo $listening_correct; ?>/50</small>
                             </div>
                             <div class="text-end">
                                 <div
                                     style="width: 60px; height: 60px; border-radius: 50%; background: #e9ecef; position: relative; display: flex; align-items: center; justify-content: center;">
                                     <span style="font-size: 0.8rem; font-weight: bold; color: #2859bd;">
-                                        <?php echo round(($listening_correct / 48) * 100); ?>%
+                                        <?php echo round(($listening_correct / 50) * 100); ?>%
                                     </span>
                                 </div>
                             </div>

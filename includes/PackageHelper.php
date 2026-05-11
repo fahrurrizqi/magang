@@ -112,7 +112,7 @@ function seedTestFromPackage($test_session, $user_id, $package_id) {
     $params = [];
     // Use re-sorted listening list, original order for structure/reading
     $sectionLists = [
-        'listening' => ['list' => $listeningList, 'max' => 20],
+        'listening' => ['list' => $listeningList, 'max' => 50],
         'structure' => ['list' => $pkg['structure'] ?? [], 'max' => 40],
         'reading'   => ['list' => $pkg['reading'] ?? [], 'max' => 50],
     ];

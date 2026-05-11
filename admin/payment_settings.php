@@ -15,7 +15,7 @@ if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role
 $error = '';
 $success = '';
 
-// Ensure payments table exists
+// Ensure payments table exists (includes voucher_code for tracking)
 $conn->query("CREATE TABLE IF NOT EXISTS payments (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
@@ -36,10 +36,14 @@ $conn->query("CREATE TABLE IF NOT EXISTS payments (
     expired_time DATETIME DEFAULT NULL,
     paid_at DATETIME DEFAULT NULL,
     callback_data TEXT DEFAULT NULL,
+    voucher_code VARCHAR(20) DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_user_id (user_id),
-    INDEX idx_status (status)
+    INDEX idx_package_id (package_id),
+    INDEX idx_status (status),
+    INDEX idx_reference (reference),
+    INDEX idx_tripay_reference (tripay_reference)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
 // Helper to save setting

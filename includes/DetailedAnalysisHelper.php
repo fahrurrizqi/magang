@@ -52,7 +52,7 @@ function getDetailedAnalysis($user_id, $test_session)
         'listening_correct' => $result['listening_correct'],
         'structure_correct' => $result['structure_correct'],
         'reading_correct' => $result['reading_correct'],
-        'listening_percentage' => round(($result['listening_correct'] / 48) * 100, 1),
+        'listening_percentage' => round(($result['listening_correct'] / 50) * 100, 1),
         'structure_percentage' => round(($result['structure_correct'] / 40) * 100, 1),
         'reading_percentage' => round(($result['reading_correct'] / 50) * 100, 1),
         'level' => getScoreLevel($result['total_score'])

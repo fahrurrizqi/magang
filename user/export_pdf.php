@@ -475,7 +475,7 @@ ob_start();
                     <div class="section-score">
                         <h4><i class="fas fa-headphones me-1"></i>Listening</h4>
                         <div class="score"><?php echo $result['listening_score']; ?></div>
-                        <small><?php echo $result['listening_correct']; ?>/48 correct</small>
+                        <small><?php echo $result['listening_correct']; ?>/50 correct</small>
                     </div>
                     <div class="section-score">
                         <h4><i class="fas fa-spell-check me-1"></i>Structure</h4>

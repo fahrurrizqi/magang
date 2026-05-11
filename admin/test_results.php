@@ -16,11 +16,15 @@ if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role
 if (isset($_GET['delete'])) {
     $id = (int) $_GET['delete'];
 
-    // Delete related answers first
-    $conn->query("DELETE FROM jawaban_user WHERE test_session = (SELECT test_session FROM test_results WHERE id = $id)");
+    // Delete related answers first (using prepared statement)
+    $stmt = $conn->prepare("DELETE FROM jawaban_user WHERE test_session = (SELECT test_session FROM test_results WHERE id = ?)");
+    $stmt->bind_param("i", $id);
+    $stmt->execute();
 
     // Delete result
-    if ($conn->query("DELETE FROM test_results WHERE id = $id")) {
+    $stmt2 = $conn->prepare("DELETE FROM test_results WHERE id = ?");
+    $stmt2->bind_param("i", $id);
+    if ($stmt2->execute()) {
         $success = "Test result deleted successfully!";
     } else {
         $error = "Failed to delete test result: " . $conn->error;
@@ -91,21 +95,46 @@ $total_pages = ceil($total_results / $per_page);
 
 // Get results
 $results_query = "
-    SELECT tr.*, u.full_name, u.username 
+    SELECT tr.*, u.full_name, u.username, tp.name as package_name
     FROM test_results tr 
     JOIN users u ON tr.id_user = u.id_user 
+    LEFT JOIN test_sessions ts ON tr.test_session COLLATE utf8mb4_unicode_ci = ts.test_session COLLATE utf8mb4_unicode_ci AND tr.id_user = ts.user_id
+    LEFT JOIN test_packages tp ON ts.package_id = tp.id
     $where_clause
     ORDER BY tr.completed_at DESC 
     LIMIT $per_page OFFSET $offset
 ";
 
-if (!empty($params)) {
-    $results_stmt = $conn->prepare($results_query);
-    $results_stmt->bind_param($param_types, ...$params);
-    $results_stmt->execute();
-    $results = $results_stmt->get_result();
-} else {
-    $results = $conn->query($results_query);
+try {
+    if (!empty($params)) {
+        $results_stmt = $conn->prepare($results_query);
+        $results_stmt->bind_param($param_types, ...$params);
+        $results_stmt->execute();
+        $results = $results_stmt->get_result();
+    } else {
+        $results = $conn->query($results_query);
+    }
+    if (!$results) {
+        throw new Exception('Query failed');
+    }
+} catch (Exception $e) {
+    // Fallback: query without package join
+    $fallback_query = "
+        SELECT tr.*, u.full_name, u.username
+        FROM test_results tr 
+        JOIN users u ON tr.id_user = u.id_user 
+        $where_clause
+        ORDER BY tr.completed_at DESC 
+        LIMIT $per_page OFFSET $offset
+    ";
+    if (!empty($params)) {
+        $results_stmt = $conn->prepare($fallback_query);
+        $results_stmt->bind_param($param_types, ...$params);
+        $results_stmt->execute();
+        $results = $results_stmt->get_result();
+    } else {
+        $results = $conn->query($fallback_query);
+    }
 }
 
 // Get statistics
@@ -574,6 +603,7 @@ function getScoreLevel($score)
                             <thead>
                                 <tr>
                                     <th>Student</th>
+                                    <th>Package</th>
                                     <th>Total Score</th>
                                     <th>Level</th>
                                     <th>Section Scores</th>
@@ -594,6 +624,9 @@ function getScoreLevel($score)
                                             <div class="text-muted" style="font-size: 0.75rem;">@<?php echo htmlspecialchars($result['username']); ?></div>
                                         </td>
                                         <td>
+                                            <span class="badge bg-secondary" style="font-size:0.7rem;"><?php echo htmlspecialchars($result['package_name'] ?? $result['test_type'] ?? 'N/A'); ?></span>
+                                        </td>
+                                        <td>
                                             <span class="score-pill <?php echo $levelClass; ?>">
                                                 <?php echo $result['total_score']; ?>
                                             </span>
@@ -612,7 +645,7 @@ function getScoreLevel($score)
                                         </td>
                                         <td>
                                             <div class="section-scores">
-                                                <span class="label">L</span> <?php echo $result['listening_correct']; ?>/48<br>
+                                                <span class="label">L</span> <?php echo $result['listening_correct']; ?>/50<br>
                                                 <span class="label">S</span> <?php echo $result['structure_correct']; ?>/40<br>
                                                 <span class="label">R</span> <?php echo $result['reading_correct']; ?>/50
                                             </div>
@@ -643,7 +676,7 @@ function getScoreLevel($score)
 
                                 <?php if ($results->num_rows === 0): ?>
                                     <tr>
-                                        <td colspan="8" class="text-center py-5">
+                                        <td colspan="9" class="text-center py-5">
                                             <div class="text-muted">
                                                 <i class="fas fa-inbox fa-2x mb-3 d-block" style="color: #cbd5e1;"></i>
                                                 <p class="mb-0 fw-medium">No test results found</p>

@@ -473,10 +473,10 @@ $level = getScoreLevel($result['total_score']);
                             <div class="section-name">Listening</div>
                             <div class="d-flex justify-content-between align-items-end mt-1">
                                 <span class="score-val"><?php echo $result['listening_score']; ?></span>
-                                <span class="correct-val"><?php echo $result['listening_correct']; ?>/48 correct</span>
+                                <span class="correct-val"><?php echo $result['listening_correct']; ?>/50 correct</span>
                             </div>
                             <div class="progress-thin">
-                                <div class="bar" style="width: <?php echo round(($result['listening_correct'] / 48) * 100); ?>%; background: #3b82f6;"></div>
+                                <div class="bar" style="width: <?php echo round(($result['listening_correct'] / 50) * 100); ?>%; background: #3b82f6;"></div>
                             </div>
                         </div>
                     </div>

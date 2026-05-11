@@ -8,11 +8,13 @@ function getDemoTestData($user_id, $test_session)
     $structure_correct = 28;
     $reading_correct = 42;
 
-    // Calculate TOEFL scores using standard formula
-    $listening_score = round(31 + (($listening_correct / 48) * 37));
-    $structure_score = round(31 + (($structure_correct / 40) * 37));
-    $reading_score = round(31 + (($reading_correct / 50) * 37));
-    $total_score = round(($listening_score + $structure_score + $reading_score) * 10 / 3);
+    require_once __DIR__ . '/../includes/test_helper.php';
+
+    // Calculate TOEFL scores using standard lookup tables
+    $listening_score = calculateListeningScore($listening_correct);
+    $structure_score = calculateStructureScore($structure_correct);
+    $reading_score = calculateReadingScore($reading_correct);
+    $total_score = calculateTotalScore($listening_score, $structure_score, $reading_score);
 
     return [
         'listening_correct' => $listening_correct,

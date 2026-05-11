@@ -559,7 +559,7 @@ ob_start();
                     <div class="score-box">
                         <h3>LISTENING</h3>
                         <div class="score"><?php echo $analysis['overall_performance']['listening_score']; ?></div>
-                        <small><?php echo $analysis['overall_performance']['listening_correct']; ?>/48
+                        <small><?php echo $analysis['overall_performance']['listening_correct']; ?>/50
                             (<?php echo $analysis['overall_performance']['listening_percentage']; ?>%)</small>
                     </div>
                     <div class="score-box">

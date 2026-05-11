@@ -1,5 +1,6 @@
 <?php
 // Test scoring calculations
+require_once __DIR__ . '/includes/test_helper.php';
 
 echo "<h2>TOEFL ITP Scoring Test</h2>";
 
@@ -9,15 +10,15 @@ $structure_correct = 28;
 $reading_correct = 42;
 
 echo "<h3>Demo Correct Answers:</h3>";
-echo "Listening: $listening_correct / 48<br>";
+echo "Listening: $listening_correct / 50<br>";
 echo "Structure: $structure_correct / 40<br>";
 echo "Reading: $reading_correct / 50<br><br>";
 
-// Calculate TOEFL scores using standard formula
-$listening_score = round(31 + (($listening_correct / 48) * 37));
-$structure_score = round(31 + (($structure_correct / 40) * 37));
-$reading_score = round(31 + (($reading_correct / 50) * 37));
-$total_score = round(($listening_score + $structure_score + $reading_score) * 10 / 3);
+// Calculate TOEFL scores using standard lookup tables
+$listening_score = calculateListeningScore($listening_correct);
+$structure_score = calculateStructureScore($structure_correct);
+$reading_score = calculateReadingScore($reading_correct);
+$total_score = calculateTotalScore($listening_score, $structure_score, $reading_score);
 
 echo "<h3>Calculated Section Scores (31-68 scale):</h3>";
 echo "Listening: $listening_score<br>";
@@ -29,7 +30,7 @@ echo "Formula: (L + S + R) × 10 ÷ 3<br>";
 echo "($listening_score + $structure_score + $reading_score) × 10 ÷ 3 = $total_score<br><br>";
 
 // Verify percentages
-$listening_percentage = ($listening_correct / 48) * 100;
+$listening_percentage = ($listening_correct / 50) * 100;
 $structure_percentage = ($structure_correct / 40) * 100;
 $reading_percentage = ($reading_correct / 50) * 100;
 

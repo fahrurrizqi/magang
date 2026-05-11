@@ -15,6 +15,9 @@ try {
     require_once '../includes/settings.php';
     echo "Settings loaded<br>";
     
+    require_once '../includes/test_helper.php';
+    echo "Test helper loaded<br>";
+    
     // Check if user is logged in and is student
     if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'student') {
         echo "User not logged in or not student<br>";
@@ -37,11 +40,11 @@ try {
     
     echo "Test data set<br>";
     
-    // Simple score calculation
-    $listening_score = round(31 + (($listening_correct / 48) * 37));
-    $structure_score = round(31 + (($structure_correct / 40) * 37));
-    $reading_score = round(31 + (($reading_correct / 50) * 37));
-    $total_score = round(($listening_score + $structure_score + $reading_score) * 10 / 3);
+    // Simple score calculation using standard lookup tables
+    $listening_score = calculateListeningScore($listening_correct);
+    $structure_score = calculateStructureScore($structure_correct);
+    $reading_score = calculateReadingScore($reading_correct);
+    $total_score = calculateTotalScore($listening_score, $structure_score, $reading_score);
     
     echo "Scores calculated: L=$listening_score, S=$structure_score, R=$reading_score, Total=$total_score<br>";
     
