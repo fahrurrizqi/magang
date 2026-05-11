@@ -14,9 +14,9 @@ $_SESSION['LAST_ACTIVITY'] = time();
 
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
+require_once '../includes/test_helper.php'; // Must load BEFORE demo_data for correct scoring
 require_once '../includes/demo_data.php';
-require_once '../includes/AnalysisHelper.php'; // New Analysis Helper
-require_once '../includes/test_helper.php';
+require_once '../includes/AnalysisHelper.php';
 
 // Auth Check
 if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'student') {
@@ -233,8 +233,11 @@ if ($test_type == 'trial') {
             }
         }
     }
-    $pkg_param = $pkg_id ? "&package=".urlencode($pkg_id) : "";
-    $retake_url = "test.php?section=listening&start=1&type=exam$pkg_param";
+    if ($pkg_id) {
+        $retake_url = "test.php?section=listening&start=1&type=exam&package=" . urlencode($pkg_id);
+    } else {
+        $retake_url = "packages.php"; // No package = redirect to choose one
+    }
 }
 
 ?>

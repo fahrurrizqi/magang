@@ -390,7 +390,10 @@ if (!function_exists('generateRandomizedQuestions')) {
                 ORDER BY RAND()
             ");
             if ($stmtAudioA) {
+                $partATotal = 0;
+                // Cap Part A at ~30 questions (TOEFL ITP Part A has ~30 short dialogues)
                 while ($audioRow = $stmtAudioA->fetch_assoc()) {
+                    if ($partATotal >= 30) break;
                     // Get ALL questions for this audio (handles >1 question per audio)
                     $qResult = $conn->query("
                         SELECT id_soal, id_audio, 'listening' as section
@@ -403,6 +406,7 @@ if (!function_exists('generateRandomizedQuestions')) {
                         while ($q = $qResult->fetch_assoc()) {
                             $audioGroup[] = $q;
                         }
+                        $partATotal += count($audioGroup);
                         // Keep questions from same audio together as a group
                         $partA[] = $audioGroup;
                     }
@@ -419,6 +423,8 @@ if (!function_exists('generateRandomizedQuestions')) {
             $partA = $flatPartA;
 
             // --- Part B: 1 audio = multiple questions (include ALL questions from selected audios) ---
+            // Cap Part B at ~35 questions to leave room for Part C
+            $partBLimit = 35;
             $stmtB = $conn->query("
                 SELECT al.id_audio
                 FROM audio_listening al
@@ -427,6 +433,7 @@ if (!function_exists('generateRandomizedQuestions')) {
             ");
             if ($stmtB) {
                 while ($audioRow = $stmtB->fetch_assoc()) {
+                    if (count($partB) >= $partBLimit) break;
                     $qResult = $conn->query("
                         SELECT id_soal, id_audio, 'listening' as section
                         FROM soal_listening
@@ -442,6 +449,8 @@ if (!function_exists('generateRandomizedQuestions')) {
             }
 
             // --- Part C: 1 audio = multiple questions (include ALL questions from selected audios) ---
+            // Cap Part C at ~20 questions
+            $partCLimit = 20;
             $stmtC = $conn->query("
                 SELECT al.id_audio
                 FROM audio_listening al
@@ -450,6 +459,7 @@ if (!function_exists('generateRandomizedQuestions')) {
             ");
             if ($stmtC) {
                 while ($audioRow = $stmtC->fetch_assoc()) {
+                    if (count($partC) >= $partCLimit) break;
                     $qResult = $conn->query("
                         SELECT id_soal, id_audio, 'listening' as section
                         FROM soal_listening
@@ -525,21 +535,8 @@ if (!function_exists('generateRandomizedQuestions')) {
             }
         }
 
-        // Limit to target (do NOT shuffle — order is Part A → Part B → Part C)
-        // But trim carefully: don't cut in the middle of an audio group
-        if (count($listening) > $listeningTarget) {
-            // Find the last safe cut point (end of an audio group)
-            $cutAt = $listeningTarget;
-            // Check if we're in the middle of an audio group
-            if ($cutAt < count($listening)) {
-                $lastAudio = $listening[$cutAt - 1]['id_audio'] ?? null;
-                // If next item has same audio, extend to include the full group
-                while ($cutAt < count($listening) && ($listening[$cutAt]['id_audio'] ?? null) === $lastAudio) {
-                    $cutAt++;
-                }
-            }
-            $listening = array_slice($listening, 0, $cutAt);
-        }
+        // Trim to exactly 50 questions for TOEFL ITP standard
+        $listening = array_slice($listening, 0, $listeningTarget);
 
         // Safety net: ensure questions from the same audio are contiguous
         $listening = ensureAudioGroupContiguity($listening);

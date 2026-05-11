@@ -24,11 +24,12 @@ require_once '../includes/test_helper.php';
 require_once '../includes/PackageHelper.php';
 require_once '../includes/TripayHelper.php';
 
-// Auth Check
+// Auth Check + Block Check
 if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'student') {
     header("Location: ../login.php");
     exit();
 }
+require_once __DIR__ . '/../includes/check_blocked.php';
 
 $website_title = getWebsiteTitle();
 $section = $_GET['section'] ?? 'listening';
@@ -77,6 +78,12 @@ function buildResumeUrl($db_row) {
 
 // ----- STEP 1: START NEW TEST -----
 if ($start_new) {
+    // EXAM without package_id is not allowed — redirect to purchase
+    if ($test_type === 'exam' && empty($package_id)) {
+        header("Location: packages.php?error=no_package");
+        exit();
+    }
+
     // Payment gate for paid packages
     if ($test_type === 'exam' && !empty($package_id)) {
         $pkgPrice = TripayHelper::getPackagePrice($conn, $package_id);
@@ -202,12 +209,26 @@ if ($need_db_lookup) {
             header("Location: packages.php");
             exit();
         }
+        if ($test_type === 'exam') {
+            header("Location: packages.php?error=no_package");
+            exit();
+        }
         header("Location: index.php");
         exit();
     }
 }
 
 // ----- STEP 2b: PACKAGE ACCESS CHECK ON RESUME -----
+// Exam without package_id is not allowed — cleanup and redirect
+if ($test_type === 'exam' && empty($package_id)) {
+    if (isset($_SESSION['test_session'])) {
+        markTestSessionCompleted($_SESSION['test_session'], $_SESSION['user_id']);
+        clearTestSessionFromPHP();
+    }
+    header("Location: packages.php?error=no_package");
+    exit();
+}
+
 // For exam sessions with a package, check if access is still valid (expiry, retakes)
 if ($test_type === 'exam' && !empty($package_id)) {
     $access = isPackageAccessible($_SESSION['user_id'], $package_id);

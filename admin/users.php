@@ -15,6 +15,46 @@ if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role
 $error = '';
 $success = '';
 
+// Ensure status column exists (safe for both MySQL and MariaDB)
+try {
+    $conn->query("ALTER TABLE users ADD COLUMN IF NOT EXISTS status ENUM('active','blocked') NOT NULL DEFAULT 'active'");
+} catch (Exception $e) {
+    // Fallback: check column existence first (for MySQL which may not support IF NOT EXISTS)
+    $colCheck = $conn->query("SHOW COLUMNS FROM users LIKE 'status'");
+    if ($colCheck && $colCheck->num_rows === 0) {
+        $conn->query("ALTER TABLE users ADD COLUMN status ENUM('active','blocked') NOT NULL DEFAULT 'active'");
+    }
+}
+
+// Handle block/unblock
+if (isset($_GET['block'])) {
+    $blockId = (int)$_GET['block'];
+    if ($blockId == $_SESSION['user_id']) {
+        $error = "You cannot block your own account!";
+    } else {
+        $stmt = $conn->prepare("UPDATE users SET status = 'blocked' WHERE id_user = ? AND role != 'admin'");
+        $stmt->bind_param("i", $blockId);
+        $stmt->execute();
+        if ($stmt->affected_rows > 0) {
+            $success = "User blocked successfully.";
+        } else {
+            $error = "Cannot block this user (admin or already blocked).";
+        }
+    }
+}
+
+if (isset($_GET['unblock'])) {
+    $unblockId = (int)$_GET['unblock'];
+    $stmt = $conn->prepare("UPDATE users SET status = 'active' WHERE id_user = ?");
+    $stmt->bind_param("i", $unblockId);
+    $stmt->execute();
+    if ($stmt->affected_rows > 0) {
+        $success = "User unblocked successfully.";
+    } else {
+        $error = "Failed to unblock user.";
+    }
+}
+
 // Handle form submissions
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if (isset($_POST['action'])) {
@@ -114,6 +154,7 @@ $offset = ($page - 1) * $per_page;
 
 $search = isset($_GET['search']) ? trim($_GET['search']) : '';
 $filter_role = isset($_GET['filter_role']) ? $_GET['filter_role'] : '';
+$filter_status = isset($_GET['filter_status']) ? $_GET['filter_status'] : '';
 
 // Build query with filters
 $where_conditions = [];
@@ -128,8 +169,14 @@ if (!empty($search)) {
 }
 
 if (!empty($filter_role)) {
-    $where_conditions[] = "role = ?";
+    $where_conditions[] = "u.role = ?";
     $params[] = $filter_role;
+    $param_types .= 's';
+}
+
+if (!empty($filter_status)) {
+    $where_conditions[] = "u.status = ?";
+    $params[] = $filter_status;
     $param_types .= 's';
 }
 
@@ -178,7 +225,8 @@ $stats = $conn->query("
         COUNT(*) as total_users,
         SUM(CASE WHEN role = 'student' THEN 1 ELSE 0 END) as students,
         SUM(CASE WHEN role = 'admin' THEN 1 ELSE 0 END) as admins,
-        COUNT(CASE WHEN created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY) THEN 1 END) as new_users_30d
+        SUM(CASE WHEN status = 'blocked' THEN 1 ELSE 0 END) as blocked,
+        SUM(CASE WHEN created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY) THEN 1 ELSE 0 END) as new_users_30d
     FROM users
 ")->fetch_assoc();
 ?>
@@ -372,6 +420,9 @@ $stats = $conn->query("
             text-transform: uppercase;
             letter-spacing: 0.04em;
         }
+        .user-blocked-row td {
+            background-color: #fff5f5;
+        }
 
         /* Pagination */
         .pagination .page-link {
@@ -437,6 +488,11 @@ $stats = $conn->query("
                         <span class="badge rounded-pill" style="background: #fef3c7; color: #92400e; font-size: 0.8rem; padding: 0.5rem 1rem;">
                             <i class="fas fa-user-shield me-1"></i><?php echo $stats['admins']; ?> Admins
                         </span>
+                        <?php if ($stats['blocked'] > 0): ?>
+                        <span class="badge rounded-pill" style="background: #fee2e2; color: #dc2626; font-size: 0.8rem; padding: 0.5rem 1rem;">
+                            <i class="fas fa-ban me-1"></i><?php echo $stats['blocked']; ?> Blocked
+                        </span>
+                        <?php endif; ?>
                     </div>
                 </div>
 
@@ -588,13 +644,13 @@ $stats = $conn->query("
                         Filter & Search
                     </div>
                     <form method="GET" class="row g-3 filter-form">
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <label class="form-label">Search</label>
                             <input type="text" name="search" class="form-control"
                                 value="<?php echo htmlspecialchars($search); ?>"
                                 placeholder="Name or username...">
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-2">
                             <label class="form-label">Role</label>
                             <select name="filter_role" class="form-select">
                                 <option value="">All Roles</option>
@@ -602,7 +658,15 @@ $stats = $conn->query("
                                 <option value="admin" <?php echo $filter_role == 'admin' ? 'selected' : ''; ?>>Admins</option>
                             </select>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-2">
+                            <label class="form-label">Status</label>
+                            <select name="filter_status" class="form-select">
+                                <option value="">All</option>
+                                <option value="active" <?php echo $filter_status == 'active' ? 'selected' : ''; ?>>Active</option>
+                                <option value="blocked" <?php echo $filter_status == 'blocked' ? 'selected' : ''; ?>>Blocked</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5">
                             <label class="form-label">&nbsp;</label>
                             <div class="d-flex gap-2">
                                 <button type="submit" class="btn btn-primary rounded-pill px-3">
@@ -633,25 +697,35 @@ $stats = $conn->query("
                                 <tr>
                                     <th>User</th>
                                     <th>Role</th>
-                                    <th>Test Statistics</th>
+                                    <th>Status</th>
+                                    <th>Test Stats</th>
                                     <th>Last Activity</th>
                                     <th>Joined</th>
                                     <th class="text-end">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php while ($user = $users->fetch_assoc()): ?>
-                                    <tr>
+                                <?php while ($user = $users->fetch_assoc()): 
+                                    $userStatus = $user['status'] ?? 'active';
+                                ?>
+                                    <tr class="<?php echo $userStatus == 'blocked' ? 'user-blocked-row' : ''; ?>">
                                         <td>
                                             <div class="fw-semibold text-dark"><?php echo htmlspecialchars($user['full_name']); ?></div>
                                             <div class="text-muted" style="font-size: 0.75rem;">@<?php echo htmlspecialchars($user['username']); ?></div>
                                         </td>
-                                        <td>
-                                            <span class="role-badge <?php echo $user['role']; ?>">
-                                                <i class="fas fa-<?php echo $user['role'] == 'admin' ? 'shield-alt' : 'user-graduate'; ?>"></i>
-                                                <?php echo ucfirst($user['role']); ?>
-                                            </span>
-                                        </td>
+                                    <td>
+                                        <span class="role-badge <?php echo $user['role']; ?>">
+                                            <i class="fas fa-<?php echo $user['role'] == 'admin' ? 'shield-alt' : 'user-graduate'; ?>"></i>
+                                            <?php echo ucfirst($user['role']); ?>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <?php $userStatus = $user['status'] ?? 'active'; ?>
+                                        <span class="role-badge" style="<?php echo $userStatus == 'blocked' ? 'background:#fee2e2;color:#dc2626;' : 'background:#dcfce7;color:#16a34a;'; ?>">
+                                            <i class="fas fa-<?php echo $userStatus == 'blocked' ? 'ban' : 'check-circle'; ?>"></i>
+                                            <?php echo $userStatus == 'blocked' ? 'Blocked' : 'Active'; ?>
+                                        </span>
+                                    </td>
                                         <td>
                                             <?php if ($user['test_count'] > 0): ?>
                                                 <div class="test-stats">
@@ -676,6 +750,20 @@ $stats = $conn->query("
                                         </td>
                                         <td class="text-end">
                                             <div class="d-flex gap-1 justify-content-end align-items-center">
+                                                <?php if ($user['id'] != $_SESSION['user_id']): ?>
+                                                    <?php if (($user['status'] ?? 'active') == 'blocked'): ?>
+                                                        <a href="?unblock=<?php echo $user['id']; ?>" class="btn-icon"
+                                                            style="color:#16a34a;" title="Unblock">
+                                                            <i class="fas fa-unlock"></i>
+                                                        </a>
+                                                    <?php else: ?>
+                                                        <a href="?block=<?php echo $user['id']; ?>" class="btn-icon"
+                                                            style="color:#dc2626;" title="Block"
+                                                            onclick="return confirm('Block user @<?php echo htmlspecialchars($user['username'], ENT_QUOTES); ?>? Mereka tidak akan bisa login.')">
+                                                            <i class="fas fa-ban"></i>
+                                                        </a>
+                                                    <?php endif; ?>
+                                                <?php endif; ?>
                                                 <a href="?edit=<?php echo $user['id']; ?>" class="btn-icon" title="Edit">
                                                     <i class="fas fa-edit"></i>
                                                 </a>
@@ -694,7 +782,7 @@ $stats = $conn->query("
 
                                 <?php if ($users->num_rows === 0): ?>
                                     <tr>
-                                        <td colspan="6" class="text-center py-5">
+                                        <td colspan="7" class="text-center py-5">
                                             <div class="text-muted">
                                                 <i class="fas fa-users fa-2x mb-3 d-block" style="color: #cbd5e1;"></i>
                                                 <p class="mb-0 fw-medium">No users found</p>
@@ -715,7 +803,7 @@ $stats = $conn->query("
                                     <?php if ($page > 1): ?>
                                         <li class="page-item">
                                             <a class="page-link"
-                                                href="?page=<?php echo $page - 1; ?>&search=<?php echo urlencode($search); ?>&filter_role=<?php echo $filter_role; ?>">
+                                                href="?page=<?php echo $page - 1; ?>&search=<?php echo urlencode($search); ?>&filter_role=<?php echo $filter_role; ?>&filter_status=<?php echo $filter_status; ?>">
                                                 <i class="fas fa-chevron-left"></i>
                                             </a>
                                         </li>
@@ -724,14 +812,14 @@ $stats = $conn->query("
                                     <?php for ($i = max(1, $page - 2); $i <= min($total_pages, $page + 2); $i++): ?>
                                         <li class="page-item <?php echo $i == $page ? 'active' : ''; ?>">
                                             <a class="page-link"
-                                                href="?page=<?php echo $i; ?>&search=<?php echo urlencode($search); ?>&filter_role=<?php echo $filter_role; ?>"><?php echo $i; ?></a>
+                                                href="?page=<?php echo $i; ?>&search=<?php echo urlencode($search); ?>&filter_role=<?php echo $filter_role; ?>&filter_status=<?php echo $filter_status; ?>"><?php echo $i; ?></a>
                                         </li>
                                     <?php endfor; ?>
 
                                     <?php if ($page < $total_pages): ?>
                                         <li class="page-item">
                                             <a class="page-link"
-                                                href="?page=<?php echo $page + 1; ?>&search=<?php echo urlencode($search); ?>&filter_role=<?php echo $filter_role; ?>">
+                                                href="?page=<?php echo $page + 1; ?>&search=<?php echo urlencode($search); ?>&filter_role=<?php echo $filter_role; ?>&filter_status=<?php echo $filter_status; ?>">
                                                 <i class="fas fa-chevron-right"></i>
                                             </a>
                                         </li>

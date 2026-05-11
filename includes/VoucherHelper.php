@@ -239,9 +239,19 @@ class VoucherHelper
 
         $voucher = $validation['voucher'];
 
-        $stmt = $conn->prepare("UPDATE vouchers SET status = 'used', used_by = ?, used_at = NOW(), package_id = ? WHERE id = ?");
+        $stmt = $conn->prepare("UPDATE vouchers SET status = 'used', used_by = ?, used_at = NOW(), package_id = ? WHERE id = ? AND status = 'available'");
         $stmt->bind_param("isi", $userId, $packageId, $voucher['id']);
         $stmt->execute();
+
+        // If no row was updated, the voucher was already consumed (race condition)
+        if ($stmt->affected_rows === 0) {
+            return [
+                'valid' => false,
+                'message' => 'Maaf, voucher ini baru saja digunakan oleh orang lain.',
+                'voucher' => null,
+                'discount_price' => 0
+            ];
+        }
 
         $conn->query("UPDATE voucher_batches SET used_vouchers = used_vouchers + 1 WHERE id = " . (int)$voucher['batch_id']);
 
@@ -274,9 +284,13 @@ class VoucherHelper
         }
 
         // Restore voucher to available
-        $stmt2 = $conn->prepare("UPDATE vouchers SET status = 'available', used_by = NULL, used_at = NULL, package_id = NULL WHERE id = ?");
+        $stmt2 = $conn->prepare("UPDATE vouchers SET status = 'available', used_by = NULL, used_at = NULL, package_id = NULL WHERE id = ? AND status = 'used'");
         $stmt2->bind_param("i", $voucher['id']);
         $stmt2->execute();
+
+        if ($stmt2->affected_rows === 0) {
+            return false; // Voucher was already rolled back (idempotency)
+        }
 
         // Decrement used_vouchers counter in batch
         $conn->query("UPDATE voucher_batches SET used_vouchers = GREATEST(used_vouchers - 1, 0) WHERE id = " . (int)$voucher['batch_id']);

@@ -20,12 +20,18 @@ if (isset($_SESSION['user_id'])) {
     exit();
 }
 
+// Check for external error redirects (e.g., blocked user)
+$error = '';
+if (isset($_GET['error']) && $_GET['error'] === 'blocked') {
+    $error = 'Akun Anda telah diblokir oleh admin. Silakan hubungi administrator.';
+}
+
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $username = $_POST['username'];
     $password = $_POST['password'];
 
     // Allow both students and admins to login
-    $stmt = $conn->prepare("SELECT id_user as id, username, password, full_name, role FROM users WHERE username = ?");
+    $stmt = $conn->prepare("SELECT id_user as id, username, password, full_name, role, COALESCE(status, 'active') as status FROM users WHERE username = ?");
     $stmt->bind_param("s", $username);
     $stmt->execute();
     $result = $stmt->get_result();
@@ -33,6 +39,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if ($result->num_rows === 1) {
         $user = $result->fetch_assoc();
         if (password_verify($password, $user['password'])) {
+
+            // Blocked users cannot login
+            if ($user['status'] === 'blocked') {
+                $error = "Akun Anda telah diblokir. Silakan hubungi admin.";
+            } else {
 
             // ===== DEVICE LIMIT CHECK (Max 2 Devices) =====
             // Ensure user_sessions table exists
@@ -75,6 +86,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $_SESSION['full_name'] = $user['full_name'];
             $_SESSION['role'] = $user['role'];
 
+            // Regenerate session ID to prevent session fixation
+            session_regenerate_id(true);
+
             // Redirect based on role
             if ($user['role'] === 'admin') {
                 header("Location: admin/index.php");
@@ -101,6 +115,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             }
             exit();
             } // end device limit else
+            } // end blocked check
         } else {
             $error = "Invalid credentials.";
         }
@@ -206,7 +221,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             <p style="color:#64748b; margin:0;">Sign in to continue your learning</p>
         </div>
 
-        <?php if (isset($error)): ?>
+        <?php if (!empty($error)): ?>
             <div class="tg-alert error" style="margin-bottom:1.5rem;">
                 <i class="fas fa-exclamation-circle"></i> <?php echo $error; ?>
             </div>

@@ -2,6 +2,7 @@
 session_start();
 require_once '../includes/config.php';
 require_once '../includes/settings.php';
+require_once '../includes/test_helper.php';
 require_once '../includes/demo_data.php';
 
 // Check if user is logged in and is student or admin

@@ -62,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 }
             }
         } elseif ($_POST['action'] == 'edit_audio') {
-            $id_audio = $_POST['id_audio'];
+            $id_audio = (int)$_POST['id_audio'];
             $judul = trim($_POST['judul']);
             $tipe_part = $_POST['tipe_part'];
             $transcript = trim($_POST['transcript']);

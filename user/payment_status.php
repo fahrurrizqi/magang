@@ -8,6 +8,7 @@ if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role
     header("Location: ../login.php");
     exit();
 }
+require_once __DIR__ . '/../includes/check_blocked.php';
 
 $website_title = getWebsiteTitle();
 $reference = $_GET['ref'] ?? '';
@@ -312,6 +313,7 @@ $instructions = !empty($payment['instructions']) ? json_decode($payment['instruc
             const diff = expiredTime - now;
             if (diff <= 0) {
                 document.getElementById('countdown').textContent = 'Waktu habis!';
+                location.reload();
                 return;
             }
             const hours = Math.floor(diff / 3600000);
@@ -328,7 +330,7 @@ $instructions = !empty($payment['instructions']) ? json_decode($payment['instruc
             fetch('<?php echo "payment_status.php?ref=" . urlencode($reference) . "&check=1"; ?>')
                 .then(r => r.json())
                 .then(data => {
-                    if (data.status === 'PAID') location.reload();
+                    if (data.status === 'PAID' || data.status === 'EXPIRED') location.reload();
                 })
                 .catch(() => {});
         }, 10000);

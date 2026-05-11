@@ -3,10 +3,10 @@
 require_once '../includes/config.php';
 
 // Check admin
-// session_start();
-// if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
-//    die("Access denied. Admin only.");
-// }
+session_start();
+if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+   die("Access denied. Admin only.");
+}
 
 echo "<h1>Seeding Question Tags...</h1>";
 

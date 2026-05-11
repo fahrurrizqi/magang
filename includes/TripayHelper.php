@@ -308,8 +308,10 @@ class TripayHelper
      */
     public static function savePayment($conn, $data, &$errorOut = null)
     {
-        $sql = "INSERT INTO payments (user_id, package_id, reference, tripay_reference, method, method_name, amount, fee, total_amount, status, pay_url, checkout_url, pay_code, qr_url, instructions, expired_time, voucher_code) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        $paidAt = ($data['status'] === 'PAID') ? date('Y-m-d H:i:s') : null;
+
+        $sql = "INSERT INTO payments (user_id, package_id, reference, tripay_reference, method, method_name, amount, fee, total_amount, status, pay_url, checkout_url, pay_code, qr_url, instructions, expired_time, voucher_code, paid_at) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         $stmt = $conn->prepare($sql);
         if (!$stmt) {
@@ -337,7 +339,7 @@ class TripayHelper
         $voucherCode   = $data['voucher_code']   ?? '';
 
         $stmt->bind_param(
-            "isssssiiissssssss",
+            "isssssiiisssssssss",
             $userId,
             $packageId,
             $reference,
@@ -354,7 +356,8 @@ class TripayHelper
             $qrUrl,
             $instructions,
             $expiredTime,
-            $voucherCode
+            $voucherCode,
+            $paidAt
         );
 
         if (!$stmt->execute()) {
@@ -381,7 +384,7 @@ class TripayHelper
         $callbackData = $callbackData ?? '';
         $stmt->bind_param("ssss", $status, $paidAt, $callbackData, $tripayReference);
 
-        return $stmt->execute();
+        return $stmt->execute() && $stmt->affected_rows > 0;
     }
 
     /**
@@ -398,7 +401,7 @@ class TripayHelper
         $noteJson = $note ? json_encode(['manual_verification' => true, 'note' => $note, 'verified_at' => date('Y-m-d H:i:s')]) : '';
         $stmt->bind_param("ssss", $status, $paidAt, $noteJson, $reference);
 
-        return $stmt->execute();
+        return $stmt->execute() && $stmt->affected_rows > 0;
     }
 
     /**

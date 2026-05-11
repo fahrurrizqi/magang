@@ -34,6 +34,7 @@ if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role
     header("Location: ../login.php");
     exit();
 }
+require_once __DIR__ . '/../includes/check_blocked.php';
 
 $website_title = getWebsiteTitle();
 $error = '';
@@ -128,11 +129,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($error)) {
 
         // Apply voucher if provided
         $appliedVoucher = null;
+        $voucherApplied = false;
         if (!empty($voucherCode)) {
             $vResult = VoucherHelper::applyVoucher($conn, $voucherCode, $_SESSION['user_id'], $packageId);
             if ($vResult['valid']) {
                 $amount = (int)$vResult['discount_price'];
                 $appliedVoucher = $vResult['voucher'];
+                $voucherApplied = true;
             } else {
                 $error = $vResult['message'];
             }
@@ -167,6 +170,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($error)) {
                 header("Location: payment_status.php?ref=" . urlencode($merchantRef));
                 exit();
             } else {
+                if ($voucherApplied) VoucherHelper::rollbackVoucher($conn, $voucherCode);
                 $error = 'Failed to save free payment: ' . htmlspecialchars($saveError ?: 'Unknown DB error');
             }
         } elseif ($method === 'GOPAY_MANUAL') {
@@ -211,6 +215,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($error)) {
                 header("Location: payment_status.php?ref=" . urlencode($merchantRef));
                 exit();
             } else {
+                if ($voucherApplied) VoucherHelper::rollbackVoucher($conn, $voucherCode);
                 $error = 'Failed to save manual payment: ' . htmlspecialchars($saveError ?: 'Unknown DB error');
             }
         } else {
@@ -282,9 +287,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($error)) {
                 header("Location: payment_status.php?ref=" . urlencode($merchantRef));
                 exit();
             } else {
+                if ($voucherApplied) VoucherHelper::rollbackVoucher($conn, $voucherCode);
                 $error = 'Failed to save payment: ' . htmlspecialchars($saveError ?: 'Unknown DB error');
             }
         } else {
+            if ($voucherApplied) VoucherHelper::rollbackVoucher($conn, $voucherCode);
             $error = 'Failed to create transaction: ' . ($result['message'] ?? 'Unknown error');
         }
         } // end voucher else
@@ -582,6 +589,14 @@ foreach ($channels as $ch) {
                         if (data.discount_price === 0) {
                             totalPrice.innerHTML = '<span style="color:#16a34a;"><i class="fas fa-gift me-1"></i>GRATIS</span>';
                             document.getElementById('payBtn').innerHTML = '<i class="fas fa-gift me-2"></i>Klaim Akses Gratis';
+                            document.getElementById('payBtn').disabled = false;
+                            if (!document.querySelector('input[name=method]:checked')) {
+                                const firstRadio = document.querySelector('input[name=method]');
+                                if (firstRadio) {
+                                    firstRadio.checked = true;
+                                    firstRadio.closest('.channel-option').classList.add('selected');
+                                }
+                            }
                         } else {
                             totalPrice.textContent = 'Rp ' + data.discount_price.toLocaleString('id-ID');
                             document.getElementById('payBtn').innerHTML = '<i class="fas fa-lock me-2"></i>Bayar Sekarang';

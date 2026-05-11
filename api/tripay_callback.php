@@ -31,9 +31,25 @@ if (empty($jsonBody)) {
     exit;
 }
 
+// Parse callback data early (needed for both Edubot and regular)
+$callbackData = json_decode($jsonBody, true);
+if (!$callbackData) {
+    http_response_code(400);
+    echo json_encode(['success' => false, 'message' => 'Invalid JSON']);
+    exit;
+}
+
+// Always verify callback signature FIRST before any processing
+$tripay = new TripayHelper();
+if (!$tripay->verifyCallbackSignature($jsonBody)) {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'message' => 'Invalid signature']);
+    error_log('Tripay callback: Invalid signature');
+    exit;
+}
+
 // === FORWARD EDUBOT TRANSACTIONS TO CLOUDFLARE WORKER ===
 // EduBot merchant_ref format: EDU-{userId}-{days}-{timestamp}
-$callbackData = json_decode($jsonBody, true);
 if (isset($callbackData['merchant_ref']) && str_starts_with($callbackData['merchant_ref'], 'EDU-')) {
     $workerUrl = 'https://edubot-api.edubot-leonardus.workers.dev/api/payment/tripay/callback';
 
@@ -59,30 +75,10 @@ if (isset($callbackData['merchant_ref']) && str_starts_with($callbackData['merch
 }
 // === END EDUBOT FORWARD ===
 
-// Initialize Tripay helper
-$tripay = new TripayHelper();
-
-// Verify callback signature
-if (!$tripay->verifyCallbackSignature($jsonBody)) {
-    http_response_code(403);
-    echo json_encode(['success' => false, 'message' => 'Invalid signature']);
-    error_log('Tripay callback: Invalid signature');
-    exit;
-}
-
-// Parse callback data
-$data = json_decode($jsonBody, true);
-
-if (!$data) {
-    http_response_code(400);
-    echo json_encode(['success' => false, 'message' => 'Invalid JSON']);
-    exit;
-}
-
-// Extract payment info
-$tripayReference = $data['reference'] ?? '';
-$merchantRef = $data['merchant_ref'] ?? '';
-$status = strtoupper($data['status'] ?? '');
+// Extract payment info for ITP transactions
+$tripayReference = $callbackData['reference'] ?? '';
+$merchantRef = $callbackData['merchant_ref'] ?? '';
+$status = strtoupper($callbackData['status'] ?? '');
 
 // Validate required fields
 if (empty($tripayReference) || empty($status)) {

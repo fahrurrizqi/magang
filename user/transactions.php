@@ -8,6 +8,7 @@ if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role
     header("Location: ../login.php");
     exit();
 }
+require_once __DIR__ . '/../includes/check_blocked.php';
 
 $website_title = getWebsiteTitle();
 $website_logo = getWebsiteLogo();

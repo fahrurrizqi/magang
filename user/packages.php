@@ -16,6 +16,7 @@ if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role
     header("Location: ../login.php");
     exit();
 }
+require_once __DIR__ . '/../includes/check_blocked.php';
 
 $website_title = getWebsiteTitle();
 $website_logo = getWebsiteLogo();
@@ -33,7 +34,9 @@ foreach ($packages as $p) {
 
 // Error message from redirect
 $pkg_error = '';
-if (isset($_GET['error']) && $_GET['error'] === 'access_denied' && isset($_SESSION['package_error'])) {
+if (isset($_GET['error']) && $_GET['error'] === 'no_package') {
+    $pkg_error = 'Pilih paket terlebih dahulu sebelum memulai simulasi.';
+} elseif (isset($_GET['error']) && $_GET['error'] === 'access_denied' && isset($_SESSION['package_error'])) {
     $pkg_error = $_SESSION['package_error'];
     unset($_SESSION['package_error']);
 }
