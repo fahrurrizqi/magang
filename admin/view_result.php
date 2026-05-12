@@ -72,11 +72,48 @@ try {
     }
 }
 
-// Debugging: Enable error reporting
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
+// Get detailed answers for each section (prepared statements)
+$session = $result['test_session'];
 
+$l_stmt = $conn->prepare("
+    SELECT ju.*, sl.pertanyaan, sl.opsi_a, sl.opsi_b, sl.opsi_c, sl.opsi_d, sl.jawaban_benar, sl.id_soal,
+           COALESCE(al.judul, 'Unknown Audio') as audio_title
+    FROM jawaban_user ju
+    JOIN soal_listening sl ON ju.id_soal = sl.id_soal
+    LEFT JOIN audio_listening al ON sl.id_audio = al.id_audio
+    WHERE ju.test_session = ? AND ju.section = 'listening'
+    ORDER BY sl.id_soal
+");
+$l_stmt->bind_param("s", $session);
+$l_stmt->execute();
+$listening_answers = $l_stmt->get_result();
+if (!$listening_answers) $listening_answers = new class { public $num_rows = 0; public function fetch_assoc() { return null; } };
+
+$s_stmt = $conn->prepare("
+    SELECT ju.*, ss.pertanyaan, ss.opsi_a, ss.opsi_b, ss.opsi_c, ss.opsi_d, ss.jawaban_benar, ss.nomor_soal, ss.part
+    FROM jawaban_user ju
+    JOIN soal_structure ss ON ju.id_soal = ss.id_soal
+    WHERE ju.test_session = ? AND ju.section = 'structure'
+    ORDER BY ss.nomor_soal
+");
+$s_stmt->bind_param("s", $session);
+$s_stmt->execute();
+$structure_answers = $s_stmt->get_result();
+if (!$structure_answers) $structure_answers = new class { public $num_rows = 0; public function fetch_assoc() { return null; } };
+
+$r_stmt = $conn->prepare("
+    SELECT ju.*, sr.pertanyaan, sr.opsi_a, sr.opsi_b, sr.opsi_c, sr.opsi_d, sr.jawaban_benar, sr.id_soal,
+           COALESCE(tb.judul, 'Unknown Passage') as passage_title
+    FROM jawaban_user ju
+    JOIN soal_reading sr ON ju.id_soal = sr.id_soal
+    LEFT JOIN teks_bacaan tb ON sr.id_teks = tb.id_teks
+    WHERE ju.test_session = ? AND ju.section = 'reading'
+    ORDER BY sr.id_soal
+");
+$r_stmt->bind_param("s", $session);
+$r_stmt->execute();
+$reading_answers = $r_stmt->get_result();
+if (!$reading_answers) $reading_answers = new class { public $num_rows = 0; public function fetch_assoc() { return null; } };
 
 $level = getScoreLevel($result['total_score']);
 ?>
