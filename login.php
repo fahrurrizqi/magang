@@ -20,10 +20,30 @@ if (isset($_SESSION['user_id'])) {
     exit();
 }
 
-// Check for external error redirects (e.g., blocked user)
+// ===== DEVICE MANAGEMENT (run on every page load) =====
+// Ensure user_sessions table exists and clean stale sessions
+try {
+    $conn->query("CREATE TABLE IF NOT EXISTS user_sessions (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
+        session_id VARCHAR(128) NOT NULL,
+        device_info VARCHAR(255) DEFAULT NULL,
+        ip_address VARCHAR(45) DEFAULT NULL,
+        login_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        last_active_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_user_id (user_id),
+        UNIQUE KEY unique_session (session_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    // Clean stale sessions (4h inactivity = expired)
+    $conn->query("DELETE FROM user_sessions WHERE last_active_at < DATE_SUB(NOW(), INTERVAL 4 HOUR)");
+} catch (Exception $e) {}
 $error = '';
 if (isset($_GET['error']) && $_GET['error'] === 'blocked') {
     $error = 'Akun Anda telah diblokir oleh admin. Silakan hubungi administrator.';
+}
+// Also handle expired device limit error from check_blocked
+if (isset($_GET['error']) && $_GET['error'] === 'device_limit') {
+    $error = 'Akun ini sudah digunakan di 2 perangkat. Silakan logout dari perangkat lain terlebih dahulu.';
 }
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
@@ -46,24 +66,16 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             } else {
 
             // ===== DEVICE LIMIT CHECK (Max 2 Devices) =====
-            // Ensure user_sessions table exists
-            $conn->query("CREATE TABLE IF NOT EXISTS user_sessions (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                user_id INT NOT NULL,
-                session_id VARCHAR(128) NOT NULL,
-                device_info VARCHAR(255) DEFAULT NULL,
-                ip_address VARCHAR(45) DEFAULT NULL,
-                login_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                last_active_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                INDEX idx_user_id (user_id),
-                UNIQUE KEY unique_session (session_id)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-
-            // Clean up stale sessions (older than 24 hours of inactivity)
-            $conn->query("DELETE FROM user_sessions WHERE last_active_at < DATE_SUB(NOW(), INTERVAL 24 HOUR)");
-
-            // Count active sessions for this user
             $maxDevices = 2;
+            $currentIp = $_SERVER['REMOTE_ADDR'] ?? '';
+
+            // First: clean this user's OWN stale sessions from the SAME IP 
+            // (same device re-login should not count as multiple devices)
+            $cleanStmt = $conn->prepare("DELETE FROM user_sessions WHERE user_id = ? AND ip_address = ? AND session_id != ?");
+            $cleanStmt->bind_param("iss", $user['id'], $currentIp, session_id());
+            $cleanStmt->execute();
+
+            // Count remaining active sessions for this user
             $sessStmt = $conn->prepare("SELECT COUNT(*) as cnt FROM user_sessions WHERE user_id = ?");
             $sessStmt->bind_param("i", $user['id']);
             $sessStmt->execute();
