@@ -535,9 +535,9 @@ if ($detailBatchId > 0) {
         }
 
         function copyAllCodes(btn) {
-            const batchName = <?php echo json_encode($detailBatch['batch_name'] ?? 'Voucher'); ?>;
             const packageName = <?php echo json_encode($detailBatch['package_id'] ?? $detailBatch['package_type'] ?? 'Paket'); ?>;
             const price = <?php echo json_encode('Rp ' . number_format($detailBatch['discount_price'] ?? 0, 0, ',', '.')); ?>;
+            const siteUrl = <?php echo json_encode((isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'test.osee.co.id')); ?>;
             const rows = document.querySelectorAll('#voucherTable tbody tr');
             let availableCodes = [];
 
@@ -554,17 +554,24 @@ if ($detailBatchId > 0) {
                 return;
             }
 
-            const text = `*${batchName}*\n` +
-                        `Paket: ${packageName}\n` +
-                        `Harga: ${price}\n\n` +
-                        `*Kode Voucher:*\n` +
-                        availableCodes.map((c, i) => `${i + 1}. ${c}`).join('\n') + '\n\n' +
-                        `Cara pakai:\n` +
-                        `1. Buka website TOEFL ITP\n` +
-                        `2. Pilih paket "${packageName}"\n` +
-                        `3. Saat checkout, masukkan kode voucher di atas\n` +
-                        `4. Harga otomatis berubah jadi ${price}\n\n` +
-                        `*Note:* Setiap kode hanya bisa dipakai 1x.`;
+            const messages = availableCodes.map(code => {
+                return `Selamat! Gunakan kode voucher di bawah ini untuk mendapatkan akses Paket: *${packageName}*.\n\n` +
+                       `Kode Voucher Anda:\n*${code}*\n\n` +
+                       `Langkah-Langkah Penggunaan:\n` +
+                       `1. Akses Situs: Buka browser dan kunjungi laman ${siteUrl}/.\n` +
+                       `2. Registrasi: Jika belum memiliki akun, klik "Register", lengkapi data diri Anda, lalu klik "Create Account".\n` +
+                       `3. Pilih Paket: Masuk ke menu "Packages" dan cari paket bernama "${packageName}".\n` +
+                       `4. Checkout: Klik ikon keranjang hijau bertuliskan "Beli Sekarang".\n` +
+                       `5. Klaim Voucher: Masukkan kode voucher di atas pada kolom yang tersedia, lalu klik "Cek". Pastikan total harga otomatis berubah menjadi ${price}.\n` +
+                       `7. Selesaikan Pesanan: Pilih metode pembayaran "Gopay (transfer manual)". Klik "Bayar Sekarang".\n` +
+                       `8. Simulasi Anda telah aktif dan siap digunakan!\n\n` +
+                       `Note:\n` +
+                       `Satu kode voucher hanya berlaku untuk 1x pemakaian.\n` +
+                       `Pastikan penulisan kode voucher sudah sesuai (perhatikan huruf kapital dan angka).\n\n` +
+                       `Selamat berlatih dan semoga sukses!`;
+            });
+
+            const text = messages.join('\n\n━━━━━━━━━━━━━━━━━━\n\n');
 
             // Robust copy with multiple fallbacks
             function doCopy() {
