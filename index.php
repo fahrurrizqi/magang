@@ -980,6 +980,8 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
                 <li><a href="#faq">FAQ</a></li>
                 <li class="divider"></li>
                 <li><a href="trial.php">Free Trial</a></li>
+                <li class="divider"></li>
+                <li><a href="verify.php"><i class="fas fa-qrcode me-1"></i>Verify</a></li>
 
                 <?php if ($is_logged_in): ?>
                     <?php if ($is_admin): ?>

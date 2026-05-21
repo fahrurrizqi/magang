@@ -5,10 +5,23 @@ require_once '../includes/settings.php';
 require_once '../includes/test_helper.php';
 require_once '../includes/demo_data.php';
 
-// Check if user is logged in and is student or admin
-if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || ($_SESSION['role'] !== 'student' && $_SESSION['role'] !== 'admin')) {
-    header("Location: ../login.php");
-    exit();
+$public_access = false;
+$is_logged_in = isset($_SESSION['user_id']) && isset($_SESSION['role']) && ($_SESSION['role'] === 'student' || $_SESSION['role'] === 'admin');
+
+if (!$is_logged_in) {
+    $test_session = $_GET['session'] ?? '';
+    if ($test_session) {
+        $stmt = $conn->prepare("SELECT id FROM test_results WHERE test_session = ?");
+        $stmt->bind_param("s", $test_session);
+        $stmt->execute();
+        if ($stmt->get_result()->num_rows > 0) {
+            $public_access = true;
+        }
+    }
+    if (!$public_access) {
+        header("Location: ../login.php");
+        exit();
+    }
 }
 
 // Fetch dynamic website settings
@@ -29,7 +42,9 @@ $defaults = [
     'cert_body' => 'This acknowledges that<br><br><div class="student-name">{name}</div><br><br>has completed an English language practice assessment<br>and achieved a practice metric of {score}/90 at the<br><br><div class="level-badge"><i class="fas fa-award me-2"></i>{level} Level</div>',
     'cert_signature_name' => 'Practice Platform',
     'cert_signature_title' => 'Simulated Assessment',
-    'cert_primary_color' => '#2859bd',
+    'cert_institution' => 'Practice Assessment Center',
+    'cert_location' => 'Indonesia',
+    'cert_primary_color' => '#1a2a4a',
     'cert_secondary_color' => '#4a7be0'
 ];
 $cert_settings = array_merge($defaults, $cert_settings);
@@ -56,9 +71,15 @@ if ($preview_mode) {
     header("Location: index.php");
     exit();
 } else {
-    // Try to get test result from database first
-    if ($_SESSION['role'] === 'admin') {
-        // Admin can view any certificate
+    if ($public_access) {
+        $stmt = $conn->prepare("
+            SELECT tr.*, u.full_name, u.username 
+            FROM test_results tr 
+            JOIN users u ON tr.id_user = u.id_user 
+            WHERE tr.test_session = ?
+        ");
+        $stmt->bind_param("s", $test_session);
+    } else if ($_SESSION['role'] === 'admin') {
         $stmt = $conn->prepare("
             SELECT tr.*, u.full_name, u.username 
             FROM test_results tr 
@@ -83,10 +104,10 @@ if ($preview_mode) {
 
 // If no result found, create demo certificate data using shared function
 if (!$result) {
-    // Get consistent demo data
+    if ($public_access) {
+        die('Certificate not found. The test session may be invalid.');
+    }
     $demo_data = getDemoTestData($_SESSION['user_id'], $test_session);
-
-    // Create demo certificate data
     $result = array_merge($demo_data, [
         'full_name' => $_SESSION['full_name'],
         'username' => $_SESSION['username']
@@ -106,14 +127,24 @@ function getScoreLevelSimple($score)
     return 'Weak';
 }
 
-$level = getScoreLevelSimple($result['total_score']);
-$practice_metric = calculatePracticeMetric($result['total_score']);
+function getScoreLevelLabel($score)
+{
+    if ($score >= 627)
+        return 'Gold';
+    if ($score >= 543)
+        return 'Silver';
+    if ($score >= 460)
+        return 'Bronze';
+    return 'Participant';
+}
 
-$body_text = str_replace(
-    ['{name}', '{score}', '{level}', '{date}', '{session}'],
-    [htmlspecialchars($result['full_name']), $practice_metric, $level, date('F j, Y', strtotime($result['completed_at'])), $result['test_session']],
-    $cert_settings['cert_body']
-);
+$level = getScoreLevelSimple($result['total_score']);
+$level_label = getScoreLevelLabel($result['total_score']);
+$practice_metric = calculatePracticeMetric($result['total_score']);
+$cert_date = date('j M Y', strtotime($result['completed_at']));
+
+$verify_url = rtrim(((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . dirname($_SERVER['SCRIPT_NAME']), '/') . '/verify.php?session=' . urlencode($result['test_session']);
+$qr_url = 'https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=' . urlencode($verify_url);
 
 // Set headers for proper display
 // Set headers but buffering starts first
@@ -129,408 +160,659 @@ ob_start();
     <title><?php echo htmlspecialchars($website_title); ?> Certificate -
         <?php echo htmlspecialchars($result['full_name']); ?>
     </title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap"
         rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 
     <style>
+        /* ===== TOEFL ITP Professional Certificate ===== */
         :root {
-            --cert-primary:
-                <?php echo $cert_settings['cert_primary_color']; ?>
-            ;
-            --cert-secondary:
-                <?php echo $cert_settings['cert_secondary_color']; ?>
-            ;
+            --cert-navy: #1a2a4a;
+            --cert-dark-navy: #0d1b33;
+            --cert-blue: #2859bd;
+            --cert-teal: #5bc5c2;
+            --cert-teal-light: rgba(91, 197, 194, 0.12);
+            --cert-gold: #c9a84c;
+            --cert-gray: #666;
+            --cert-border: #8a8a8a;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
 
         body {
-            font-family: 'Poppins', sans-serif;
-            margin: 0;
-            padding: 20px;
-            background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
-            color: #333;
+            font-family: 'Inter', sans-serif;
+            background: #e8e8e8;
+            padding: 30px 20px;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
         }
 
-        .certificate {
-            max-width: 800px;
+        /* === Certificate Container === */
+        .certificate-page {
+            width: 297mm;
+            min-height: 210mm;
+            max-width: 100%;
             margin: 0 auto;
-            background: #ffffff;
-            border: 8px solid var(--cert-primary);
-            border-radius: 20px;
-            padding: 40px;
-            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1);
+            background: #fff;
             position: relative;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            aspect-ratio: 297 / 210;
         }
 
-        .certificate::before {
-            content: '';
+        /* === Ornamental Border === */
+        .cert-border-outer {
             position: absolute;
-            top: 15px;
-            left: 15px;
-            right: 15px;
-            bottom: 15px;
-            border: 3px solid var(--cert-secondary);
-            border-radius: 10px;
-        }
-
-        .certificate::after {
-            content: '';
-            position: absolute;
-            top: 25px;
-            left: 25px;
-            right: 25px;
-            bottom: 25px;
-            border: 1px solid var(--cert-secondary);
-            border-radius: 5px;
-        }
-
-        .header {
-            text-align: center;
-            margin-bottom: 30px;
-            position: relative;
+            inset: 0;
+            border: 12px solid transparent;
+            background: repeating-linear-gradient(0deg,
+                    #b8b8b8 0px, #d0d0d0 2px, #a0a0a0 4px, #c8c8c8 6px) border-box;
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
             z-index: 2;
         }
 
-        .logo {
-            font-size: 3rem;
-            color: var(--cert-primary);
-            margin-bottom: 10px;
-        }
-
-        .title {
-            font-size: 2.5rem;
-            font-weight: 800;
-            color: var(--cert-primary);
-            margin: 20px 0;
-            text-transform: uppercase;
-            letter-spacing: 3px;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
-        }
-
-        .subtitle {
-            font-size: 1.2rem;
-            color: #666;
-            margin-bottom: 30px;
-            font-weight: 500;
-        }
-
-        .content {
-            text-align: center;
-            margin: 40px 0;
-            position: relative;
+        .cert-border-inner {
+            position: absolute;
+            top: 18px;
+            left: 18px;
+            right: 18px;
+            bottom: 18px;
+            border: 2px solid #999;
+            pointer-events: none;
             z-index: 2;
         }
 
-        .student-name {
-            font-size: 2.2rem;
-            font-weight: 700;
-            color: var(--cert-primary);
-            border-bottom: 3px solid var(--cert-secondary);
-            display: inline-block;
-            padding-bottom: 10px;
-            margin: 20px 0;
-            text-transform: uppercase;
-            letter-spacing: 1px;
+        .cert-border-inner::before {
+            content: '';
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            right: 4px;
+            bottom: 4px;
+            border: 1px solid #bbb;
         }
 
-        .achievement {
-            font-size: 1.3rem;
-            margin: 20px 0;
-            line-height: 1.6;
-            color: #555;
-            font-weight: 400;
-        }
-
-        .score-section {
-            background: linear-gradient(135deg, rgba(0, 0, 0, 0.02), rgba(255, 255, 255, 0.9));
-            border: 2px solid var(--cert-primary);
-            border-radius: 15px;
-            padding: 25px;
-            margin: 30px 0;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
-        }
-
-        .total-score {
-            font-size: 3.5rem;
-            font-weight: 800;
-            color: var(--cert-primary);
-            margin: 10px 0;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
-        }
-
-        .score-label {
-            font-size: 1.2rem;
-            color: #666;
-            font-weight: 500;
-        }
-
-        .section-scores {
+        /* === Main Content Area === */
+        .cert-content {
+            position: relative;
+            z-index: 3;
+            padding: 40px 60px 35px;
             display: flex;
-            justify-content: space-around;
-            margin: 25px 0;
-            flex-wrap: wrap;
+            flex-direction: column;
+            height: 100%;
         }
 
-        .section-score {
+        /* === Header: Logo + Title === */
+        .cert-header {
             text-align: center;
-            padding: 15px;
-            background: #ffffff;
-            border: 2px solid var(--cert-primary);
-            border-radius: 10px;
-            margin: 5px;
-            flex: 1;
-            min-width: 150px;
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+            margin-bottom: 8px;
         }
 
-        .section-score h4 {
-            margin: 5px 0 10px 0;
-            color: var(--cert-primary);
-            font-weight: 600;
-            font-size: 1.1rem;
+        .cert-logo-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            margin-bottom: 12px;
         }
 
-        .section-score .score {
-            font-size: 1.8rem;
+        .cert-logo-shield {
+            width: 52px;
+            height: 52px;
+            background: var(--cert-navy);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: 800;
+            font-size: 20px;
+            letter-spacing: 0px;
+            font-family: 'Inter', sans-serif;
+            border: 3px solid var(--cert-navy);
+            box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--cert-navy);
+            flex-shrink: 0;
+        }
+
+        .cert-logo-text {
+            font-family: 'Playfair Display', serif;
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--cert-navy);
+            letter-spacing: 2px;
+            line-height: 1;
+        }
+
+        .cert-logo-text span {
+            color: var(--cert-blue);
+        }
+
+        .cert-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--cert-navy);
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            margin: 6px 0 4px;
+            line-height: 1.2;
+        }
+
+        .cert-certify-text {
+            font-family: 'Lora', serif;
+            font-size: 14px;
+            color: var(--cert-gray);
+            font-style: italic;
+            margin: 10px 0 2px;
+        }
+
+        /* === Student Name === */
+        .cert-student-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 42px;
+            font-weight: 900;
+            color: var(--cert-dark-navy);
+            text-align: center;
+            margin: 4px 0;
+            letter-spacing: 1px;
+            line-height: 1.2;
+        }
+
+        .cert-achieved-text {
+            font-family: 'Lora', serif;
+            font-size: 13px;
+            color: var(--cert-gray);
+            text-align: center;
+            font-style: italic;
+            margin: 4px 0 6px;
+        }
+
+        /* === Test Type Label === */
+        .cert-test-label {
+            text-align: center;
+            margin: 4px 0 12px;
+        }
+
+        .cert-test-label h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 22px;
             font-weight: 700;
-            color: var(--cert-secondary);
-            margin: 5px 0;
+            color: var(--cert-navy);
+            letter-spacing: 1.5px;
         }
 
-        .section-score small {
-            color: #666;
-            font-size: 0.9rem;
+        .cert-test-label h2 sup {
+            font-size: 10px;
+            vertical-align: super;
         }
 
-        .footer {
-            margin-top: 40px;
+        /* === Score + Watermark Area === */
+        .cert-body {
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            gap: 0;
+            flex: 1;
+            position: relative;
+        }
+
+        /* Large "T" watermark on left */
+        .cert-watermark-t {
+            position: absolute;
+            left: -10px;
+            top: -20px;
+            font-family: 'Playfair Display', serif;
+            font-size: 320px;
+            font-weight: 900;
+            color: var(--cert-teal-light);
+            line-height: 1;
+            pointer-events: none;
+            user-select: none;
+            z-index: 1;
+        }
+
+        /* Score Table */
+        .cert-score-area {
+            position: relative;
+            z-index: 2;
+            margin-left: 200px;
+        }
+
+        .cert-score-table {
+            border-collapse: collapse;
+            min-width: 340px;
+        }
+
+        .cert-score-table tr td {
+            padding: 5px 0;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .cert-score-table tr td:first-child {
+            font-family: 'Inter', sans-serif;
+            color: var(--cert-navy);
+            padding-right: 40px;
+        }
+
+        .cert-score-table tr td:first-child .label-bold {
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .cert-score-table tr td:first-child .label-light {
+            font-weight: 400;
+            font-size: 13px;
+            color: var(--cert-gray);
+        }
+
+        .cert-score-table tr td:last-child {
+            font-family: 'Inter', sans-serif;
+            font-weight: 700;
+            font-size: 16px;
+            color: var(--cert-navy);
+            text-align: right;
+            min-width: 50px;
+        }
+
+        .cert-score-table tr.total-row td {
+            border-top: 2px solid var(--cert-navy);
+            padding-top: 8px;
+            margin-top: 4px;
+        }
+
+        .cert-score-table tr.total-row td:first-child .label-bold {
+            font-weight: 800;
+            font-size: 14px;
+        }
+
+        .cert-score-table tr.total-row td:last-child {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--cert-navy);
+        }
+
+        /* === Footer === */
+        .cert-footer {
             display: flex;
             justify-content: space-between;
-            align-items: end;
+            align-items: flex-end;
+            margin-top: auto;
             position: relative;
-            z-index: 2;
+            z-index: 3;
         }
 
-        .date {
-            text-align: left;
-            color: #555;
+        .cert-footer-left {
+            font-family: 'Inter', sans-serif;
+            font-size: 11px;
+            color: #444;
+            line-height: 1.7;
         }
 
-        .signature {
+        .cert-footer-left .footer-label {
+            font-size: 10px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .cert-footer-left .footer-value {
+            font-weight: 600;
+            color: var(--cert-navy);
+            font-size: 12px;
+        }
+
+        .cert-footer-left .footer-institution {
+            text-transform: uppercase;
+            font-weight: 700;
+            font-size: 11px;
+            color: var(--cert-navy);
+        }
+
+        .cert-footer-left .footer-level {
+            display: inline-block;
+            margin-top: 4px;
+            padding: 2px 12px;
+            background: var(--cert-teal);
+            color: #fff;
+            font-weight: 700;
+            font-size: 11px;
+            border-radius: 3px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .cert-footer-right {
             text-align: right;
         }
 
-        .signature-line {
-            border-top: 3px solid var(--cert-primary);
-            width: 200px;
-            margin-top: 40px;
-            padding-top: 10px;
-            color: var(--cert-primary);
+        .cert-footer-program {
+            font-family: 'Lora', serif;
+            font-size: 18px;
             font-weight: 600;
+            font-style: italic;
+            color: var(--cert-navy);
+            letter-spacing: 0.5px;
         }
 
-        .level-badge {
-            background: linear-gradient(135deg, var(--cert-primary), var(--cert-secondary));
-            color: white;
-            padding: 12px 25px;
-            border-radius: 25px;
-            font-weight: 700;
-            display: inline-block;
-            margin: 15px 0;
-            font-size: 1.1rem;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        .cert-footer-program sup {
+            font-size: 8px;
         }
 
+        .cert-footer-disclaimer {
+            font-size: 8px;
+            color: #999;
+            margin-top: 6px;
+            max-width: 220px;
+            line-height: 1.4;
+            text-align: right;
+        }
+
+        /* === Disclaimer Banner === */
+        .cert-practice-notice {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(245, 245, 245, 0.95);
+            padding: 5px 30px;
+            text-align: center;
+            font-size: 8px;
+            color: #999;
+            z-index: 10;
+            border-top: 1px solid #eee;
+            line-height: 1.5;
+        }
+
+        /* === Action Buttons (outside cert) === */
         .actions {
             text-align: center;
-            margin: 30px 0;
-            position: relative;
-            z-index: 2;
+            margin: 30px auto;
+            max-width: 297mm;
         }
 
         .btn {
-            display: inline-block;
-            padding: 15px 30px;
-            border-radius: 25px;
-            font-size: 1.1rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 32px;
+            border-radius: 12px;
+            font-size: 15px;
             font-weight: 600;
             text-decoration: none;
-            margin: 0 10px;
-            transition: all 0.3s ease;
+            margin: 0 8px;
+            transition: all 0.25s ease;
             border: none;
             cursor: pointer;
+            font-family: 'Inter', sans-serif;
         }
 
         .btn-print {
-            background: linear-gradient(135deg, var(--cert-primary), var(--cert-secondary));
+            background: linear-gradient(135deg, var(--cert-navy), var(--cert-blue));
             color: white;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            box-shadow: 0 6px 20px rgba(26, 42, 74, 0.3);
         }
 
         .btn-print:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+            box-shadow: 0 10px 28px rgba(26, 42, 74, 0.4);
         }
 
         .btn-back {
-            background: linear-gradient(135deg, #ffffff, #f8f9fa);
-            color: var(--cert-primary);
-            border: 2px solid var(--cert-primary);
+            background: #fff;
+            color: var(--cert-navy);
+            border: 2px solid #ddd;
         }
 
         .btn-back:hover {
-            background: linear-gradient(135deg, var(--cert-primary), var(--cert-secondary));
-            color: white;
+            border-color: var(--cert-navy);
             transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
         }
 
-        .watermark {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%) rotate(-45deg);
-            font-size: 8rem;
-            color: rgba(0, 0, 0, 0.03);
-            font-weight: 900;
-            z-index: 1;
-            pointer-events: none;
-        }
-
+        /* === Print Styles === */
         @media print {
             body {
                 background: white;
                 padding: 0;
+                margin: 0;
             }
 
-            .certificate {
-                border: 5px solid var(--cert-primary);
+            .certificate-page {
                 box-shadow: none;
-                margin: 0;
-                max-width: none;
+                width: 100%;
+                height: 100vh;
+                page-break-after: always;
             }
 
             .actions {
-                display: none;
+                display: none !important;
+            }
+
+            .cert-practice-notice {
+                display: block !important;
             }
         }
 
-        @media (max-width: 768px) {
-            .certificate {
-                margin: 10px;
-                padding: 20px;
+        /* === Responsive for Screens === */
+        @media (max-width: 900px) {
+            body {
+                padding: 10px;
             }
 
-            .title {
-                font-size: 2rem;
+            .certificate-page {
+                width: 100%;
+                min-height: auto;
+                aspect-ratio: auto;
+                padding-bottom: 30px;
             }
 
-            .student-name {
-                font-size: 1.8rem;
+            .cert-content {
+                padding: 25px 25px 20px;
             }
 
-            .total-score {
-                font-size: 2.5rem;
+            .cert-title {
+                font-size: 20px;
+                letter-spacing: 2px;
             }
 
-            .section-scores {
+            .cert-student-name {
+                font-size: 28px;
+            }
+
+            .cert-watermark-t {
+                font-size: 180px;
+                left: -15px;
+                top: -10px;
+            }
+
+            .cert-score-area {
+                margin-left: 100px;
+            }
+
+            .cert-logo-text {
+                font-size: 20px;
+            }
+
+            .cert-logo-shield {
+                width: 40px;
+                height: 40px;
+                font-size: 11px;
+            }
+
+            .cert-footer {
                 flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
             }
 
-            .footer {
-                flex-direction: column;
-                text-align: center;
+            .cert-footer-right {
+                text-align: left;
             }
 
-            .signature {
-                margin-top: 20px;
+            .cert-footer-disclaimer {
+                text-align: left;
             }
+
+            .btn {
+                padding: 12px 22px;
+                font-size: 14px;
+                margin: 5px;
+            }
+        }
+
+        @media (max-width: 500px) {
+            .cert-score-area {
+                margin-left: 30px;
+            }
+
+            .cert-watermark-t {
+                font-size: 140px;
+            }
+
+            .cert-student-name {
+                font-size: 22px;
+            }
+
+            .cert-score-table {
+                min-width: auto;
+            }
+
+            .cert-score-table tr td:first-child {
+                padding-right: 20px;
+            }
+        }
+
+        /* === Landscape Print Setup === */
+        @page {
+            size: A4 landscape;
+            margin: 0;
         }
     </style>
 </head>
 
 <body>
-    <div class="certificate">
-        <div class="watermark">TOEFL ITP</div>
+    <div class="certificate-page">
+        <!-- Ornamental Borders -->
+        <div class="cert-border-outer"></div>
+        <div class="cert-border-inner"></div>
 
-        <div class="header">
-            <div class="logo">
-                <i class="fas fa-graduation-cap"></i>
+        <!-- Main Content -->
+        <div class="cert-content">
+            <!-- Header: Logo Area -->
+            <div class="cert-header">
+                <div class="cert-logo-row">
+                    <div class="cert-logo-shield"><i class="fas fa-graduation-cap"></i></div>
+                    <div class="cert-logo-text"><?php echo htmlspecialchars($website_title); ?></div>
+                </div>
+
+                <div class="cert-title">Practice Score Report</div>
+
+                <div class="cert-certify-text">This is to acknowledge that</div>
             </div>
-            <div class="title"><?php echo $cert_settings['cert_title']; ?></div>
-            <div class="subtitle">
-                <?php echo $cert_settings['cert_subtitle']; ?>
+
+            <!-- Student Name -->
+            <div class="cert-student-name"><?php echo htmlspecialchars($result['full_name']); ?></div>
+
+            <div class="cert-achieved-text">has completed a practice assessment with the following result</div>
+
+            <!-- Test Type -->
+            <div class="cert-test-label">
+                <h2>ITP-Style Practice Test</h2>
             </div>
-        </div>
 
-        <div class="content">
-            <?php echo $body_text; ?>
+            <!-- Body: Watermark + Metric -->
+            <div class="cert-body">
+                <!-- Large T watermark -->
+                <div class="cert-watermark-t">T</div>
 
-            <div class="score-section">
-                <div class="total-score"><?php echo $practice_metric; ?><span style="font-size:1.2rem;font-weight:400;"> / 90</span></div>
-                <div class="score-label">Practice Metric</div>
-
-                <div style="margin-top:15px;">
-                    <span class="level-badge"><i class="fas fa-award me-2"></i><?php echo $level; ?> Level</span>
+                <!-- Practice Metric Display -->
+                <div class="cert-score-area">
+                    <table class="cert-score-table">
+                        <tr>
+                            <td>
+                                <span class="label-bold">Practice Metric</span>
+                            </td>
+                            <td><?php echo $practice_metric; ?><span style="font-size:13px;font-weight:400;color:#666;"> / 90</span></td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="label-light">Level</span>
+                            </td>
+                            <td><?php echo $level; ?></td>
+                        </tr>
+                    </table>
                 </div>
             </div>
 
-            <div class="achievement" style="font-size: 0.9rem; color: #666; margin-top: 20px;">
-                <small>This is a practice assessment metric, not a TOEFL ITP score. It does not represent or substitute for an official ETS TOEFL ITP score report.</small>
-            </div>
-        </div>
+            <!-- Footer -->
+            <div class="cert-footer">
+                <div class="cert-footer-left">
+                    <div class="footer-label">Issued by:</div>
+                    <div class="footer-institution">
+                        <?php echo htmlspecialchars($cert_settings['cert_institution'] ?? $cert_settings['cert_signature_name']); ?>
+                    </div>
+                    <div><span class="footer-label">Location: </span><span
+                            class="footer-value"><?php echo htmlspecialchars($cert_settings['cert_location'] ?? 'Indonesia'); ?></span>
+                    </div>
+                    <div><span class="footer-label">Date: </span><span
+                            class="footer-value"><?php echo $cert_date; ?></span></div>
+                    <div class="footer-level"><?php echo $level_label; ?></div>
+                </div>
 
-        <div class="footer" style="flex-wrap: wrap; gap: 10px;">
-            <div class="date">
-                <strong><i class="fas fa-calendar me-1"></i>Assessment Date:</strong><br>
-                <?php echo date('F j, Y', strtotime($result['completed_at'])); ?><br><br>
-                <strong><i class="fas fa-id-card me-1"></i>Session ID:</strong><br>
-                <code><?php echo $result['test_session']; ?></code><br><br>
-                <strong><i class="fas fa-user me-1"></i>Student ID:</strong><br>
-                <?php echo htmlspecialchars($result['username']); ?>
-            </div>
-
-            <div class="signature">
-                <div class="signature-line">
-                    <strong><?php echo htmlspecialchars($cert_settings['cert_signature_name']); ?></strong><br>
-                    <small><?php echo htmlspecialchars($cert_settings['cert_signature_title']); ?></small><br>
-                    <small><?php echo htmlspecialchars($website_title); ?></small>
+                <div class="cert-footer-right">
+                    <div style="display:flex;align-items:center;gap:10px;justify-content:flex-end;">
+                        <img src="<?php echo $qr_url; ?>" alt="Verify" width="70" height="70" style="border-radius:4px;border:1px solid #e2e8f0;">
+                        <div>
+                            <div class="cert-footer-program"><?php echo htmlspecialchars($website_title); ?></div>
+                            <div style="font-size:8px;color:#94a3b8;margin-top:2px;">Scan to verify</div>
+                        </div>
+                    </div>
+                    <div class="cert-footer-disclaimer">
+                        Practice assessment — for self-evaluation only.<br>
+                        This is not an official score report from ETS.
+                    </div>
                 </div>
             </div>
+
+            <!-- Practice Notice -->
+            <div class="cert-practice-notice">
+                <i class="fas fa-info-circle"></i>
+                This is a <strong>practice/simulation</strong> score report for self-evaluation purposes only.
+                It is <strong>not</strong> an official TOEFL&reg; ITP score report and is not issued, endorsed, or approved by ETS.
+                TOEFL&reg; is a registered trademark of Educational Testing Service (ETS). All content is original practice material.
+            </div>
         </div>
 
-        <div style="text-align: center; margin: 15px 0; padding: 10px 20px; background: #f8f9fa; border-radius: 8px; position: relative; z-index: 2;">
-            <small style="color: #888; font-size: 0.72rem; line-height: 1.5;">
-                <i class="fas fa-info-circle me-1"></i> 
-                This is a <strong>practice/simulation</strong> certificate. It is <strong>not</strong> an official TOEFL ITP score report and is not endorsed or approved by ETS. 
-                TOEFL&reg; is a registered trademark of ETS. All test items are original simulations for educational purposes.
-            </small>
-        </div>
-    </div>
-
-    <?php if (!$preview_mode): ?>
-        <div class="actions">
-            <button onclick="window.print()" class="btn btn-print">
-                <i class="fas fa-print me-2"></i>Print Certificate
-            </button>
-            <a href="index.php" class="btn btn-back">
-                <i class="fas fa-home me-2"></i>Back to Dashboard
+        <?php if (!$preview_mode && !$public_access): ?>
+            <div class="actions">
+                <button onclick="window.print()" class="btn btn-print">
+                    <i class="fas fa-print"></i> Print Certificate
+                </button>
+                <!-- <a href="index.php" class="btn btn-back">
+                <i class="fas fa-home"></i> Dashboard
             </a>
             <a href="result.php?type=exam&session=<?php echo urlencode($result['test_session']); ?>" class="btn btn-back">
-                <i class="fas fa-chart-line me-2"></i>View Results
-            </a>
-        </div>
+                <i class="fas fa-chart-line"></i> View Results
+            </a> -->
+            </div>
 
-        <script>
-            // Auto-print functionality (optional)
-            document.addEventListener('DOMContentLoaded', function () {
-                // Uncomment the line below if you want auto-print
-                window.print();
-            });
-        </script>
-    <?php endif; ?>
+            <script>
+                // Auto-print functionality (optional)
+                document.addEventListener('DOMContentLoaded', function () {
+                    // Uncomment the line below if you want auto-print
+                    window.print();
+                });
+            </script>
+        <?php endif; ?>
 
 </body>
 

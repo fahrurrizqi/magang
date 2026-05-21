@@ -1111,11 +1111,13 @@ if (!function_exists('getScoreLevel')) {
     {
         if ($score >= 600)
             return ['Advanced', 'C1'];
+        if ($score >= 550)
+            return ['Good', 'B2'];
         if ($score >= 500)
-            return ['Intermediate', 'B2'];
-        if ($score >= 400)
-            return ['Basic', 'B1'];
-        return ['Novice', 'A2'];
+            return ['Fair', 'B2'];
+        if ($score >= 450)
+            return ['Limited', 'B1'];
+        return ['Elementary', 'A2'];
     }
 }
 if (!function_exists('getWebsiteTitle')) {
