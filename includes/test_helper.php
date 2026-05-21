@@ -1098,6 +1098,14 @@ if (!function_exists('calculateTotalScore')) {
         return round(($l + $s + $r) * 10 / 3);
     }
 }
+if (!function_exists('calculatePracticeMetric')) {
+    function calculatePracticeMetric($total_score_toefl)
+    {
+        $min = 217;
+        $max = 677;
+        return max(1, min(90, round(($total_score_toefl - $min) / ($max - $min) * 89 + 1)));
+    }
+}
 if (!function_exists('getScoreLevel')) {
     function getScoreLevel($score)
     {
@@ -1169,9 +1177,6 @@ if (!function_exists('isNewAudio')) {
 // ===== SPACED REPETITION FUNCTIONS =====
 
 if (!function_exists('recordWrongAnswers')) {
-    /**
-     * After test completion, scan all wrong answers and insert into user_weak_questions
-     */
     function recordWrongAnswers($user_id, $test_session)
     {
         global $conn;
@@ -1194,10 +1199,21 @@ if (!function_exists('recordWrongAnswers')) {
             $wrong = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
             $stmt->close();
 
+            if (empty($wrong)) continue;
+
+            $values = [];
+            $params = [];
+            $types = '';
             foreach ($wrong as $w) {
-                $ins = $conn->prepare("
-                    INSERT INTO user_weak_questions (user_id, question_id, section, times_wrong, last_seen_at, next_review_at)
-                    VALUES (?, ?, ?, 1, NOW(), DATE_ADD(NOW(), INTERVAL 1 DAY))
+                $values[] = "(?, ?, ?, 1, NOW(), DATE_ADD(NOW(), INTERVAL 1 DAY))";
+                $params[] = $user_id;
+                $params[] = $w['id_soal'];
+                $params[] = $section;
+                $types .= 'iis';
+            }
+
+            $sql = "INSERT INTO user_weak_questions (user_id, question_id, section, times_wrong, last_seen_at, next_review_at)
+                    VALUES " . implode(', ', $values) . "
                     ON DUPLICATE KEY UPDATE 
                         times_wrong = times_wrong + 1,
                         last_seen_at = NOW(),
@@ -1207,12 +1223,12 @@ if (!function_exists('recordWrongAnswers')) {
                             WHEN 2 THEN DATE_ADD(NOW(), INTERVAL 7 DAY)
                             ELSE DATE_ADD(NOW(), INTERVAL 14 DAY)
                         END,
-                        mastery_level = GREATEST(0, mastery_level - 1)
-                ");
-                $ins->bind_param("iis", $user_id, $w['id_soal'], $section);
-                $ins->execute();
-                $ins->close();
-            }
+                        mastery_level = GREATEST(0, mastery_level - 1)";
+
+            $stmt = $conn->prepare($sql);
+            $stmt->bind_param($types, ...$params);
+            $stmt->execute();
+            $stmt->close();
         }
     }
 }

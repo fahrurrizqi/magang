@@ -254,163 +254,101 @@ if ($test_type == 'trial') {
     <link href="../includes/tg-theme.css" rel="stylesheet">
     <?php include __DIR__ . "/../includes/theme_loader.php"; ?>
     <style>
-        /* Specific Result Page Overrides */
-        body {
-            background-color: var(--background);
-            padding-bottom: 3rem;
-        }
+        /* ===== RESULT PAGE — Professional Design ===== */
+        body { padding-bottom: 0; }
+        .r-container { max-width: 960px; margin: 0 auto; padding: 0 1.5rem; }
 
-        .container {
-            max-width: 1000px;
-            margin: 0 auto;
-            padding: 2rem;
-        }
+        /* --- Header --- */
+        .r-header { text-align: center; padding: 5rem 0 2.5rem; }
+        .r-header h1 { font-size: 1.75rem; font-weight: 800; color: var(--tg-text); margin: 0 0 0.5rem; }
+        .r-session-tag { display: inline-flex; align-items: center; gap: 0.5rem; background: var(--tg-surface); border: 1px solid var(--tg-border); border-radius: var(--tg-radius-pill); padding: 0.35rem 1rem; font-size: 0.8rem; color: var(--tg-text-muted); font-weight: 500; }
+        .r-session-tag i { font-size: 0.7rem; }
 
-        .header {
-            text-align: center;
-            margin-bottom: 3rem;
-        }
+        /* --- Score Hero Card --- */
+        .r-score-hero { background: var(--tg-surface); border: 1px solid var(--tg-border); border-radius: 20px; overflow: hidden; display: flex; margin-bottom: 2rem; box-shadow: 0 4px 24px rgba(30,64,175,0.06); }
+        .r-score-left { background: linear-gradient(160deg, #0f2557 0%, #1e40af 50%, #3b82f6 100%); color: #fff; padding: 2.5rem 2rem; width: 38%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; position: relative; overflow: hidden; }
+        .r-score-left::before { content: ''; position: absolute; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,0.04); top: -60px; right: -60px; }
+        .r-score-left::after { content: ''; position: absolute; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,0.03); bottom: -30px; left: -30px; }
+        .r-score-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; font-weight: 600; opacity: 0.85; margin-bottom: 0.75rem; }
+        .r-big-score { font-size: 4.5rem; font-weight: 800; line-height: 1; letter-spacing: -3px; margin-bottom: 1rem; position: relative; z-index: 1; }
+        .r-level-badge { background: rgba(255,255,255,0.15); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.2); padding: 0.4rem 1.15rem; border-radius: var(--tg-radius-pill); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.3px; }
 
-        .score-card-main {
-            background: white;
-            border-radius: 24px;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-            overflow: hidden;
-            display: flex;
-            margin-bottom: 3rem;
-            border: 1px solid var(--border);
-        }
+        .r-score-right { padding: 2rem 2.5rem; width: 62%; display: flex; flex-direction: column; justify-content: center; gap: 0; }
+        .r-section-item { display: flex; align-items: center; justify-content: space-between; padding: 1.1rem 0; border-bottom: 1px solid #f1f5f9; }
+        .r-section-item:last-child { border-bottom: none; }
+        .r-section-meta { display: flex; align-items: center; gap: 0.85rem; }
+        .r-sec-icon { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; flex-shrink: 0; }
+        .r-sec-icon.listening { background: #dbeafe; color: #1e40af; }
+        .r-sec-icon.structure { background: #fef3c7; color: #b45309; }
+        .r-sec-icon.reading { background: #dcfce7; color: #16a34a; }
+        .r-sec-name { font-weight: 600; font-size: 0.92rem; color: var(--tg-text); }
+        .r-sec-score { font-size: 1.5rem; font-weight: 800; color: var(--tg-text); letter-spacing: -0.5px; }
 
-        .score-left {
-            background: linear-gradient(135deg, #1e40af, #2563eb);
-            color: white;
-            padding: 3rem;
-            width: 40%;
-            text-align: center;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-        }
+        /* --- Analysis Section --- */
+        .r-analysis-header { display: flex; align-items: center; gap: 0.65rem; margin-bottom: 1.5rem; margin-top: 0.5rem; }
+        .r-analysis-header h2 { font-size: 1.2rem; font-weight: 700; margin: 0; color: var(--tg-text); }
+        .r-analysis-header .r-h-icon { width: 32px; height: 32px; border-radius: 10px; background: var(--tg-blue); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; }
 
-        .big-score {
-            font-size: 5rem;
-            font-weight: 800;
-            line-height: 1;
-            margin: 1rem 0;
-            font-family: 'Inter', sans-serif;
-            letter-spacing: -2px;
-        }
+        .r-analysis-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 2rem; }
+        .r-card { background: var(--tg-surface); border: 1px solid var(--tg-border); border-radius: var(--tg-radius); padding: 1.75rem; transition: box-shadow 0.25s; }
+        .r-card:hover { box-shadow: var(--tg-shadow-md); }
+        .r-card-title { font-size: 0.95rem; font-weight: 700; color: var(--tg-text); display: flex; align-items: center; gap: 0.6rem; margin-bottom: 1.25rem; }
+        .r-card-title i { font-size: 1.1rem; }
 
-        .score-right {
-            padding: 3rem;
-            width: 60%;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-        }
+        /* Section analysis items */
+        .r-sec-analysis { margin-bottom: 1.25rem; padding-bottom: 1.25rem; border-bottom: 1px solid #f1f5f9; }
+        .r-sec-analysis:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+        .r-sec-analysis-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.6rem; }
+        .r-sec-analysis-label { font-weight: 700; font-size: 0.88rem; display: flex; align-items: center; gap: 0.4rem; }
+        .r-pct-badge { font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: var(--tg-radius-pill); }
+        .r-pct-badge.danger { background: #fee2e2; color: #dc2626; }
+        .r-pct-badge.warning { background: #fef3c7; color: #92400e; }
+        .r-pct-badge.success { background: #dcfce7; color: #16a34a; }
+        .r-progress-track { width: 100%; height: 6px; background: #f1f5f9; border-radius: 3px; overflow: hidden; margin-bottom: 0.5rem; }
+        .r-progress-fill { height: 100%; border-radius: 3px; transition: width 1s ease; }
+        .r-progress-fill.danger { background: linear-gradient(90deg, #ef4444, #f87171); }
+        .r-progress-fill.warning { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+        .r-progress-fill.success { background: linear-gradient(90deg, #22c55e, #4ade80); }
+        .r-focus-area { font-size: 0.78rem; color: var(--tg-text-muted); }
+        .r-focus-area span { color: var(--tg-text); font-weight: 600; }
 
-        .section-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 1rem 0;
-            border-bottom: 1px solid var(--border);
-        }
+        /* Recommendations */
+        .r-rec-list { list-style: none; padding: 0; margin: 0; }
+        .r-rec-item { padding: 0.85rem 1rem; background: #f8fafc; border-radius: 12px; margin-bottom: 0.6rem; font-size: 0.85rem; line-height: 1.6; color: var(--tg-text); border-left: 3px solid var(--tg-blue); }
+        .r-rec-item:last-child { margin-bottom: 0; }
+        .r-rec-item strong { color: var(--tg-blue); }
+        .r-no-rec { text-align: center; padding: 1.5rem; color: var(--tg-text-muted); font-size: 0.88rem; }
+        .r-no-rec i { display: block; font-size: 1.5rem; margin-bottom: 0.5rem; color: #22c55e; }
 
-        .section-row:last-child {
-            border-bottom: none;
-        }
+        /* --- Action Buttons --- */
+        .r-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 2rem; }
+        .r-btn { display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.85rem 1rem; border-radius: 12px; font-size: 0.88rem; font-weight: 600; text-decoration: none; border: 1.5px solid var(--tg-border); background: var(--tg-surface); color: var(--tg-text); transition: all 0.2s; cursor: pointer; }
+        .r-btn:hover { transform: translateY(-2px); box-shadow: var(--tg-shadow-md); }
+        .r-btn i { font-size: 0.85rem; }
+        .r-btn.primary { background: var(--tg-blue); color: #fff; border-color: var(--tg-blue); }
+        .r-btn.primary:hover { background: var(--tg-blue-hover); box-shadow: 0 6px 20px rgba(30,64,175,0.25); }
+        .r-btn.review { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+        .r-btn.review:hover { background: #dbeafe; border-color: #93c5fd; }
+        .r-btn.cert { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+        .r-btn.cert:hover { background: #ffedd5; border-color: #fdba74; }
+        .r-btn.practice { background: #f0fdf4; color: #166534; border-color: #86efac; }
+        .r-btn.practice:hover { background: #dcfce7; border-color: #4ade80; }
+        .r-btn.full-width { grid-column: 1 / -1; }
 
-        .section-name {
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-            color: var(--text-main);
-        }
+        /* --- Disclaimer --- */
+        .r-disclaimer { text-align: center; padding: 1.5rem 0 2rem; font-size: 0.78rem; color: var(--tg-text-muted); line-height: 1.7; max-width: 700px; margin: 0 auto; }
 
-        .section-score {
-            font-weight: 700;
-            color: var(--primary);
-            font-size: 1.25rem;
-        }
-
-        .result-badge {
-            background: rgba(255, 255, 255, 0.2);
-            padding: 0.5rem 1rem;
-            border-radius: 20px;
-            font-size: 0.9rem;
-            font-weight: 600;
-            letter-spacing: 0.5px;
-        }
-
-        /* Analysis Grid */
-        .analysis-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 2rem;
-        }
-
-        .analysis-card {
-            background: white;
-            border-radius: 16px;
-            padding: 2rem;
-            border: 1px solid var(--border);
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-            height: 100%;
-        }
-
-        .card-title {
-            font-size: 1.1rem;
-            font-weight: 700;
-            margin-bottom: 1.5rem;
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            color: var(--text-main);
-        }
-
-        .weakness-item {
-            background: #fef2f2;
-            border-left: 4px solid #ef4444;
-            padding: 1rem;
-            border-radius: 0 8px 8px 0;
-            margin-bottom: 1rem;
-        }
-
-        .weakness-header {
-            color: #b91c1c;
-            font-weight: 700;
-            margin-bottom: 0.25rem;
-            font-size: 0.95rem;
-        }
-
-        .study-tip {
-            font-size: 0.9rem;
-            color: #4b5563;
-        }
-
-        .btn-action {
-            display: block;
-            width: 100%;
-            padding: 1rem;
-            background: #f8fafc;
-            border: 2px solid var(--border);
-            border-radius: 12px;
-            text-align: center;
-            font-weight: 600;
-            margin-top: 1.5rem;
-            cursor: pointer;
-            text-decoration: none;
-            color: var(--text-main);
-            transition: all 0.2s;
-        }
-
-        .btn-action:hover {
-            border-color: var(--primary);
-            color: var(--primary);
-            background: white;
+        /* --- Responsive --- */
+        @media (max-width: 768px) {
+            .r-score-hero { flex-direction: column; }
+            .r-score-left { width: 100%; padding: 2rem 1.5rem; }
+            .r-big-score { font-size: 3.5rem; }
+            .r-score-right { width: 100%; padding: 1.25rem 1.5rem; }
+            .r-analysis-grid { grid-template-columns: 1fr; }
+            .r-actions { grid-template-columns: 1fr; }
+            .r-btn.full-width { grid-column: 1; }
+            .r-header { padding: 4.5rem 0 1.5rem; }
+            .r-header h1 { font-size: 1.35rem; }
         }
     </style>
 </head>
@@ -447,169 +385,151 @@ if ($test_type == 'trial') {
         </div>
     </nav>
 
-    <div class="container">
+    <div class="r-container">
 
-        <div class="header" style="margin-top: 40px;">
-            <h1 class="h2 mb-2">
-                <?php echo $test_type == 'trial' ? 'Practice Test Results' : 'Simulation Results'; ?>
-            </h1>
-            <p class="text-muted">
-                Session ID: #<?php echo substr($test_session, -6); ?> • <?php echo date('F j, Y'); ?>
-            </p>
+        <!-- Header -->
+        <div class="r-header">
+            <h1><?php echo $test_type == 'trial' ? 'Practice Test Results' : 'Simulation Results'; ?></h1>
+            <div class="r-session-tag">
+                <i class="fas fa-fingerprint"></i>
+                #<?php echo substr($test_session, -6); ?> <i class="fas fa-circle" style="font-size:3px;color:#cbd5e1"></i> <?php echo date('F j, Y'); ?>
+            </div>
         </div>
 
-        <div class="score-card-main">
-            <div class="score-left">
-                <div
-                    style="font-size: 1rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.5rem; opacity: 0.9;">
+        <!-- Score Hero -->
+        <div class="r-score-hero">
+            <div class="r-score-left">
+                <div class="r-score-label">
                     <?php echo ($test_type == 'trial' && $trial_section) ? ucfirst($trial_section) . ' Score' : 'Total Score'; ?>
                 </div>
-                <div class="big-score"><?php echo $total_score; ?></div>
-                <div class="result-badge">
-                    <?php echo $level[0]; ?> Level • Predictive Score
-                </div>
+                <div class="r-big-score"><?php echo $total_score; ?></div>
+                <div class="r-level-badge"><?php echo $level[0]; ?> Level &bull; Predictive Score</div>
             </div>
-            <div class="score-right">
+            <div class="r-score-right">
                 <?php if (!empty($listening_score)): ?>
-                    <div class="section-row">
-                        <div class="section-name">
-                            <i class="fas fa-headphones text-primary" style="width: 28px;"></i>
-                            Listening Comprehension
-                        </div>
-                        <div class="section-score"><?php echo $listening_score; ?></div>
+                <div class="r-section-item">
+                    <div class="r-section-meta">
+                        <div class="r-sec-icon listening"><i class="fas fa-headphones"></i></div>
+                        <div class="r-sec-name">Listening Comprehension</div>
                     </div>
+                    <div class="r-sec-score"><?php echo $listening_score; ?></div>
+                </div>
                 <?php endif; ?>
-
                 <?php if (!empty($structure_score)): ?>
-                    <div class="section-row">
-                        <div class="section-name">
-                            <i class="fas fa-pencil-alt text-warning" style="width: 28px; color: #f59e0b;"></i>
-                            Structure & Written
-                        </div>
-                        <div class="section-score"><?php echo $structure_score; ?></div>
+                <div class="r-section-item">
+                    <div class="r-section-meta">
+                        <div class="r-sec-icon structure"><i class="fas fa-pencil-alt"></i></div>
+                        <div class="r-sec-name">Structure &amp; Written</div>
                     </div>
+                    <div class="r-sec-score"><?php echo $structure_score; ?></div>
+                </div>
                 <?php endif; ?>
-
                 <?php if (!empty($reading_score)): ?>
-                    <div class="section-row">
-                        <div class="section-name">
-                            <i class="fas fa-book-open text-success" style="width: 28px; color: #10b981;"></i>
-                            Reading Comprehension
-                        </div>
-                        <div class="section-score"><?php echo $reading_score; ?></div>
+                <div class="r-section-item">
+                    <div class="r-section-meta">
+                        <div class="r-sec-icon reading"><i class="fas fa-book-open"></i></div>
+                        <div class="r-sec-name">Reading Comprehension</div>
                     </div>
+                    <div class="r-sec-score"><?php echo $reading_score; ?></div>
+                </div>
                 <?php endif; ?>
             </div>
         </div>
 
-        <?php if ($test_type == 'trial' || $test_type == 'exam'): // Show analysis for both ?>
-            <h2 class="h4 mb-4 font-weight-bold">Strength & Weakness Analysis</h2>
+        <?php if ($test_type == 'trial' || $test_type == 'exam'): ?>
 
-            <div class="analysis-grid">
-                <!-- Weakness Card -->
-                <div class="analysis-card">
-                    <div class="card-title">
-                        <i class="fas fa-chart-pie text-primary" style="font-size: 1.5rem;"></i>
-                        Section Analysis
-                    </div>
+        <!-- Analysis Header -->
+        <div class="r-analysis-header">
+            <div class="r-h-icon"><i class="fas fa-chart-bar"></i></div>
+            <h2>Strength &amp; Weakness Analysis</h2>
+        </div>
 
-                    <?php
-                    $sections_map = ['listening' => 'Listening', 'structure' => 'Structure', 'reading' => 'Reading'];
-                    foreach ($sections_map as $sec_key => $sec_label):
-                        $status_data = $analysis['section_status'][$sec_key] ?? ['percentage_correct' => 0, 'top_weakness' => null];
-                        $pct = $status_data['percentage_correct'];
-                        $top_weakness = $status_data['top_weakness'];
-
-                        // fallback logic: if score low but no weakness details (missing tags), show generic advice
-                        if ($pct < 50 && empty($top_weakness)) {
-                            $top_weakness = "General Practice Needed";
-                        }
-
-                        $color_class = 'text-success';
-                        $icon = 'fa-check-circle';
-                        $bg_class = 'bg-success-subtle';
-
-                        if ($pct < 40) {
-                            $color_class = 'text-danger';
-                            $icon = 'fa-exclamation-circle';
-                            $bg_class = 'bg-danger-subtle';
-                        } elseif ($pct < 60) {
-                            $color_class = 'text-warning';
-                            $icon = 'fa-minus-circle';
-                            $bg_class = 'bg-warning-subtle';
-                        }
-                        ?>
-                        <div class="mb-4 pb-3 border-bottom last-no-border">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <h6 class="mb-0 font-weight-bold <?php echo $color_class; ?>">
-                                    <i class="fas <?php echo $icon; ?> me-2"></i> <?php echo $sec_label; ?>
-                                </h6>
-                                <span class="badge <?php echo $bg_class; ?> text-dark border"><?php echo $pct; ?>%</span>
-                            </div>
-
-                            <div class="ms-4">
-                                <?php if ($top_weakness): ?>
-                                    <div class="text-xs text-muted mb-1 text-uppercase font-weight-bold"
-                                        style="letter-spacing: 0.5px; font-size: 0.75rem;">Focus Area</div>
-                                    <div class="font-weight-bold text-dark">
-                                        <?php echo $top_weakness; ?>
-                                    </div>
-                                <?php else: ?>
-                                    <div class="text-muted small">No significant weakness detected. Keep it up!</div>
-                                <?php endif; ?>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-
+        <div class="r-analysis-grid">
+            <!-- Section Analysis Card -->
+            <div class="r-card">
+                <div class="r-card-title">
+                    <i class="fas fa-chart-pie" style="color: var(--tg-blue)"></i> Section Analysis
                 </div>
-
-                <!-- Recommendations Card -->
-                <div class="analysis-card">
-                    <div class="card-title">
-                        <i class="fas fa-lightbulb text-warning" style="font-size: 1.5rem; color: #f59e0b;"></i>
-                        What to Study Next
+                <?php
+                $sections_map = ['listening' => 'Listening', 'structure' => 'Structure', 'reading' => 'Reading'];
+                $sec_icons = ['listening' => 'fa-headphones', 'structure' => 'fa-pencil-alt', 'reading' => 'fa-book-open'];
+                foreach ($sections_map as $sec_key => $sec_label):
+                    $status_data = $analysis['section_status'][$sec_key] ?? ['percentage_correct' => 0, 'top_weakness' => null];
+                    $pct = $status_data['percentage_correct'];
+                    $top_weakness = $status_data['top_weakness'];
+                    if ($pct < 50 && empty($top_weakness)) { $top_weakness = "General Practice Needed"; }
+                    $level_class = ($pct < 40) ? 'danger' : (($pct < 60) ? 'warning' : 'success');
+                ?>
+                <div class="r-sec-analysis">
+                    <div class="r-sec-analysis-header">
+                        <div class="r-sec-analysis-label">
+                            <i class="fas <?php echo $sec_icons[$sec_key]; ?>" style="opacity:0.6"></i>
+                            <?php echo $sec_label; ?>
+                        </div>
+                        <span class="r-pct-badge <?php echo $level_class; ?>"><?php echo $pct; ?>%</span>
                     </div>
-
-                    <?php if (empty($analysis['recommendations'])): ?>
-                        <p class="text-muted">Continue practicing to maintain your high score!</p>
+                    <div class="r-progress-track">
+                        <div class="r-progress-fill <?php echo $level_class; ?>" style="width:<?php echo max($pct, 2); ?>%"></div>
+                    </div>
+                    <?php if ($top_weakness): ?>
+                        <div class="r-focus-area">Focus: <span><?php echo $top_weakness; ?></span></div>
                     <?php else: ?>
-                        <ul style="padding-left: 1.25rem; color: var(--text-main); line-height: 1.7;">
-                            <?php foreach ($analysis['recommendations'] as $rec): ?>
-                                <li class="mb-3">
-                                    <strong><?php echo explode(':', $rec['type'])[0]; ?>:</strong>
-                                    <?php echo $rec['tip']; ?>
-                                </li>
-                            <?php endforeach; ?>
-                        </ul>
+                        <div class="r-focus-area" style="color:#16a34a"><i class="fas fa-check-circle" style="margin-right:4px"></i> Strong performance</div>
                     <?php endif; ?>
-
-                    <div style="display:flex; flex-direction:column; gap:0.75rem; margin-top:1.5rem;">
-                        <!-- Review & Practice Buttons -->
-                        <?php if ($test_session): ?>
-                        <a href="review.php?session=<?php echo urlencode($test_session); ?>&section=listening" 
-                           class="btn-action text-center font-weight-bold" 
-                           style="padding:1rem; border-radius:12px; text-decoration:none; background:#eff6ff; color:#1e40af; border:2px solid #bfdbfe;">
-                            <i class="fas fa-search me-2"></i> Review Answers
-                        </a>
-                        <a href="practice.php" 
-                           class="btn-action text-center font-weight-bold" 
-                           style="padding:1rem; border-radius:12px; text-decoration:none; background:#f0fdf4; color:#166534; border:2px solid #86efac;">
-                            <i class="fas fa-brain me-2"></i> Practice Weak Areas
-                        </a>
-                        <?php endif; ?>
-                        <div class="d-flex gap-3">
-                            <a href="index.php" class="btn-action flex-grow-1 text-center font-weight-bold" style="background: #f1f5f9; color: #475569; padding: 1rem; border-radius: 12px; text-decoration: none;">
-                                <i class="fas fa-arrow-left me-2"></i> Dashboard
-                            </a>
-                            <a href="<?php echo htmlspecialchars($retake_url); ?>" class="btn-action flex-grow-1 text-center font-weight-bold" style="padding: 1rem; border-radius: 12px; text-decoration: none; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);">
-                                <i class="fas fa-redo-alt me-2"></i> Retake Test
-                            </a>
-                        </div>
-                    </div>
                 </div>
+                <?php endforeach; ?>
             </div>
+
+            <!-- Recommendations Card -->
+            <div class="r-card">
+                <div class="r-card-title">
+                    <i class="fas fa-lightbulb" style="color:#f59e0b"></i> What to Study Next
+                </div>
+                <?php if (empty($analysis['recommendations'])): ?>
+                    <div class="r-no-rec">
+                        <i class="fas fa-check-circle"></i>
+                        Great job! Continue practicing to maintain your score.
+                    </div>
+                <?php else: ?>
+                    <ul class="r-rec-list">
+                        <?php foreach ($analysis['recommendations'] as $rec): ?>
+                        <li class="r-rec-item">
+                            <strong><?php echo explode(':', $rec['type'])[0]; ?>:</strong>
+                            <?php echo $rec['tip']; ?>
+                        </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="r-actions">
+            <?php if ($test_session): ?>
+            <a href="review.php?session=<?php echo urlencode($test_session); ?>&section=listening" class="r-btn review">
+                <i class="fas fa-search"></i> Review Answers
+            </a>
+            <a href="export_pdf.php?session=<?php echo urlencode($test_session); ?>" class="r-btn cert">
+                <i class="fas fa-certificate"></i> Download Certificate
+            </a>
+            <a href="practice.php" class="r-btn practice full-width">
+                <i class="fas fa-brain"></i> Practice Weak Areas
+            </a>
+            <?php endif; ?>
+            <a href="index.php" class="r-btn">
+                <i class="fas fa-arrow-left"></i> Dashboard
+            </a>
+            <a href="<?php echo htmlspecialchars($retake_url); ?>" class="r-btn primary">
+                <i class="fas fa-redo-alt"></i> Retake Test
+            </a>
+        </div>
+
         <?php endif; ?>
 
+        <!-- Disclaimer -->
+        <div class="r-disclaimer">
+            <?php echo getComplianceDisclaimerHTML(); ?>
+        </div>
     </div>
 
 

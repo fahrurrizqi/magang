@@ -345,11 +345,13 @@ function getScoreLevel($score)
             border-radius: 999px;
             min-width: 52px;
         }
+        .score-pill.advanced { background: #dcfce7; color: #16a34a; }
         .score-pill.excellent { background: #dcfce7; color: #16a34a; }
         .score-pill.good { background: #dbeafe; color: #2563eb; }
         .score-pill.fair { background: #fef3c7; color: #d97706; }
         .score-pill.limited { background: #e0f2fe; color: #0284c7; }
         .score-pill.weak { background: #fee2e2; color: #dc2626; }
+        .score-pill.elementary { background: #fee2e2; color: #dc2626; }
 
         .level-badge {
             font-size: 0.7rem;
@@ -513,7 +515,7 @@ function getScoreLevel($score)
                         Score Distribution
                     </div>
                     <div class="dist-item">
-                        <span class="dist-label" style="color: #16a34a;">Excellent</span>
+                        <span class="dist-label" style="color: #16a34a;">Advanced</span>
                         <span class="dist-range">600-677</span>
                         <div class="dist-bar-wrap"><div class="dist-bar" style="width: <?php echo round(($score_distribution['excellent'] / $total_for_dist) * 100); ?>%; background: #22c55e;"></div></div>
                         <span class="dist-count"><?php echo $score_distribution['excellent'] ?? 0; ?></span>
@@ -561,11 +563,11 @@ function getScoreLevel($score)
                             <label class="form-label">Score Level</label>
                             <select name="filter_score" class="form-select">
                                 <option value="">All Levels</option>
-                                <option value="excellent" <?php echo $filter_score == 'excellent' ? 'selected' : ''; ?>>Excellent (600+)</option>
-                                <option value="good" <?php echo $filter_score == 'good' ? 'selected' : ''; ?>>Good (550-599)</option>
-                                <option value="fair" <?php echo $filter_score == 'fair' ? 'selected' : ''; ?>>Fair (500-549)</option>
-                                <option value="limited" <?php echo $filter_score == 'limited' ? 'selected' : ''; ?>>Limited (450-499)</option>
-                                <option value="weak" <?php echo $filter_score == 'weak' ? 'selected' : ''; ?>>Weak (310-449)</option>
+                                <option value="excellent" <?php echo $filter_score == 'excellent' ? 'selected' : ''; ?>>Advanced (600–677)</option>
+                                <option value="good" <?php echo $filter_score == 'good' ? 'selected' : ''; ?>>Good (550–599)</option>
+                                <option value="fair" <?php echo $filter_score == 'fair' ? 'selected' : ''; ?>>Fair (500–549)</option>
+                                <option value="limited" <?php echo $filter_score == 'limited' ? 'selected' : ''; ?>>Limited (450–499)</option>
+                                <option value="weak" <?php echo $filter_score == 'weak' ? 'selected' : ''; ?>>Elementary (310–449)</option>
                             </select>
                         </div>
                         <div class="col-md-3">

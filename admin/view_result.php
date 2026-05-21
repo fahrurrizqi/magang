@@ -440,8 +440,8 @@ $level = getScoreLevel($result['total_score']);
                     <div class="col-lg-4">
                         <div class="score-hero">
                             <div class="score-number"><?php echo $result['total_score']; ?></div>
-                            <div class="score-label">Total Score</div>
-                            <div class="score-range">Range: 310 – 677</div>
+                            <div class="score-label">Practice Score</div>
+                            <div class="score-range">Scaled 310–677</div>
                             <div class="mt-3 d-flex flex-column gap-2">
                                 <a href="../user/export_pdf.php?session=<?php echo $result['test_session']; ?>"
                                     target="_blank" class="btn-action">

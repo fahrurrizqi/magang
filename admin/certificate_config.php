@@ -46,11 +46,11 @@ while ($row = $result->fetch_assoc()) {
 
 // Default values if not set
 $defaults = [
-    'cert_title' => 'Certificate of Achievement',
-    'cert_subtitle' => 'Test of English as a Foreign Language<br><strong>Institutional Testing Program (TOEFL ITP)</strong>',
-    'cert_body' => 'This is to certify that<br><br><div class="student-name">{name}</div><br><br>has successfully completed the TOEFL Institutional Testing Program<br>and demonstrated English language proficiency at the<br><br><div class="level-badge"><i class="fas fa-award me-2"></i>{level} Level</div>',
-    'cert_signature_name' => 'TOEFL ITP Administrator',
-    'cert_signature_title' => 'Digital Certificate',
+    'cert_title' => 'Practice Completion Certificate',
+    'cert_subtitle' => 'English Language Practice Assessment<br><strong>Simulation Result</strong>',
+    'cert_body' => 'This acknowledges that<br><br><div class="student-name">{name}</div><br><br>has completed an English language practice assessment<br>and achieved a practice metric of {score}/90 at the<br><br><div class="level-badge"><i class="fas fa-award me-2"></i>{level} Level</div>',
+    'cert_signature_name' => 'Practice Platform',
+    'cert_signature_title' => 'Simulated Assessment',
     'cert_primary_color' => '#2859bd',
     'cert_secondary_color' => '#4a7be0'
 ];

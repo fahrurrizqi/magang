@@ -237,7 +237,8 @@ function makeHttpRequestWithHeaders($url, $api_key, $data, $custom_headers = [])
         CURLOPT_POSTFIELDS => json_encode($data),
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HTTPHEADER => $headers,
-        CURLOPT_TIMEOUT => 60
+        CURLOPT_TIMEOUT => 8,
+        CURLOPT_CONNECTTIMEOUT => 5
     ]);
 
     $response = curl_exec($ch);
@@ -279,7 +280,8 @@ function makeHttpRequest($url, $api_key, $data, $use_auth_header = true)
         CURLOPT_POSTFIELDS => json_encode($data),
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HTTPHEADER => $headers,
-        CURLOPT_TIMEOUT => 60
+        CURLOPT_TIMEOUT => 8,
+        CURLOPT_CONNECTTIMEOUT => 5
     ]);
 
     $response = curl_exec($ch);

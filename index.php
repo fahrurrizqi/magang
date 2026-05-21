@@ -1307,7 +1307,7 @@ $is_user = isset($_SESSION['role']) && $_SESSION['role'] === 'student';
                                 <li><i class="fas fa-check me-2" style="color:#16a34a"></i>Unlimited practice tests</li>
                                 <li><i class="fas fa-check me-2" style="color:#16a34a"></i>Detailed score reports</li>
                                 <li><i class="fas fa-check me-2" style="color:#16a34a"></i>Progress tracking</li>
-                                <li><i class="fas fa-check me-2" style="color:#16a34a"></i>Completion certificates</li>
+                                <li><i class="fas fa-check me-2" style="color:#16a34a"></i>Practice certificates</li>
                             </ul>
                             <a href="register.php" class="btn-tg-primary" style="background:#059669"><i class="fas fa-user-plus me-2"></i>Register Free</a>
                         </div>

@@ -33,14 +33,14 @@ $total_score = calculateTotalScore($listening_score, $structure_score, $reading_
 function getScoreLevel($score)
 {
     if ($score >= 600)
-        return ['Excellent', 'success', 'University level proficiency'];
+        return ['Advanced', 'success', 'Advanced proficiency'];
     if ($score >= 550)
-        return ['Good', 'primary', 'Advanced proficiency'];
+        return ['Good', 'primary', 'Upper-intermediate proficiency'];
     if ($score >= 500)
         return ['Fair', 'warning', 'Intermediate proficiency'];
     if ($score >= 450)
         return ['Limited', 'info', 'Basic proficiency'];
-    return ['Weak', 'danger', 'Elementary proficiency'];
+    return ['Elementary', 'danger', 'Elementary proficiency'];
 }
 
 $level = getScoreLevel($total_score);
@@ -287,7 +287,7 @@ $test_session = 'DEMO_' . $_SESSION['user_id'] . '_' . time();
                     <i class="fas fa-certificate me-2"></i>Simulation Result • Predictive Score
                 </span>
 
-                <h1 class="mt-3">TOEFL ITP Test Results</h1>
+                <h1 class="mt-3">Practice Assessment Results</h1>
             </div>
 
             <!-- Full Exam Result -->
@@ -296,7 +296,7 @@ $test_session = 'DEMO_' . $_SESSION['user_id'] . '_' . time();
                     <?php echo $total_score; ?>
                 </div>
 
-                <h2>Total Score: <?php echo $total_score; ?></h2>
+                <h2>Practice Score: <?php echo $total_score; ?></h2>
                 <h4>
                     <span class="badge fs-6">
                         <?php echo $level[0]; ?> Level
@@ -312,7 +312,7 @@ $test_session = 'DEMO_' . $_SESSION['user_id'] . '_' . time();
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
                                 <h5><i class="fas fa-headphones me-2"></i>Listening</h5>
-                                <p class="mb-0">Score: <strong><?php echo $listening_score; ?></strong></p>
+                                <p class="mb-0">Practice Score: <strong><?php echo $listening_score; ?></strong></p>
                                 <small class="text-muted">Correct: <?php echo $listening_correct; ?>/50</small>
                             </div>
                             <div class="text-end">
@@ -332,7 +332,7 @@ $test_session = 'DEMO_' . $_SESSION['user_id'] . '_' . time();
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
                                 <h5><i class="fas fa-spell-check me-2"></i>Structure</h5>
-                                <p class="mb-0">Score: <strong><?php echo $structure_score; ?></strong></p>
+                                <p class="mb-0">Practice Score: <strong><?php echo $structure_score; ?></strong></p>
                                 <small class="text-muted">Correct: <?php echo $structure_correct; ?>/40</small>
                             </div>
                             <div class="text-end">
@@ -352,7 +352,7 @@ $test_session = 'DEMO_' . $_SESSION['user_id'] . '_' . time();
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
                                 <h5><i class="fas fa-book-open me-2"></i>Reading</h5>
-                                <p class="mb-0">Score: <strong><?php echo $reading_score; ?></strong></p>
+                                <p class="mb-0">Practice Score: <strong><?php echo $reading_score; ?></strong></p>
                                 <small class="text-muted">Correct: <?php echo $reading_correct; ?>/50</small>
                             </div>
                             <div class="text-end">
@@ -373,7 +373,7 @@ $test_session = 'DEMO_' . $_SESSION['user_id'] . '_' . time();
                 <h3><i class="fas fa-certificate me-2"></i>Practice Completion Certificate</h3>
                 <p>This acknowledges that <strong><?php echo htmlspecialchars($_SESSION['full_name']); ?></strong> has
                     completed a TOEFL ITP-style practice session</p>
-                <p><strong>Total Score: <?php echo $total_score; ?> / 677</strong></p>
+                <p><strong>Total Score: <?php echo $total_score; ?> (scaled 310–677)</strong></p>
                 <p><strong>Proficiency Level: <?php echo $level[0]; ?></strong></p>
                 <p><small>Test Session: <?php echo $test_session; ?> | Date: <?php echo date('F j, Y'); ?></small></p>
 
@@ -390,15 +390,15 @@ $test_session = 'DEMO_' . $_SESSION['user_id'] . '_' . time();
                 <div class="row">
                     <div class="col-md-6">
                         <ul class="list-unstyled">
-                            <li><strong>600-677:</strong> Excellent (University level)</li>
-                            <li><strong>550-599:</strong> Good (Advanced proficiency)</li>
-                            <li><strong>500-549:</strong> Fair (Intermediate proficiency)</li>
+                            <li><strong>600-677:</strong> Advanced proficiency</li>
+                            <li><strong>550-599:</strong> Upper-intermediate proficiency</li>
+                            <li><strong>500-549:</strong> Intermediate proficiency</li>
                         </ul>
                     </div>
                     <div class="col-md-6">
                         <ul class="list-unstyled">
-                            <li><strong>450-499:</strong> Limited (Basic proficiency)</li>
-                            <li><strong>310-449:</strong> Weak (Elementary proficiency)</li>
+                            <li><strong>450-499:</strong> Basic proficiency</li>
+                            <li><strong>310-449:</strong> Elementary proficiency</li>
                         </ul>
                     </div>
                 </div>

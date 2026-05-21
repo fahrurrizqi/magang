@@ -24,11 +24,11 @@ while ($row = $result->fetch_assoc()) {
 
 // Defaults
 $defaults = [
-    'cert_title' => 'Certificate of Achievement',
-    'cert_subtitle' => 'Test of English as a Foreign Language<br><strong>Institutional Testing Program (TOEFL ITP)</strong>',
-    'cert_body' => 'This is to certify that<br><br><div class="student-name">{name}</div><br><br>has successfully completed the TOEFL Institutional Testing Program<br>and demonstrated English language proficiency at the<br><br><div class="level-badge"><i class="fas fa-award me-2"></i>{level} Level</div>',
-    'cert_signature_name' => 'TOEFL ITP Administrator',
-    'cert_signature_title' => 'Digital Certificate',
+    'cert_title' => 'Practice Completion Certificate',
+    'cert_subtitle' => 'English Language Practice Assessment<br><strong>Simulation Result</strong>',
+    'cert_body' => 'This acknowledges that<br><br><div class="student-name">{name}</div><br><br>has completed an English language practice assessment<br>and achieved a practice metric of {score}/90 at the<br><br><div class="level-badge"><i class="fas fa-award me-2"></i>{level} Level</div>',
+    'cert_signature_name' => 'Practice Platform',
+    'cert_signature_title' => 'Simulated Assessment',
     'cert_primary_color' => '#2859bd',
     'cert_secondary_color' => '#4a7be0'
 ];
@@ -96,7 +96,7 @@ if (!$result) {
 function getScoreLevelSimple($score)
 {
     if ($score >= 600)
-        return 'Excellent';
+        return 'Advanced';
     if ($score >= 550)
         return 'Good';
     if ($score >= 500)
@@ -107,11 +107,11 @@ function getScoreLevelSimple($score)
 }
 
 $level = getScoreLevelSimple($result['total_score']);
+$practice_metric = calculatePracticeMetric($result['total_score']);
 
-// Replace placeholders in body text
 $body_text = str_replace(
     ['{name}', '{score}', '{level}', '{date}', '{session}'],
-    [htmlspecialchars($result['full_name']), $result['total_score'], $level, date('F j, Y', strtotime($result['completed_at'])), $result['test_session']],
+    [htmlspecialchars($result['full_name']), $practice_metric, $level, date('F j, Y', strtotime($result['completed_at'])), $result['test_session']],
     $cert_settings['cert_body']
 );
 
@@ -469,47 +469,22 @@ ob_start();
             <?php echo $body_text; ?>
 
             <div class="score-section">
-                <div class="total-score"><?php echo $result['total_score']; ?></div>
-                <div class="score-label">Total Score (out of 677)</div>
+                <div class="total-score"><?php echo $practice_metric; ?><span style="font-size:1.2rem;font-weight:400;"> / 90</span></div>
+                <div class="score-label">Practice Metric</div>
 
-                <div class="section-scores">
-                    <div class="section-score">
-                        <h4><i class="fas fa-headphones me-1"></i>Listening</h4>
-                        <div class="score"><?php echo $result['listening_score']; ?></div>
-                        <small><?php echo $result['listening_correct']; ?>/50 correct</small>
-                    </div>
-                    <div class="section-score">
-                        <h4><i class="fas fa-spell-check me-1"></i>Structure</h4>
-                        <div class="score"><?php echo $result['structure_score']; ?></div>
-                        <small><?php echo $result['structure_correct']; ?>/40 correct</small>
-                    </div>
-                    <div class="section-score">
-                        <h4><i class="fas fa-book-open me-1"></i>Reading</h4>
-                        <div class="score"><?php echo $result['reading_score']; ?></div>
-                        <small><?php echo $result['reading_correct']; ?>/50 correct</small>
-                    </div>
+                <div style="margin-top:15px;">
+                    <span class="level-badge"><i class="fas fa-award me-2"></i><?php echo $level; ?> Level</span>
                 </div>
             </div>
 
-            <div class="achievement" style="font-size: 1rem; color: #666; margin-top: 20px;">
-                <strong>Score Interpretation:</strong> <?php
-                if ($result['total_score'] >= 600)
-                    echo "University level proficiency";
-                elseif ($result['total_score'] >= 550)
-                    echo "Advanced proficiency";
-                elseif ($result['total_score'] >= 500)
-                    echo "Intermediate proficiency";
-                elseif ($result['total_score'] >= 450)
-                    echo "Basic proficiency";
-                else
-                    echo "Elementary proficiency";
-                ?>
+            <div class="achievement" style="font-size: 0.9rem; color: #666; margin-top: 20px;">
+                <small>This is a practice assessment metric, not a TOEFL ITP score. It does not represent or substitute for an official ETS TOEFL ITP score report.</small>
             </div>
         </div>
 
-        <div class="footer">
+        <div class="footer" style="flex-wrap: wrap; gap: 10px;">
             <div class="date">
-                <strong><i class="fas fa-calendar me-1"></i>Test Date:</strong><br>
+                <strong><i class="fas fa-calendar me-1"></i>Assessment Date:</strong><br>
                 <?php echo date('F j, Y', strtotime($result['completed_at'])); ?><br><br>
                 <strong><i class="fas fa-id-card me-1"></i>Session ID:</strong><br>
                 <code><?php echo $result['test_session']; ?></code><br><br>
@@ -524,6 +499,14 @@ ob_start();
                     <small><?php echo htmlspecialchars($website_title); ?></small>
                 </div>
             </div>
+        </div>
+
+        <div style="text-align: center; margin: 15px 0; padding: 10px 20px; background: #f8f9fa; border-radius: 8px; position: relative; z-index: 2;">
+            <small style="color: #888; font-size: 0.72rem; line-height: 1.5;">
+                <i class="fas fa-info-circle me-1"></i> 
+                This is a <strong>practice/simulation</strong> certificate. It is <strong>not</strong> an official TOEFL ITP score report and is not endorsed or approved by ETS. 
+                TOEFL&reg; is a registered trademark of ETS. All test items are original simulations for educational purposes.
+            </small>
         </div>
     </div>
 
@@ -545,19 +528,6 @@ ob_start();
             document.addEventListener('DOMContentLoaded', function () {
                 // Uncomment the line below if you want auto-print
                 window.print();
-            });
-
-            // Add some interactive effects
-            document.querySelectorAll('.section-score').forEach(card => {
-                card.addEventListener('mouseenter', function () {
-                    this.style.transform = 'translateY(-3px)';
-                    this.style.boxShadow = '0 8px 25px rgba(0, 0, 0, 0.1)';
-                });
-
-                card.addEventListener('mouseleave', function () {
-                    this.style.transform = 'translateY(0)';
-                    this.style.boxShadow = '0 3px 10px rgba(0, 0, 0, 0.05)';
-                });
             });
         </script>
     <?php endif; ?>

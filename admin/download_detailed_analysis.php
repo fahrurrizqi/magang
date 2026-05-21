@@ -554,7 +554,7 @@ ob_start();
                     <div class="score-box highlight">
                         <h3>TOTAL SCORE</h3>
                         <div class="score"><?php echo $analysis['overall_performance']['total_score']; ?></div>
-                        <small>out of 677</small>
+                        <small>scaled 310–677</small>
                     </div>
                     <div class="score-box">
                         <h3>LISTENING</h3>

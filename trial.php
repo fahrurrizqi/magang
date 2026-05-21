@@ -484,7 +484,7 @@ try {
         <?php if (!$is_logged_in): ?>
             <div class="cta-banner tg-animate">
                 <h3><i class="fas fa-rocket" style="margin-right:0.5rem"></i>Ready for the Full Experience?</h3>
-                <p class="tg-text-sm">Register now to access complete practice tests, detailed analytics, and official certificates!</p>
+                <p class="tg-text-sm">Register now to access complete practice tests, detailed analytics, and practice certificates!</p>
                 <a href="register.php" class="btn-tg-primary btn-tg-lg" style="background:rgba(255,255,255,0.15); border:1.5px solid rgba(255,255,255,0.3);">
                     <i class="fas fa-user-plus" style="margin-right:0.4rem"></i> Register Free Account
                 </a>
@@ -596,11 +596,11 @@ try {
         let userAnswers = { listening: {}, structure: {}, reading: {} };
 
         function getScoreLevel(score) {
-            if (score >= 600) return { label: 'Excellent', color: '#16a34a', desc: 'University level proficiency' };
-            if (score >= 550) return { label: 'Good', color: '#2563eb', desc: 'Advanced proficiency' };
+            if (score >= 600) return { label: 'Advanced', color: '#16a34a', desc: 'Advanced proficiency' };
+            if (score >= 550) return { label: 'Good', color: '#2563eb', desc: 'Upper-intermediate proficiency' };
             if (score >= 500) return { label: 'Fair', color: '#d97706', desc: 'Intermediate proficiency' };
             if (score >= 450) return { label: 'Limited', color: '#ea580c', desc: 'Basic proficiency' };
-            return { label: 'Weak', color: '#dc2626', desc: 'Elementary proficiency' };
+            return { label: 'Elementary', color: '#dc2626', desc: 'Elementary proficiency' };
         }
 
         // Show interactive quiz
@@ -719,7 +719,7 @@ try {
                 <div style="text-align:center; margin-bottom:2rem;">
                     <div style="width:140px; height:140px; border-radius:50%; background:linear-gradient(135deg, var(--tg-dark), var(--tg-blue)); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; margin:0 auto 1rem; box-shadow:0 8px 25px rgba(30,64,175,0.3);">
                         <span style="font-size:2.2rem; font-weight:800; line-height:1;">${totalScore}</span>
-                        <span style="font-size:0.7rem; opacity:0.8;">/ 677</span>
+                        <span style="font-size:0.7rem; opacity:0.8;">scaled 310–677</span>
                     </div>
                     <span style="display:inline-block; background:${level.color}; color:#fff; padding:0.3rem 1rem; border-radius:20px; font-weight:600; font-size:0.85rem;">
                         ${level.label} — ${level.desc}

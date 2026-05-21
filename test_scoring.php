@@ -41,11 +41,11 @@ echo "Reading: " . round($reading_percentage, 1) . "%<br><br>";
 
 // Score level
 function getScoreLevel($score) {
-    if ($score >= 600) return ['Excellent', 'success', 'University level proficiency'];
-    if ($score >= 550) return ['Good', 'primary', 'Advanced proficiency'];
+    if ($score >= 600) return ['Advanced', 'success', 'Advanced proficiency'];
+    if ($score >= 550) return ['Good', 'primary', 'Upper-intermediate proficiency'];
     if ($score >= 500) return ['Fair', 'warning', 'Intermediate proficiency'];
     if ($score >= 450) return ['Limited', 'info', 'Basic proficiency'];
-    return ['Weak', 'danger', 'Elementary proficiency'];
+    return ['Elementary', 'danger', 'Elementary proficiency'];
 }
 
 $level = getScoreLevel($total_score);
