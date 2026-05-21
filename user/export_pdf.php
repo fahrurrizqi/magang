@@ -73,26 +73,26 @@ if ($preview_mode) {
 } else {
     if ($public_access) {
         $stmt = $conn->prepare("
-            SELECT tr.*, u.full_name, u.username 
-            FROM test_results tr 
-            JOIN users u ON tr.id_user = u.id_user 
+            SELECT tr.*, u.full_name, u.username
+            FROM test_results tr
+            JOIN users u ON tr.id_user = u.id_user
             WHERE tr.test_session = ?
         ");
         $stmt->bind_param("s", $test_session);
     } else if ($_SESSION['role'] === 'admin') {
         $stmt = $conn->prepare("
-            SELECT tr.*, u.full_name, u.username 
-            FROM test_results tr 
-            JOIN users u ON tr.id_user = u.id_user 
+            SELECT tr.*, u.full_name, u.username
+            FROM test_results tr
+            JOIN users u ON tr.id_user = u.id_user
             WHERE tr.test_session = ?
         ");
         $stmt->bind_param("s", $test_session);
     } else {
         // Student can only view their own certificate
         $stmt = $conn->prepare("
-            SELECT tr.*, u.full_name, u.username 
-            FROM test_results tr 
-            JOIN users u ON tr.id_user = u.id_user 
+            SELECT tr.*, u.full_name, u.username
+            FROM test_results tr
+            JOIN users u ON tr.id_user = u.id_user
             WHERE tr.test_session = ? AND tr.id_user = ?
         ");
         $stmt->bind_param("si", $test_session, $_SESSION['user_id']);
@@ -143,7 +143,7 @@ $level_label = getScoreLevelLabel($result['total_score']);
 $practice_metric = calculatePracticeMetric($result['total_score']);
 $cert_date = date('j M Y', strtotime($result['completed_at']));
 
-$verify_url = rtrim(((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . dirname($_SERVER['SCRIPT_NAME']), '/') . '/verify.php?session=' . urlencode($result['test_session']);
+$verify_url = rtrim(((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost')) . '/verify.php?session=' . urlencode($result['test_session']);
 $qr_url = 'https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=' . urlencode($verify_url);
 
 // Set headers for proper display
@@ -741,7 +741,8 @@ ob_start();
                             <td>
                                 <span class="label-bold">Practice Metric</span>
                             </td>
-                            <td><?php echo $practice_metric; ?><span style="font-size:13px;font-weight:400;color:#666;"> / 90</span></td>
+                            <td><?php echo $practice_metric; ?><span style="font-size:13px;font-weight:400;color:#666;">
+                                    / 90</span></td>
                         </tr>
                         <tr>
                             <td>
@@ -770,7 +771,8 @@ ob_start();
 
                 <div class="cert-footer-right">
                     <div style="display:flex;align-items:center;gap:10px;justify-content:flex-end;">
-                        <img src="<?php echo $qr_url; ?>" alt="Verify" width="70" height="70" style="border-radius:4px;border:1px solid #e2e8f0;">
+                        <img src="<?php echo $qr_url; ?>" alt="Verify" width="70" height="70"
+                            style="border-radius:4px;border:1px solid #e2e8f0;">
                         <div>
                             <div class="cert-footer-program"><?php echo htmlspecialchars($website_title); ?></div>
                             <div style="font-size:8px;color:#94a3b8;margin-top:2px;">Scan to verify</div>
@@ -787,8 +789,10 @@ ob_start();
             <div class="cert-practice-notice">
                 <i class="fas fa-info-circle"></i>
                 This is a <strong>practice/simulation</strong> score report for self-evaluation purposes only.
-                It is <strong>not</strong> an official TOEFL&reg; ITP score report and is not issued, endorsed, or approved by ETS.
-                TOEFL&reg; is a registered trademark of Educational Testing Service (ETS). All content is original practice material.
+                It is <strong>not</strong> an official TOEFL&reg; ITP score report and is not issued, endorsed, or
+                approved by ETS.
+                TOEFL&reg; is a registered trademark of Educational Testing Service (ETS). All content is original
+                practice material.
             </div>
         </div>
 
@@ -807,7 +811,7 @@ ob_start();
 
             <script>
                 // Auto-print functionality (optional)
-                document.addEventListener('DOMContentLoaded', function () {
+                document.addEventListener('DOMContentLoaded', function() {
                     // Uncomment the line below if you want auto-print
                     window.print();
                 });
