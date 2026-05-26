@@ -158,7 +158,24 @@ if ($test_session) {
     }
 }
 
+// Only mark the session completed and clear the browser session if the test
+// has legitimately finished. This prevents accidental completion when a user
+// lands on result.php before all sections are done (e.g. due to a timer bug).
+$can_complete = false;
 if ($test_session) {
+    $session_row = getTestSessionRow($test_session, $_SESSION['user_id']);
+    if ($session_row && $session_row['status'] === 'active') {
+        if ($test_type === 'exam') {
+            $can_complete = checkSectionCompleted($test_session, 'reading');
+        } elseif ($test_type === 'trial' && $trial_section) {
+            $can_complete = checkSectionCompleted($test_session, $trial_section);
+        }
+    } elseif ($session_row && $session_row['status'] === 'completed') {
+        $can_complete = true; // already completed, safe to clean up session
+    }
+}
+
+if ($can_complete) {
     markTestSessionCompleted($test_session, $_SESSION['user_id']);
     // Record wrong answers for spaced repetition
     try {

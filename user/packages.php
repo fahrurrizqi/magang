@@ -107,6 +107,8 @@ try {
         .btn-start:hover{background:linear-gradient(135deg,#1d4ed8,#1e40af);color:#fff;transform:translateY(-1px);box-shadow:0 4px 12px rgba(37,99,235,0.25);}
         .btn-resume{background:linear-gradient(135deg,#f59e0b,#d97706);border:none;color:#fff;font-weight:700;border-radius:8px;padding:0.45rem 0.75rem;font-size:0.8rem;transition:all 0.3s;width:100%;text-align:center;display:block;text-decoration:none;}
         .btn-resume:hover{background:linear-gradient(135deg,#d97706,#b45309);color:#fff;transform:translateY(-1px);box-shadow:0 4px 12px rgba(217,119,6,0.25);}
+        .btn-restart{border:1px solid #e2e8f0;background:#fff;color:#64748b;font-weight:600;border-radius:8px;padding:0.35rem 0.75rem;font-size:0.72rem;width:100%;margin-top:0.4rem;transition:all 0.2s;text-align:center;display:block;text-decoration:none;}
+        .btn-restart:hover{border-color:#2563eb;color:#2563eb;background:#eff6ff;}
         .btn-trial{border:1px solid #e2e8f0;background:#fff;color:#64748b;font-weight:600;border-radius:8px;padding:0.35rem 0.75rem;font-size:0.72rem;width:100%;margin-top:0.4rem;transition:all 0.2s;text-align:center;display:block;text-decoration:none;}
         .btn-trial:hover{border-color:#2563eb;color:#2563eb;background:#eff6ff;}
         .btn-disabled{background:#e2e8f0;border:none;color:#94a3b8;font-weight:600;border-radius:8px;padding:0.45rem 0.75rem;font-size:0.8rem;width:100%;cursor:not-allowed;}
@@ -303,6 +305,16 @@ try {
                             <?php elseif ($canAccess): ?>
                                 <?php if ($activeSession): ?>
                                     <a class="btn-resume" href="<?php echo $resumeUrl; ?>"><i class="fas fa-play me-2"></i>Lanjutkan Tes</a>
+                                    <?php
+                                    // Restart button is only safe for free or unlimited-retake packages.
+                                    // For paid packages with a retake limit, restarting would abandon the
+                                    // active session WITHOUT consuming a retake (retake counter only counts
+                                    // 'completed' sessions). This allows infinite abuse.
+                                    $show_restart = $isFree || $max_retakes == 0;
+                                    if ($show_restart):
+                                    ?>
+                                        <a class="btn-restart" href="test.php?section=listening&start=1&type=exam&package=<?php echo urlencode($p['id']); ?>" onclick="return confirm('Progres tes aktif akan dihapus dan dimulai dari awal. Lanjutkan?')"><i class="fas fa-redo me-2"></i>Mulai Ulang</a>
+                                    <?php endif; ?>
                                 <?php else: ?>
                                     <a class="btn-start" href="test.php?section=listening&start=1&type=exam&package=<?php echo urlencode($p['id']); ?>"><i class="fas fa-rocket me-2"></i>Mulai Simulasi</a>
                                 <?php endif; ?>

@@ -101,8 +101,9 @@ if ($start_new) {
         }
     }
 
-    // Abandon ALL active sessions (across all packages) to prevent stale sessions
-    abandonAllActiveSessions($_SESSION['user_id']);
+    // Abandon only sessions of the same type (and package for exam)
+    // so a trial won't kill an active exam, and vice versa.
+    abandonSessionsByType($_SESSION['user_id'], $test_type, $package_id);
     
     // Clear PHP session
     clearTestSessionFromPHP();
@@ -247,7 +248,9 @@ if ($test_type === 'exam' && !empty($package_id)) {
 $session_row = getTestSessionRow($_SESSION['test_session'], $_SESSION['user_id']);
 if (!$session_row) {
     $fallback_test_started = $_SESSION['test_start_time'] ?? time();
-    $fallback_section_started = $_SESSION['section_start_time'] ?? time();
+    // Always use current time for section start fallback — an old session value
+    // would overwrite the DB with a stale timestamp and break the next section's timer.
+    $fallback_section_started = time();
     upsertTestSession(
         $_SESSION['test_session'],
         $_SESSION['user_id'],
@@ -1496,6 +1499,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
     <script>
         // Timer Logic
         let remainingTime = <?php echo $remaining_time; ?>;
+        let isTimeUp = false;
         const timerDisplay = document.getElementById('timerDisplay');
         const timerCard = document.getElementById('timerCard');
 
@@ -1503,6 +1507,7 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
             if (remainingTime <= 0) {
                 clearInterval(timerInterval);
                 timerDisplay.textContent = "00:00";
+                isTimeUp = true;
                 alert("Time is up! Submitting your answers.");
                 document.getElementById('questionForm').submit();
                 return;
@@ -1639,6 +1644,11 @@ $total_questions = getTotalQuestions($_SESSION['test_session'], $section);
         }
         
         document.getElementById('questionForm').addEventListener('submit', function(e) {
+            // When time is up, allow submission even if no answer is selected
+            // so the server-side timeout handler can advance or complete the test.
+            if (isTimeUp) {
+                return;
+            }
             const selected = document.querySelector('input[name="answer"]:checked');
             if (!selected) {
                 e.preventDefault();

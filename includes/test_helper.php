@@ -245,6 +245,39 @@ if (!function_exists('abandonAllActiveSessions')) {
     }
 }
 
+if (!function_exists('abandonSessionsByType')) {
+    /**
+     * Abandon active test sessions filtered by test_type and (for exam) package_id.
+     * This prevents a trial from killing an active exam, or exam A from killing exam B.
+     */
+    function abandonSessionsByType($user_id, $test_type, $package_id = null)
+    {
+        global $conn;
+        if ($test_type === 'trial') {
+            $stmt = $conn->prepare("UPDATE test_sessions SET status = 'abandoned', last_activity_at = NOW() WHERE user_id = ? AND status = 'active' AND test_type = 'trial'");
+            if (!$stmt) {
+                return false;
+            }
+            $stmt->bind_param("i", $user_id);
+        } else {
+            if ($package_id === null || $package_id === '') {
+                $stmt = $conn->prepare("UPDATE test_sessions SET status = 'abandoned', last_activity_at = NOW() WHERE user_id = ? AND status = 'active' AND test_type = 'exam' AND package_id IS NULL");
+                if (!$stmt) {
+                    return false;
+                }
+                $stmt->bind_param("i", $user_id);
+            } else {
+                $stmt = $conn->prepare("UPDATE test_sessions SET status = 'abandoned', last_activity_at = NOW() WHERE user_id = ? AND status = 'active' AND test_type = 'exam' AND package_id = ?");
+                if (!$stmt) {
+                    return false;
+                }
+                $stmt->bind_param("is", $user_id, $package_id);
+            }
+        }
+        return $stmt->execute();
+    }
+}
+
 if (!function_exists('clearTestSessionFromPHP')) {
     /**
      * Clear all test-related PHP session variables
@@ -284,14 +317,25 @@ if (!function_exists('getRemainingTimeForSection')) {
     function getRemainingTimeForSection($test_session, $user_id, $section)
     {
         $timer_settings = getTimerSettings();
+        $max_time = $timer_settings[$section] ?? 0;
         $row = getTestSessionRow($test_session, $user_id);
-        if (!$row || empty($row['section_started_at'])) {
-            $section_start_time = $_SESSION['section_start_time'] ?? time();
-        } else {
+
+        // Only trust DB section_started_at if current_section matches the requested section.
+        // The table has a single section_started_at column shared across all sections,
+        // so a stale value from a previous section would break the timer.
+        $db_section_matches = ($row && !empty($row['section_started_at']) && ($row['current_section'] ?? '') === $section);
+        if ($db_section_matches) {
             $section_start_time = strtotime($row['section_started_at']);
+        } else {
+            $section_start_time = $_SESSION['section_start_time'] ?? time();
         }
+
         $elapsed_time = time() - $section_start_time;
-        return max(0, ($timer_settings[$section] ?? 0) - $elapsed_time);
+        $remaining = $max_time - $elapsed_time;
+
+        // Clamp: never exceed max_time (handles clock drift where start is in the future)
+        // and never go below 0.
+        return max(0, min($max_time, $remaining));
     }
 }
 
