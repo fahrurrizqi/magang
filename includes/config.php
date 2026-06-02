@@ -15,6 +15,30 @@ ini_set('log_errors', 1);
 // Set timezone to Jakarta (WIB/GMT+7)
 date_default_timezone_set('Asia/Jakarta');
 
+// Load local .env file if present, because PHP does not do this automatically.
+$dotenvPath = __DIR__ . '/../.env';
+if (file_exists($dotenvPath)) {
+    foreach (file($dotenvPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+        $line = trim($line);
+        if ($line === '' || str_starts_with($line, '#')) {
+            continue;
+        }
+
+        if (preg_match('/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/', $line, $matches)) {
+            $key = $matches[1];
+            $value = $matches[2];
+
+            if (preg_match('/^"(.*)"$/s', $value, $quoted) || preg_match('/^\'(.*)\'$/s', $value, $quoted)) {
+                $value = str_replace(["\\n", "\\r", "\\t"], ["\n", "\r", "\t"], stripslashes($quoted[1]));
+            }
+
+            putenv("$key=$value");
+            $_ENV[$key] = $value;
+            $_SERVER[$key] = $value;
+        }
+    }
+}
+
 // Railway MySQL environment variables
 if (getenv('MYSQLHOST')) {
     // Railway environment
@@ -36,7 +60,7 @@ if (getenv('MYSQLHOST')) {
     $db_user = getenv('DB_USERNAME');
     $db_pass = getenv('DB_PASSWORD');
     $db_name = getenv('DB_NAME');
-    $db_port = '3306'; // Default MySQL port
+    $db_port = getenv('DB_PORT') ?: '3306';
 } else {
     // branch production (osee/develop)
     $db_host = 'localhost';
@@ -74,7 +98,18 @@ try {
     @$conn->real_connect($db_host, $db_user, $db_pass, $db_name, (int)$db_port);
 
     if ($conn->connect_error) {
-        error_log("Database connection failed: " . $conn->connect_error);
+        $errorMessage = sprintf(
+            'Database connection failed: host=%s port=%s db=%s user=%s error=%s',
+            $db_host,
+            $db_port,
+            $db_name,
+            $db_user,
+            $conn->connect_error
+        );
+        error_log($errorMessage);
+        if ($isDev) {
+            die($errorMessage);
+        }
         die("Database connection failed. Please try again later.");
     }
 

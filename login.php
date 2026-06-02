@@ -51,7 +51,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $password = $_POST['password'];
 
     // Allow both students and admins to login
-    $stmt = $conn->prepare("SELECT id_user as id, username, password, full_name, role, COALESCE(status, 'active') as status FROM users WHERE username = ?");
+    $stmt = $conn->prepare("SELECT id_user as id, username, password, full_name, role, 'active' as status FROM users WHERE username = ?");
+    if (!$stmt) {
+        error_log('Login prepare failed: ' . $conn->error);
+        die('Database error. Please contact the administrator.');
+    }
     $stmt->bind_param("s", $username);
     $stmt->execute();
     $result = $stmt->get_result();
