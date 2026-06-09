@@ -88,7 +88,7 @@ $sample_audio = null;
 try {
     $tables_check = $conn->query("SHOW TABLES LIKE 'soal_reading'");
     if ($tables_check && $tables_check->num_rows > 0) {
-        $sample_reading = $conn->query("SELECT id_soal, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, jawaban_benar, passage FROM soal_reading ORDER BY RAND() LIMIT 3");
+        $sample_reading = $conn->query("SELECT sr.id_soal, sr.pertanyaan, sr.opsi_a, sr.opsi_b, sr.opsi_c, sr.opsi_d, sr.jawaban_benar, tb.isi_teks as passage FROM soal_reading sr LEFT JOIN teks_bacaan tb ON sr.id_teks = tb.id_teks ORDER BY RAND() LIMIT 3");
     }
 
     $tables_check = $conn->query("SHOW TABLES LIKE 'audio_listening'");

@@ -21,3 +21,15 @@ class LoginPage:
         self.page.wait_for_timeout(500)
         self.login_button.click()
         self.page.wait_for_timeout(800)
+
+    def clean_login(self, username: str, password: str):
+        self.username_input.fill("")
+        self.username_input.click()
+        self.username_input.type(username, delay=80)
+        self.page.wait_for_timeout(500)
+        self.password_input.fill("")
+        self.password_input.click()
+        self.password_input.type(password, delay=80)
+        self.page.wait_for_timeout(500)
+        self.login_button.click()
+        self.page.wait_for_timeout(800)

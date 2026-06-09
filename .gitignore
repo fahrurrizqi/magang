@@ -24,3 +24,5 @@ config.local.php
 logs/
 *.crdownload
 includes/toefl_pbt_db.sql
+__pycache__/
+.pytest_cache/
